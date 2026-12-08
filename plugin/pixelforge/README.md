@@ -1,6 +1,6 @@
 # PixelForge — WordPress Companion Plugin
 
-**Version 0.0.01 (Phase 0)**
+**Version 0.0.02 (Phase 0)**
 
 Any Website to Native Elementor Converter. This plugin is the WordPress side of PixelForge: the Chrome extension captures a website visually and produces a Design Blueprint (JSON, schema 1.0); this plugin validates and stores the Blueprint, then rebuilds it as an editable Elementor draft page using **native Flexbox containers and native widgets only**. The HTML widget is never used, so all content stays editable in Elementor.
 
@@ -10,6 +10,8 @@ Repository: https://github.com/MahadiWPDev/pixelforge
 
 - WordPress 6.0+
 - PHP 7.4+
+- **Pretty permalinks** — Settings > Permalinks must NOT be set to Plain. Choose **Post name** (or any other pretty structure) and save, otherwise the `/wp-json/pixelforge/v1` routes fall through to the homepage and the extension cannot connect. Most real sites already use Post name.
+- Tested so far: WordPress 7.2 with Elementor 4.4.3 (free) — the full Phase 0 flow passed on 2026-12-09, including the Atomic preflight gate. Note that a stock Elementor 4.x install has the Atomic Editor ON by default; it must be turned off (WP Admin > Elementor > Editor > Settings) before PixelForge will build. The plugin reports this, it never changes the setting itself.
 - Elementor (active) — builds fail cleanly with `ELEMENTOR_NOT_ACTIVE` / `ELEMENTOR_BUILD_FAILED` when it is missing
 - Classic Elementor only — if the **Atomic Editor** is active on the site, builds are refused with `ATOMIC_EDITOR_ACTIVE` (HTTP 409) before anything is written; see the Preflight section below
 - Elementor Pro (optional) — only needed for the native Form widget; without it, forms are skipped, logged, and a recommendation to activate Elementor Pro is recorded
@@ -136,7 +138,7 @@ curl -X POST -H "X-PixelForge-Token: YOUR_TOKEN" -H "Content-Type: application/j
   -d '{"blueprint_id": 123}' https://your-site.com/wp-json/pixelforge/v1/build
 ```
 
-6. Open the returned `edit_link`: the page must open in Elementor with one container holding a Heading, Text Editor, Button, Divider, Icon List and Spacer widget, all editable. The page status is **draft**.
+6. Open the built page in Elementor from the returned page ID (under token authentication the response `edit_link` is null, because there is no logged-in user in a token request; the page ID and build log are the reliable handles): the page must open in Elementor with one container holding a Heading, Text Editor, Button, Divider, Icon List and Spacer widget, all editable. The page status is **draft**.
 7. Read the build log:
 
 ```bash

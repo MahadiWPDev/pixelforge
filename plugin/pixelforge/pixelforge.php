@@ -3,7 +3,7 @@
  * Plugin Name:       PixelForge
  * Plugin URI:        https://github.com/MahadiWPDev/pixelforge
  * Description:       Any Website to Native Elementor Converter companion plugin. Receives a Design Blueprint from the PixelForge Chrome extension and rebuilds it as an editable Elementor page using native containers and native widgets only. The HTML widget is never used.
- * Version:           0.0.01
+ * Version:           0.0.02
  * Author:            MD Hasan Mahadi
  * Author URI:        https://github.com/MahadiWPDev
  * License:           GPLv2 or later
@@ -20,7 +20,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit; // No direct access.
 }
 
-define( 'PIXELFORGE_VERSION', '0.0.01' );
+define( 'PIXELFORGE_VERSION', '0.0.02' );
 define( 'PIXELFORGE_FILE', __FILE__ );
 define( 'PIXELFORGE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PIXELFORGE_URL', plugin_dir_url( __FILE__ ) );
@@ -40,7 +40,7 @@ define( 'PIXELFORGE_TEMPLATE_CANVAS', 'elementor_canvas' );
  * plugin does not have. Fill these in as versions are actually tested
  * (plan Phase 6 hardening).
  */
-define( 'PIXELFORGE_TESTED_ELEMENTOR_VERSIONS', array() );
+define( 'PIXELFORGE_TESTED_ELEMENTOR_VERSIONS', array( '4.4.3' ) ); // 4.4.3 free: full Phase 0 test passed 2026-12-09 (WordPress 7.2, SQLite test site).
 define( 'PIXELFORGE_TESTED_ELEMENTOR_PRO_VERSIONS', array() );
 
 require_once PIXELFORGE_DIR . 'includes/class-preflight.php';

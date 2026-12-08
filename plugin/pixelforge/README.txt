@@ -4,7 +4,7 @@ Tags: elementor, converter, clone, importer, blueprint
 Requires at least: 6.0
 Tested up to: 6.7
 Requires PHP: 7.4
-Stable tag: 0.0.01
+Stable tag: 0.0.02
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,6 +33,11 @@ Phase 0 scope: capabilities report, blueprint storage, and building one draft pa
 Elementor must be active. Elementor Pro is optional; without it, form components are skipped and logged with a recommendation.
 
 == Changelog ==
+
+= 0.0.02 =
+* Requirement documented: WordPress permalinks must not be Plain (use Post name or any pretty structure), otherwise the /wp-json/ routes do not resolve.
+* Elementor 4.4.3 (free) is now a tested version: the full Phase 0 flow passed on WordPress 7.2, including the Atomic Editor preflight gate.
+* Docs: build responses authenticated by token carry no edit_link (there is no logged-in user); use the returned page ID.
 
 = 0.0.01 =
 * Phase 0 proof of concept.

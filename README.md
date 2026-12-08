@@ -29,7 +29,9 @@ PixelForge has two parts:
 
 ## Status
 
-**Version 0.0.01 — Phase 0, Proof of Concept.** Basic extension capture, Blueprint generation, WordPress connection, and Elementor draft page generation from native containers and widgets. See the roadmap in the specification.
+**Version 0.0.02 — Phase 0, Proof of Concept.** Basic extension capture, Blueprint generation, WordPress connection, and Elementor draft page generation from native containers and widgets. Phase 0 passed a full live test on WordPress 7.2 with Elementor 4.4.3 (free) on 2026-12-09, including the Atomic Editor preflight gate. See the roadmap in the specification.
+
+**Requirements on the target site:** WordPress with pretty permalinks (Settings > Permalinks set to Post name or any pretty structure, never Plain, or the `/wp-json/` routes do not resolve), Elementor with the Classic editor (the Atomic Editor must be off; new Elementor 4.x installs default it on), and Elementor Pro for form rebuilds.
 
 ## Documentation
 

@@ -1,10 +1,10 @@
 # PixelForge Chrome Extension
 
-**Current release: 0.0.01**
+**Current release: 0.0.02**
 
 PixelForge captures the visual design of any website in the browser and turns it into a structured Design Blueprint that the PixelForge WordPress companion plugin rebuilds in Elementor with native containers, native widgets and scoped Custom CSS. No HTML widget.
 
-Version note: the project version is **0.0.01**. In `manifest.json` the display field `version_name` carries "0.0.01", while the numeric `version` field is "0.0.1" because Chrome only accepts plain dot-separated integers without leading zeros in the `version` field.
+Version note: the project version is **0.0.02**. In `manifest.json` the display field `version_name` carries "0.0.02", while the numeric `version` field is "0.0.2" because Chrome only accepts plain dot-separated integers without leading zeros in the `version` field.
 
 ## What is in this folder
 
@@ -94,6 +94,11 @@ The popup reports success (including the stored Blueprint ID when the plugin ret
 - **Screenshot Compare is a viewport check, not a full page QA.** It only compares what is visible in the tab at the moment you mark each side, never the full page. Both screenshots are aligned to the top and cropped to the smaller height, so content below that line is not compared at all. Scroll position differences, animations still running, lazy content that has not loaded yet, cookie banners and chat widgets can all skew the score. The full section-based QA with normalization is Phase 3.
 - **Large pages are capped** (element count, tree depth, text length, auto-scroll steps and time) so capture stays responsive; very long pages may be truncated.
 - Chrome internal pages (`chrome://`, the Web Store, and similar) cannot be captured; Chrome blocks script injection there.
+
+## Troubleshooting
+
+- **Send to WordPress returns the site homepage or a 404 instead of a Blueprint ID:** the WordPress site is almost certainly using Plain permalinks, so the `/wp-json/` routes do not resolve. In the WordPress dashboard go to Settings > Permalinks, choose **Post name** (or any pretty structure) and save. Most real sites already use Post name.
+- **Build refused with ATOMIC_EDITOR_ACTIVE:** the target site has Elementor's Atomic Editor on (new Elementor 4.x installs default it on). Turn it off in WP Admin > Elementor > Editor > Settings. PixelForge builds Classic Elementor only and never changes this setting itself.
 
 ## Privacy
 
