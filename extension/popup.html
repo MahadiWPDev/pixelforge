@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>PixelForge</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="pill-bar">
+    <div class="brand">
+      <span class="brand-mark">P</span>
+      <span class="brand-name">PixelForge</span>
+      <span class="brand-phase">Phase 0</span>
+    </div>
+
+    <div class="actions">
+      <button id="btn-scan" type="button">Scan Website</button>
+      <button id="btn-capture" type="button">Capture Page</button>
+      <button id="btn-section" type="button">Capture Section</button>
+    </div>
+
+    <div id="summary" class="summary" hidden></div>
+
+    <div class="actions secondary">
+      <button id="btn-download" type="button" disabled>Download Blueprint</button>
+      <button id="btn-send" type="button" disabled>Send to WordPress</button>
+    </div>
+
+    <div class="settings">
+      <label for="wp-url">WordPress URL</label>
+      <input id="wp-url" type="url" placeholder="https://your-site.com" autocomplete="off" spellcheck="false">
+      <label for="wp-token">Pairing token</label>
+      <input id="wp-token" type="password" placeholder="Pairing token from the PixelForge plugin" autocomplete="off" spellcheck="false">
+    </div>
+
+    <div id="status" class="status" role="status">Open a website, then Scan or Capture.</div>
+
+    <div class="compare">
+      <div class="compare-title">Screenshot Compare</div>
+      <div class="actions secondary">
+        <button id="btn-mark-source" type="button">Mark as Source</button>
+        <button id="btn-mark-clone" type="button">Mark as Clone</button>
+      </div>
+      <div class="actions compare-run">
+        <button id="btn-compare" type="button">Compare Screenshots</button>
+      </div>
+      <div id="compare-info" class="compare-info">No screenshots marked yet. Open the original page and choose Mark as Source, then open the clone and choose Mark as Clone.</div>
+      <div id="compare-result" class="summary" hidden></div>
+    </div>
+  </div>
+
+  <script src="compare.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

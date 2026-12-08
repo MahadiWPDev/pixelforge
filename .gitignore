@@ -1,0 +1,37 @@
+# PixelForge .gitignore
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Node (tooling only, never shipped in the extension or plugin)
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# Build output
+dist/
+build/
+*.zip
+
+# Secrets and local config, never commit these
+.env
+.env.*
+pixelforge-local-config.json
+*.local.json
+
+# WordPress local test installs
+wp-test/
+local-site/
+
+# Logs
+*.log
+logs/
+
+# Muse snapshot sync records
+*.muse-github-snapshot-sync.json
+*.muse-github-snapshot-sync.json.tmp-*
