@@ -10,7 +10,8 @@
  *
  * Loaded by popup.html and used by mapper.js for exact inner CSS target
  * classes and menu paths of the core widgets (the distilled Knowledge
- * Pack in pack-knowledge.js carries the full widget inventory). It is
+ * Pack, the pack-knowledge.js loader plus the pack-widgets-N.js chunks,
+ * carries the full widget inventory). It is
  * deliberately NOT injected into pages by the popup flow: content scripts
  * stay lean. Also loadable in Node for tests (module.exports at the bottom).
  *
