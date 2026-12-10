@@ -349,8 +349,13 @@ test('O2 no network call in target handling paths', function () {
   assert.ok(sw.includes("chrome.runtime.getURL('pill/pill-ui.css')"));
   var popup = read('extension/popup.js');
   var popupFetches = popup.match(/\bfetch\s*\(/g) || [];
-  assert.equal(popupFetches.length, 2,
-    'popup fetches: pill CSS plus deferred WordPress send');
+  /* Phase 5 Group I2: the third popup fetch is the
+   * explicit-click asset download seam (credentials omitted);
+   * target handling paths above still never fetch. */
+  assert.equal(popupFetches.length, 3,
+    'popup fetches: pill CSS plus deferred WordPress send ' +
+    'plus explicit-click asset download');
+  assert.match(popup, /credentials: 'omit'/);
   /* Target data is excluded from exports except the snapshot
    * the user chose: unknown target exports carry no profile,
    * and the stored envelope never rides along whole. */
@@ -543,7 +548,11 @@ test('O3 decision, addon and QA fields cannot carry markers', function () {
 test('P2 protocol Steps 47-59 cover Phase 3 behaviour', function () {
   var protocol = read('docs/chrome-validation-protocol.md');
   var steps = protocol.match(/^### Step (\d+):/gm) || [];
-  assert.equal(steps.length, 59, 'combined protocol step count');
+  /* Phase 4 M2 appended Steps 60-64, Phase 5 M2 appended
+   * Steps 65-70 and Phase 6 L2 appended Steps 71-76 to the
+   * combined session (owner decisions D6, Phase 5 D8 and
+   * Phase 6 D8), so the combined count is now 76. */
+  assert.equal(steps.length, 76, 'combined protocol step count');
   for (var n = 47; n <= 59; n++) {
     var start = protocol.indexOf('### Step ' + n + ':');
     assert.ok(start !== -1, 'Step ' + n + ' exists');
@@ -560,8 +569,8 @@ test('P2 protocol Steps 47-59 cover Phase 3 behaviour', function () {
   ['Target Elementor site (optional)', 'Save Target Profile',
    'Clear Target Profile', 'Read Target Signals From This Page',
    'Read Target Signals', 'Clear Stored Capture',
-   'Download Master Build Prompt (.md)', 'Show PixelForge Bar',
-   'Export Master Prompt', 'kp-e4.4.3-pro4.4.2-20261210-' +
+   'Download Main Page Guide (.md)', 'Show PixelForge Bar',
+   'Export Build Guides', 'kp-e4.4.3-pro4.4.2-20261210-' +
    '76ff1bd287d4', 'target-elementor-classic.html',
    'target-non-elementor.html', 'target-ambiguous.html',
    'target-atomic.html', 'Failure report template',
@@ -598,8 +607,11 @@ test('P3 stays unticked pending-owner, nothing claimed CV', function () {
     'Nothing in Phase 3 is CV until that session is run'),
     'close-out claims no CV');
   var status = read('docs/validation-status.md');
-  assert.ok(status.includes('423 tests, 423 pass'));
-  assert.ok(status.includes('59-step'));
+  /* Phase 6 supersedes the counts: 548 tests (was 527 after
+   * Phase 5, 472 after Phase 4) and a 76-step combined
+   * protocol; LV honesty assertions stand. */
+  assert.ok(status.includes('548 tests, 548 pass'));
+  assert.ok(status.includes('76-step'));
   assert.ok(status.includes('nothing Phase 3 is CV'));
 });
 

@@ -81,6 +81,7 @@ var DEFAULT_STYLES = {
   'box-sizing': 'content-box',
   'overflow-x': 'visible', 'overflow-y': 'visible',
   filter: 'none', 'clip-path': 'none', 'mask-image': 'none',
+  'border-image-source': 'none', 'list-style-image': 'none',
   cursor: 'auto',
   'transition-property': 'all', 'transition-duration': '0s',
   'transition-timing-function': 'ease', 'transition-delay': '0s',
@@ -320,7 +321,12 @@ function h(tag, opts, children) {
 function makeDocument(bodyChildren, opts) {
   opts = opts || {};
   var body = h('body', { rect: { width: 1280, height: 2000 } }, bodyChildren || []);
-  var documentElement = h('html', { rect: { width: 1280, height: 2000 } }, [body]);
+  /* Phase 5 C1: optional fabricated head children (link/meta) so
+   * head asset discovery can be exercised without a browser. */
+  var head = opts.headChildren
+    ? h('head', {}, opts.headChildren) : null;
+  var documentElement = h('html', { rect: { width: 1280, height: 2000 } },
+    head ? [head, body] : [body]);
   documentElement.scrollHeight = opts.scrollHeight || 2000;
   body.scrollHeight = opts.scrollHeight || 2000;
   var listeners = {};
@@ -333,6 +339,7 @@ function makeDocument(bodyChildren, opts) {
     activeElement: opts.activeElement || null,
     getAnimations: opts.getAnimations || undefined,
     body: body,
+    head: head,
     documentElement: documentElement,
     createElement: function (tag) { return h(tag); },
     querySelectorAll: function (selector) {

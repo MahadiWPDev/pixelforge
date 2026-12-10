@@ -252,7 +252,7 @@ test('S2 pill parity: same modes, pre-scroll shot request, cancel honesty', func
     path.join(ROOT, 'extension', 'pill', 'pill.js'), 'utf8');
   ['Scan Section', 'Scan Full Page', 'Scan Header', 'Scan Footer',
    'Pick Header', 'Pick Footer', 'Cancel', 'Responsive Scan',
-   'Clear Capture', 'Export Master Prompt'].forEach(function (label) {
+   'Clear Capture', 'Export Build Guides'].forEach(function (label) {
     assert.ok(pill.includes("'" + label + "'"), 'pill button ' + label);
   });
   /* Pre-scroll viewport shot requested before full/header/footer
@@ -416,7 +416,7 @@ test('T2 Chrome protocol covers every Phase 1 user-visible behaviour', function 
    'Scan Website', 'Capture Page', 'Capture Section', 'ArrowUp',
    'Scan Header', 'Scan Footer', 'Pick Header', 'Pick Footer',
    'Show PixelForge Bar', 'Scan Full Page', 'Responsive Scan',
-   'Export Master Prompt', 'Clear Stored Capture',
+   'Export Build Guides', 'Clear Stored Capture',
    'High-fidelity capture', 'Cancel Capture', 'Download Blueprint',
    'capture_qa', 'Expected:', 'Evidence to note'].forEach(
     function (needle) {

@@ -833,8 +833,14 @@ test('Q5 no network call in capture paths; deferred WordPress path untouched', f
   var popup = fs.readFileSync(
     path.join(ROOT, 'extension', 'popup.js'), 'utf8');
   var fetches = popup.match(/\bfetch\s*\(/g) || [];
-  assert.equal(fetches.length, 2,
-    'popup fetches: pill CSS + deferred WordPress send only');
+  /* Phase 5 Group I2 adds exactly one more popup fetch: the
+   * explicit-click asset download seam (credentials omitted,
+   * gated and recorded by the asset-library core). Capture
+   * paths above still never fetch. */
+  assert.equal(fetches.length, 3,
+    'popup fetches: pill CSS + deferred WordPress send + ' +
+    'explicit-click asset download only');
+  assert.match(popup, /credentials: 'omit'/);
   assert.match(popup, /wp-json\/pixelforge\/v1\/blueprint/);
   var manifest = JSON.parse(fs.readFileSync(
     path.join(ROOT, 'extension', 'manifest.json'), 'utf8'));

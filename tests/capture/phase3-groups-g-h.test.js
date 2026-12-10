@@ -233,16 +233,21 @@ test('G3 responsive decisions cite control and mode status', function () {
     return g.device_mode === 'laptop' &&
       /declared disabled/.test(g.reason);
   }));
-  /* Phase 2 records consumed as context, never overwritten. */
+  /* Phase 2 records consumed as context. Phase 4 Group G
+   * deliberate change: a threshold-only scoped recommendation
+   * gains a css_generation_note explaining why no CSS was
+   * generated from it alone; every other field is untouched. */
   var bp = clone(harness.fabricatedBlueprints().hero);
   bp.responsive_capture = { status: 'complete',
     elementor_mappings: [{
       recommendation: 'scoped-css-media-query',
       baseline_status: 'unverified-for-target',
       css_generated: false }] };
-  var before = JSON.stringify(bp.responsive_capture);
   var plan = mapper.map(bp, pack, kb);
-  assert.equal(JSON.stringify(bp.responsive_capture), before);
+  var mapping = bp.responsive_capture.elementor_mappings[0];
+  assert.equal(mapping.css_generated, false);
+  assert.ok(mapping.css_generation_note
+    .indexOf('threshold-only') !== -1);
   assert.equal(plan.responsive_context.mapping_count, 1);
   assert.equal(plan.responsive_context
     .scoped_media_query_recommendations, 1);

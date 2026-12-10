@@ -15,7 +15,8 @@ var FIXTURES_DIR = path.join(__dirname, '..', 'fixtures');
  * its documented case. Keep in sync with tests/fixtures/README.md. */
 var EXPECTED = {
   'index.html': ['hero-card-grid.html', 'tabs.html',
-    'device-view-hamburger.html', 'device-view-no-toggle.html'],
+    'device-view-hamburger.html', 'device-view-no-toggle.html',
+    'assets-rich-media.html', 'assets-tracking-hidden.html'],
   'hero-card-grid.html': ['class="hero"', 'card-grid', 'alt="Alpha service illustration"',
     '@media (max-width:760px)'],
   'header-dropdown-nav.html': ['<header', 'main-nav', 'dropdown', 'aria-haspopup'],
@@ -94,7 +95,27 @@ var EXPECTED = {
     'no data attributes'],
   'target-atomic.html': ['data-e-type="e-heading"',
     'data-e-type="e-button"',
-    'data-widget_type="heading.default"']
+    'data-widget_type="heading.default"'],
+  'assets-rich-media.html': ['srcset="assets-hero-600.jpg 600w',
+    'poster="assets-demo-poster.jpg"', 'assets-sprite.svg#check',
+    'mask-image: url("assets-mask.png")',
+    'border-image-source: url("assets-border.png")',
+    'list-style-image: url("assets-bullet.png")',
+    'cursor: url("assets-cursor.cur")', 'type="image"',
+    '<object data="assets-brochure.pdf"', '<embed src="assets-diagram.svg"',
+    '.hero::before', 'linear-gradient'],
+  'assets-head-metadata.html': ['rel="icon"', 'rel="apple-touch-icon"',
+    'rel="mask-icon"', 'rel="preload" as="image"',
+    'property="og:image"', 'name="twitter:image"',
+    'FIXTURE-TOKEN-DO-NOT-KEEP', 'assets-sprite.svg#check',
+    'href="#local-check"'],
+  'assets-font-face.html': ['@font-face', 'Fixture Sans',
+    'fonts/fixture-sans.woff2', 'data:font/woff2',
+    'Fixture Icons', 'fonts/fixture-icons.woff'],
+  'assets-tracking-hidden.html': ['assets-tracker.gif',
+    'width="1" height="1"', 'assets-zero-spacer.gif',
+    'assets-invisible.png', 'mobile-menu',
+    'assets-menu-promo.jpg', 'assets-visible.jpg']
 };
 
 var VOID_TAGS = {

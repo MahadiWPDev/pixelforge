@@ -1,5 +1,5 @@
 {
-  "description": "Phase 3 L3 decision regression corpus. Fabricated components only (LV). Each case stores the component overrides, target declaration and expected decision; an engine change that alters a decision fails until the expectation is updated on purpose with the reason recorded in the case reason field.",
+  "description": "Phase 3 L3 decision regression corpus. Fabricated components only (LV). Each case stores the component overrides, target declaration and expected decision; an engine change that alters a decision fails until the expectation is updated on purpose with the reason recorded in the case reason field. Phase 4 J3 adds css_cases: pattern, responsive, hostile pseudo, conflict and unfillable translation expectations with exact selector, media-line and CSS text.",
   "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
   "cases": [
     {
@@ -871,6 +871,281 @@
         "gate_outcome": "not-applicable",
         "target_status": "unverified-for-target"
       }
+    }
+  ],
+  "css_cases": [
+    {
+      "name": "css-pattern",
+      "reason": "Phase 4 J3: radial-dot background pattern emits pattern declarations only; padding, radius and background colour stay native (v4 9.5).",
+      "component": {
+        "id": "css-corpus-pattern",
+        "type": "hero",
+        "tag": "section",
+        "text": "",
+        "styles": {
+          "display": "flex",
+          "flex-direction": "column",
+          "padding": "64px 24px",
+          "border-radius": "24px",
+          "background-image": "radial-gradient(circle, rgb(37, 99, 235) 1.5px, transparent 1.5px)",
+          "background-size": "24px 24px",
+          "background-color": "rgb(248, 250, 252)"
+        }
+      },
+      "target": {
+        "custom_css": "unknown"
+      },
+      "expected_records": [
+        {
+          "gap_kind": "background-pattern",
+          "status": "emitted",
+          "selector": "selector",
+          "css": "selector {\n  background-image: radial-gradient(circle, rgb(37, 99, 235) 1.5px, transparent 1.5px);\n  background-size: 24px 24px;\n}",
+          "media_lines": [],
+          "sanitization_drops": 0,
+          "responsive_behaviour": "applies at all widths"
+        }
+      ]
+    },
+    {
+      "name": "css-responsive",
+      "reason": "Phase 4 J3: responsive property gap generates baseline mobile media CSS labelled unverified for the target (D3); exact media line pinned.",
+      "component": {
+        "id": "css-corpus-responsive",
+        "styles": {
+          "color": "rgb(17, 24, 39)",
+          "font-size": "32px",
+          "overflow-x": "visible"
+        },
+        "responsive": {
+          "mobile": {
+            "overflow_x": "hidden"
+          }
+        }
+      },
+      "target": {
+        "custom_css": "unknown"
+      },
+      "expected_records": [
+        {
+          "gap_kind": "responsive-property",
+          "status": "emitted",
+          "selector": "selector",
+          "css": "@media (max-width: 767px) {\n  selector {\n    overflow-x: hidden;\n  }\n}",
+          "media_lines": [
+            "@media (max-width: 767px) {"
+          ],
+          "sanitization_drops": 0,
+          "responsive_behaviour": "media-scoped: applies only inside @media (max-width: 767px) (baseline mobile device media query 767px, unverified for the target (Knowledge Pack baseline value, not a target setting))"
+        }
+      ]
+    },
+    {
+      "name": "css-hostile-pseudo",
+      "reason": "Phase 4 J3: hostile authored pseudo declarations are filtered (behavior dropped, token parameter stripped, unjustified importance removed); safe remainder exact.",
+      "component": {
+        "id": "css-corpus-hostile",
+        "type": "heading",
+        "tag": "h2",
+        "role": "heading",
+        "text": "Fabricated heading",
+        "href": "",
+        "src": "",
+        "alt": "",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 600,
+          "height": 60
+        },
+        "styles": {
+          "color": "rgb(17, 24, 39)",
+          "font-size": "32px"
+        },
+        "children": [],
+        "interaction": {
+          "kind": "none",
+          "evidence": "Not Detected"
+        },
+        "responsive": {},
+        "evidence": {
+          "type": "Inferred",
+          "text": "Measured"
+        },
+        "confidence_level": "Medium",
+        "hifi": {
+          "pseudo": {
+            "after": [
+              {
+                "selector": ".fab-hostile::after",
+                "origin": "author",
+                "media_queries": [],
+                "declarations": {
+                  "content": "\"\"",
+                  "display": "block",
+                  "width": "24px",
+                  "behavior": "url(https://evil.example.invalid/x.htc)",
+                  "background-image": "url(\"https://cdn.example.invalid/dot.png?token=SECRETTOKEN&v=2\")",
+                  "color": "rgb(220, 38, 38)"
+                },
+                "cascade_index": 0,
+                "important": [
+                  "color"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "target": {
+        "custom_css": "unknown"
+      },
+      "expected_records": [
+        {
+          "gap_kind": "pseudo-decoration",
+          "status": "emitted",
+          "selector": "selector .elementor-heading-title::after",
+          "css": "selector .elementor-heading-title::after {\n  content: \"\";\n  display: block;\n  width: 24px;\n  background-image: url(\"https://cdn.example.invalid/dot.png?v=2\");\n  color: rgb(220, 38, 38);\n}",
+          "media_lines": [],
+          "sanitization_drops": 1,
+          "responsive_behaviour": "applies at all widths"
+        }
+      ]
+    },
+    {
+      "name": "css-conflict",
+      "reason": "Phase 4 J3: indeterminable authored conflict keeps both values in the pairing record; cascade-order value in CSS, confidence lowered.",
+      "component": {
+        "id": "css-corpus-conflict",
+        "type": "heading",
+        "tag": "h2",
+        "role": "heading",
+        "text": "Fabricated heading",
+        "href": "",
+        "src": "",
+        "alt": "",
+        "bbox": {
+          "x": 0,
+          "y": 0,
+          "width": 600,
+          "height": 60
+        },
+        "styles": {
+          "color": "rgb(17, 24, 39)",
+          "font-size": "40px",
+          "backdrop-filter": "blur(8px)"
+        },
+        "children": [],
+        "interaction": {
+          "kind": "none",
+          "evidence": "Not Detected"
+        },
+        "responsive": {},
+        "evidence": {
+          "type": "Inferred",
+          "text": "Measured"
+        },
+        "confidence_level": "Medium",
+        "hifi": {
+          "matched_rules": [
+            {
+              "selector": ".fab-card",
+              "origin": "author",
+              "media_queries": [],
+              "declarations": {
+                "backdrop-filter": "blur(8px)"
+              },
+              "cascade_index": 0
+            },
+            {
+              "selector": "#fab-card",
+              "origin": "author",
+              "media_queries": [],
+              "declarations": {
+                "backdrop-filter": "blur(16px)"
+              },
+              "cascade_index": 1
+            }
+          ],
+          "conflicts": [
+            {
+              "property": "backdrop-filter",
+              "determinable": false,
+              "winner_index": null,
+              "evidence": "Inferred",
+              "declarations": [
+                {
+                  "value": "blur(8px)",
+                  "selector": ".fab-card",
+                  "origin": "author",
+                  "important": false,
+                  "media_queries": [],
+                  "cascade_index": 0
+                },
+                {
+                  "value": "blur(16px)",
+                  "selector": "#fab-card",
+                  "origin": "author",
+                  "important": false,
+                  "media_queries": [],
+                  "cascade_index": 1
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "target": {
+        "custom_css": "unknown"
+      },
+      "expected_records": [
+        {
+          "gap_kind": "backdrop-filter",
+          "status": "emitted",
+          "selector": "selector",
+          "css": "selector {\n  backdrop-filter: blur(16px);\n  -webkit-backdrop-filter: blur(16px);\n}",
+          "media_lines": [],
+          "sanitization_drops": 0,
+          "responsive_behaviour": "applies at all widths"
+        }
+      ]
+    },
+    {
+      "name": "css-unfillable",
+      "reason": "Phase 4 J3: keyframe and GSAP effects are unfillable records with fidelity labels; no @keyframes CSS is generated.",
+      "component": {
+        "id": "css-corpus-unfillable",
+        "hifi": {
+          "animation": {
+            "animation-name": "fab-pulse",
+            "animation-duration": "2s",
+            "gsap_present_on_page": true
+          }
+        }
+      },
+      "target": {
+        "custom_css": "unknown"
+      },
+      "expected_records": [
+        {
+          "gap_kind": "unsupported-effect",
+          "status": "unfillable",
+          "selector": "selector .elementor-heading-title",
+          "css": null,
+          "media_lines": [],
+          "sanitization_drops": 0,
+          "responsive_behaviour": "applies at all widths"
+        },
+        {
+          "gap_kind": "unsupported-effect",
+          "status": "unfillable",
+          "selector": "selector .elementor-heading-title",
+          "css": null,
+          "media_lines": [],
+          "sanitization_drops": 0,
+          "responsive_behaviour": "applies at all widths"
+        }
+      ]
     }
   ]
 }

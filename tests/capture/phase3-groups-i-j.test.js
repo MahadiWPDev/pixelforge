@@ -464,11 +464,15 @@ test('J1 form and nav under present, absent, unknown, detected', function () {
     'proceed-detected');
   /* Prompt wording matches each state. */
   var navBp = clone(harness.fabricatedBlueprints().nav);
-  var absentMd = prompt.generate(clone(navBp), pack, absent);
+  /* Phase 6 (G1): nav element blocks live in the standalone
+   * Header Builder Guide; the main guide references it. */
+  var absentMd = prompt.generateHeaderGuide(clone(navBp),
+    pack, absent);
   assert.ok(/Availability gate:/.test(absentMd));
   assert.ok(!/Widget: Nav Menu/.test(absentMd),
     'Pro nav widget not instructed on a no-Pro target');
-  var unknownMd = prompt.generate(clone(navBp), pack);
+  var unknownMd = prompt.generateHeaderGuide(clone(navBp),
+    pack);
   assert.ok(/If Pro is absent there, the fallback is pattern "menu-link-list"/
     .test(unknownMd));
 });
@@ -568,12 +572,14 @@ test('J3 tablet-only target, declaration change, scoped validity', function () {
     assert.ok(d.gate, d.device_mode + ' gate recorded');
     if (d.device_mode !== 'tablet') {
       assert.equal(d.gate.mode_state, 'declared-disabled');
-      assert.ok(/scoped-media-query recommendation, which stays valid regardless/
+      /* Phase 4 Group G wording: the scoped CSS is now
+       * generated, and stays valid regardless of enablement. */
+      assert.ok(/generated scoped CSS, which stays valid regardless/
         .test(d.gate.user_task));
     }
   });
   assert.ok(tabletOnly.decision.user_tasks.some(function (t) {
-    return /scoped-media-query/.test(t);
+    return /generated scoped CSS/.test(t);
   }));
   /* Enabling declaration changes the record, not baseline data. */
   var enabled = mapOne(responsiveComp(), { target: {

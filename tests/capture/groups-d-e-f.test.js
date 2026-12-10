@@ -1088,9 +1088,12 @@ test('F1 Blueprint size on the fabricated page measured and bounded', async func
   /* Recorded in schemas/README.md (2026-12-10): 209,741 bytes
    * compact after Groups J/K/L, ~221 KB after Groups M/N/O
    * (detection/structure/overlays/interactions are page-level
-   * records, not per-component). The bound catches silent bloat
-   * regressions, not exact bytes. */
+   * records, not per-component). Phase 4 Group J adds the css
+   * QA counts field and note wording to capture_qa (measured
+   * 235,018 bytes), so the bound moves deliberately to 240,000.
+   * The bound catches silent bloat regressions, not exact
+   * bytes. */
   assert.ok(bytes > 50000, 'size sanity: ' + bytes);
-  assert.ok(bytes < 235000, 'no silent bloat: ' + bytes + ' bytes');
+  assert.ok(bytes < 240000, 'no silent bloat: ' + bytes + ' bytes');
   assert.deepEqual(validate(schema, bp), []);
 });
