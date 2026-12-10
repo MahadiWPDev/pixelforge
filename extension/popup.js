@@ -9,12 +9,17 @@
  *                   the next time the popup opens (the popup closes as soon as
  *                   the user clicks on the page).
  *   btn-download -> saves the current Blueprint as a JSON file
- *   btn-prompt   -> generates the Visual Build Prompt (prompt.js plus the
- *                   Elementor knowledge base) from the current Blueprint and
- *                   downloads it as pixelforge-prompt.md
+ *   btn-prompt   -> generates the Master Build Prompt v2 (mapper.js plus
+ *                   prompt-generator.js, driven by the distilled Knowledge
+ *                   Pack in knowledge/pack-knowledge.js) from the current
+ *                   Blueprint and downloads it as pixelforge-prompt.md
+ *   btn-pill     -> injects the in-page floating pill bar (pill/pill.js)
+ *   chk-hifi     -> when on, Capture Page also runs the high-fidelity
+ *                   CDP pass (hifi.js): matched author rules, pseudo
+ *                   elements, hover and focus states, animations
  *   Capture Page also runs multi-breakpoint measurement passes through
  *   chrome.debugger viewport emulation and merges them into the Blueprint
- *   as Elementor device mode differences (see captureResponsiveWidths).
+ *   as Elementor device mode differences (responsive.js).
  *   btn-send     -> POST {wpUrl}/wp-json/pixelforge/v1/blueprint with the
  *                   X-PixelForge-Token header
  *   btn-mark-source / btn-mark-clone -> store a downscaled screenshot of the
@@ -30,7 +35,8 @@ var STORAGE_KEYS = {
   wpToken: 'pf_wp_token',
   lastCapture: 'pf_last_capture',
   shotSource: 'pf_shot_source',
-  shotClone: 'pf_shot_clone'
+  shotClone: 'pf_shot_clone',
+  hifi: 'pf_hifi'
 };
 
 var els = {};
@@ -43,6 +49,7 @@ document.addEventListener('DOMContentLoaded', init);
 
 function init() {
   ['btn-scan', 'btn-capture', 'btn-section', 'btn-download', 'btn-prompt', 'btn-send',
+   'btn-pill', 'chk-hifi',
    'btn-mark-source', 'btn-mark-clone', 'btn-compare', 'compare-info',
    'compare-result', 'wp-url', 'wp-token', 'status', 'summary'].forEach(function (id) {
     els[id] = document.getElementById(id);
@@ -54,6 +61,12 @@ function init() {
   els['btn-download'].addEventListener('click', onDownload);
   els['btn-prompt'].addEventListener('click', onDownloadPrompt);
   els['btn-send'].addEventListener('click', onSend);
+  els['btn-pill'].addEventListener('click', onShowPill);
+  els['chk-hifi'].addEventListener('change', function () {
+    var data = {};
+    data[STORAGE_KEYS.hifi] = !!els['chk-hifi'].checked;
+    chrome.storage.local.set(data);
+  });
   els['btn-mark-source'].addEventListener('click', function () { onMarkShot('source'); });
   els['btn-mark-clone'].addEventListener('click', function () { onMarkShot('clone'); });
   els['btn-compare'].addEventListener('click', onCompare);
@@ -62,10 +75,11 @@ function init() {
 
   chrome.storage.local.get(
     [STORAGE_KEYS.wpUrl, STORAGE_KEYS.wpToken, STORAGE_KEYS.lastCapture,
-     STORAGE_KEYS.shotSource, STORAGE_KEYS.shotClone],
+     STORAGE_KEYS.shotSource, STORAGE_KEYS.shotClone, STORAGE_KEYS.hifi],
     function (data) {
       if (data[STORAGE_KEYS.wpUrl]) els['wp-url'].value = data[STORAGE_KEYS.wpUrl];
       if (data[STORAGE_KEYS.wpToken]) els['wp-token'].value = data[STORAGE_KEYS.wpToken];
+      els['chk-hifi'].checked = !!data[STORAGE_KEYS.hifi];
       shotSource = data[STORAGE_KEYS.shotSource] || null;
       shotClone = data[STORAGE_KEYS.shotClone] || null;
       refreshCompareInfo();
@@ -110,7 +124,7 @@ function showSummary(lines) {
 
 function setBusy(value) {
   busy = value;
-  ['btn-scan', 'btn-capture', 'btn-section', 'btn-mark-source',
+  ['btn-scan', 'btn-capture', 'btn-section', 'btn-pill', 'btn-mark-source',
    'btn-mark-clone', 'btn-compare'].forEach(function (id) {
     els[id].disabled = value;
   });
@@ -145,6 +159,9 @@ function setBlueprint(blueprint) {
   ];
   if (blueprint.responsive_capture) {
     lines.push('Responsive: measured at ' + blueprint.responsive_capture.widths.join(', ') + ' px');
+  }
+  if (blueprint.hifi_capture) {
+    lines.push('High-fidelity: rules and states for ' + blueprint.hifi_capture.nodes_with_hifi + ' key elements');
   }
   showSummary(lines);
 }
@@ -253,11 +270,24 @@ async function onCapture() {
     // it only adds a limitation note to the Blueprint.
     setStatus('Capture done. Measuring responsive breakpoints (Chrome shows a debugging banner during this)...');
     try {
-      await captureResponsiveWidths(tab, blueprint);
+      await PixelForgeResponsive.captureWidths(tab.id, runInPage, blueprint, breakpointsSource());
     } catch (respErr) {
       blueprint.limitations = blueprint.limitations || [];
       blueprint.limitations.push('Responsive capture skipped: the Chrome debugger could not be used (' +
         respErr.message + '). The Blueprint holds the current viewport only.');
+    }
+    // Optional high-fidelity pass: matched author rules, pseudo elements,
+    // hover and focus states and animation evidence through CDP. Failure
+    // keeps the normal capture and adds a limitation note.
+    if (els['chk-hifi'].checked) {
+      setStatus('Responsive data merged. Running the high-fidelity pass (matched CSS rules, hover and focus states)...');
+      try {
+        await PixelForgeHiFi.capture(tab.id, blueprint, runInPage);
+      } catch (hifiErr) {
+        blueprint.limitations = blueprint.limitations || [];
+        blueprint.limitations.push('High-fidelity capture skipped: ' + hifiErr.message +
+          ' The Blueprint holds computed styles only.');
+      }
     }
     var data = {};
     data[STORAGE_KEYS.lastCapture] = blueprint;
@@ -272,143 +302,51 @@ async function onCapture() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Multi-breakpoint capture (Chrome debugger emulation)                */
-/*                                                                     */
-/* After the normal capture, the debugger overrides the viewport at a  */
-/* ladder of widths. At each width the content script re-measures the  */
-/* section roots (mode 'measure'). The merge keeps the desktop values  */
-/* as the base and stores, per Elementor device mode, only the         */
-/* properties that differ from the next wider mode. The original       */
-/* viewport is always restored and the debugger always detached,       */
-/* including on errors.                                                */
+/* Breakpoint knowledge source for the responsive merge                */
 /* ------------------------------------------------------------------ */
-var RESPONSIVE_WIDTHS = [1440, 1366, 1200, 1024, 880, 768, 600, 480, 375, 360];
-var RESPONSIVE_MODES = [
-  { key: 'laptop', width: 1366 },
-  { key: 'tablet_extra', width: 1200 },
-  { key: 'tablet', width: 1024 },
-  { key: 'mobile_extra', width: 880 },
-  { key: 'mobile', width: 375 }
-];
-var MEASURE_PROPS = ['width', 'height',
-  'padding_top', 'padding_right', 'padding_bottom', 'padding_left',
-  'margin_top', 'margin_right', 'margin_bottom', 'margin_left',
-  'gap', 'flex_direction', 'font_size', 'line_height', 'text_align',
-  'display', 'border_radius'];
-
-function sleepMs(ms) {
-  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+function breakpointsSource() {
+  if (typeof PF_PACK !== 'undefined' && PF_PACK.breakpoints) return PF_PACK.breakpoints;
+  if (typeof PF_KNOWLEDGE !== 'undefined' && PF_KNOWLEDGE.BREAKPOINTS) return PF_KNOWLEDGE.BREAKPOINTS;
+  return null;
 }
 
-function debuggerAttach(tabId) {
-  return new Promise(function (resolve, reject) {
-    chrome.debugger.attach({ tabId: tabId }, '1.3', function () {
-      if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
-      else resolve();
-    });
-  });
-}
-
-function debuggerCommand(tabId, method, params) {
-  return new Promise(function (resolve, reject) {
-    chrome.debugger.sendCommand({ tabId: tabId }, method, params || {}, function (result) {
-      if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
-      else resolve(result);
-    });
-  });
-}
-
-function debuggerDetach(tabId) {
-  return new Promise(function (resolve) {
-    chrome.debugger.detach({ tabId: tabId }, function () { resolve(); });
-  });
-}
-
-async function captureResponsiveWidths(tab, blueprint) {
-  await debuggerAttach(tab.id);
-  var byWidth = {};
+/* ------------------------------------------------------------------ */
+/* In-page pill bar                                                    */
+/*                                                                     */
+/* Injects content/capture.js and pill/pill.js into the active tab     */
+/* and hands the bar its stylesheet as text (pill.js renders it        */
+/* inside a shadow root, so no web_accessible_resources are needed).   */
+/* The popup closes afterwards so the bar is visible.                  */
+/* ------------------------------------------------------------------ */
+async function onShowPill() {
+  if (busy) return;
+  setBusy(true);
+  setStatus('Showing the PixelForge bar on the page...');
   try {
-    for (var i = 0; i < RESPONSIVE_WIDTHS.length; i++) {
-      var w = RESPONSIVE_WIDTHS[i];
-      await debuggerCommand(tab.id, 'Emulation.setDeviceMetricsOverride', {
-        width: w,
-        height: w <= 767 ? 800 : 900,
-        deviceScaleFactor: 1,
-        mobile: w <= 767
-      });
-      await sleepMs(350);
-      byWidth[w] = await runInPage(tab.id, 'measure');
-    }
+    var tab = await getActiveTab();
+    assertCapturable(tab);
+    await injectCapture(tab.id);
+    var cssText = '';
+    try {
+      var res = await fetch('pill/pill-ui.css');
+      cssText = await res.text();
+    } catch (e) { /* The bar still renders unstyled rather than not at all. */ }
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      files: ['pill/pill.js']
+    });
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: function (css) { return window.__pixelForgePill.show(css); },
+      args: [cssText]
+    });
+    setStatus('The PixelForge bar is on the page.', 'ok');
+    window.close();
+  } catch (err) {
+    setStatus('Could not show the PixelForge bar: ' + err.message, 'error');
   } finally {
-    try { await debuggerCommand(tab.id, 'Emulation.clearDeviceMetricsOverride', {}); } catch (e) { /* best effort */ }
-    await debuggerDetach(tab.id);
+    setBusy(false);
   }
-  mergeResponsive(blueprint, byWidth);
-}
-
-function mergeResponsive(blueprint, byWidth) {
-  var records = [];
-  if (blueprint.header) records.push(blueprint.header);
-  var sections = (blueprint.pages && blueprint.pages[0] && blueprint.pages[0].sections) || [];
-  sections.forEach(function (s) { records.push(s); });
-  if (blueprint.footer) records.push(blueprint.footer);
-
-  records.forEach(function (record) {
-    var rootComp = record.root;
-    if (!rootComp || !rootComp.measure || record.root_index === undefined) return;
-    var effective = {};
-    MEASURE_PROPS.forEach(function (p) { effective[p] = rootComp.measure[p]; });
-    var responsive = {};
-    RESPONSIVE_MODES.forEach(function (mode) {
-      var list = byWidth[mode.width] || [];
-      var entry = null;
-      for (var i = 0; i < list.length; i++) {
-        if (list[i].index === record.root_index) { entry = list[i]; break; }
-      }
-      if (!entry || !entry.measure) return;
-      var diff = {};
-      MEASURE_PROPS.forEach(function (p) {
-        var v = entry.measure[p];
-        if (v !== undefined && String(v) !== String(effective[p])) {
-          diff[p] = v;
-          effective[p] = v;
-        }
-      });
-      if (Object.keys(diff).length) responsive[mode.key] = diff;
-    });
-    if (Object.keys(responsive).length) {
-      rootComp.responsive = responsive;
-      record.responsive = responsive;
-    }
-  });
-
-  var modesInfo = {};
-  if (typeof PF_KNOWLEDGE !== 'undefined' && PF_KNOWLEDGE.BREAKPOINTS) {
-    Object.keys(PF_KNOWLEDGE.BREAKPOINTS.modes).forEach(function (k) {
-      var m = PF_KNOWLEDGE.BREAKPOINTS.modes[k];
-      modesInfo[k] = {
-        label: m.label, suffix: m.suffix, always_on: m.always_on,
-        max_width: m.max_width || null, min_width: m.min_width || null
-      };
-    });
-  }
-  blueprint.responsive_capture = {
-    widths: RESPONSIVE_WIDTHS.slice(),
-    modes: modesInfo,
-    by_width: byWidth
-  };
-  var baseViewport = (blueprint.viewports && blueprint.viewports[0]) || null;
-  blueprint.viewports = (baseViewport ? [baseViewport] : []).concat(
-    RESPONSIVE_WIDTHS.map(function (w) {
-      return { name: 'width-' + w, width: w, note: 'Responsive pass via Chrome debugger emulation.' };
-    })
-  );
-  blueprint.limitations = (blueprint.limitations || []).filter(function (l) {
-    return l.indexOf('Single viewport base capture') !== 0;
-  });
-  blueprint.limitations.push('Responsive capture: geometry and key styles measured at ' +
-    RESPONSIVE_WIDTHS.join(', ') + ' px widths and merged into Elementor device modes ' +
-    '(laptop, tablet extra, tablet, mobile extra, mobile). Hover and focus states are still not captured.');
 }
 
 async function onSection() {
@@ -444,11 +382,18 @@ function onDownload() {
 
 function onDownloadPrompt() {
   if (!lastBlueprint) return;
-  if (typeof PixelForgePrompt === 'undefined' || typeof PF_KNOWLEDGE === 'undefined') {
-    setStatus('The Build Prompt generator is not loaded. Reload the extension.', 'error');
+  if (typeof PixelForgeMasterPrompt === 'undefined' || typeof PixelForgeMapper === 'undefined' ||
+      typeof PF_PACK === 'undefined') {
+    setStatus('The Master Build Prompt generator is not loaded. Reload the extension.', 'error');
     return;
   }
-  var md = PixelForgePrompt.generate(lastBlueprint, PF_KNOWLEDGE);
+  var md;
+  try {
+    md = PixelForgeMasterPrompt.generate(lastBlueprint, PF_PACK);
+  } catch (err) {
+    setStatus('Master Build Prompt failed: ' + err.message, 'error');
+    return;
+  }
   var blob = new Blob([md], { type: 'text/markdown' });
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
@@ -458,7 +403,7 @@ function onDownloadPrompt() {
   a.click();
   a.remove();
   setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
-  setStatus('Build Prompt downloaded. Follow it inside Elementor, or hand it to an AI builder.', 'ok');
+  setStatus('Master Build Prompt downloaded. Follow it inside Elementor, or hand it to an AI builder.', 'ok');
 }
 
 async function onSend() {
