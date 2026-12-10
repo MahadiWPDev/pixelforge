@@ -686,6 +686,53 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* High-fidelity tagging                                               */
+  /*                                                                     */
+  /* The high-fidelity pass (extension/hifi.js, popup context) drives    */
+  /* the Chrome DevTools Protocol against real DOM nodes, but Blueprint  */
+  /* components are plain data. tagHifi() bridges the two: it repeats    */
+  /* the exact traversal captureComponent() used (same section roots,    */
+  /* same skip and visibility rules, same order), so the running count   */
+  /* reproduces the component ids of the last full capture, and stamps   */
+  /* each visited element with data-pf-hifi="<component id>". The CDP    */
+  /* side then finds nodes with DOM.querySelector on that attribute.     */
+  /* untagHifi() removes the attributes again. Tagging never reads form  */
+  /* values or any user data; it only sets and removes one attribute.    */
+  /* ------------------------------------------------------------------ */
+  function tagHifi() {
+    untagHifi();
+    var entries = [];
+    var count = 0;
+    function visit(el, depth) {
+      if (count >= MAX_ELEMENTS || depth > MAX_DEPTH) return;
+      var tag = el.tagName;
+      if (SKIP_TAGS[tag]) return;
+      var cs = window.getComputedStyle(el);
+      if (!isVisible(el, cs)) return;
+      count++;
+      var id = 'cmp-' + count;
+      try { el.setAttribute('data-pf-hifi', id); } catch (e) { return; }
+      entries.push({ id: id, tag: tag.toLowerCase(), depth: depth });
+      for (var i = 0; i < el.children.length; i++) {
+        visit(el.children[i], depth + 1);
+      }
+    }
+    var roots = sectionRoots();
+    for (var i = 0; i < roots.length; i++) {
+      visit(roots[i], 0);
+    }
+    return entries;
+  }
+
+  function untagHifi() {
+    var tagged = document.querySelectorAll('[data-pf-hifi]');
+    for (var i = 0; i < tagged.length; i++) {
+      tagged[i].removeAttribute('data-pf-hifi');
+    }
+    return { removed: tagged.length };
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Public API                                                          */
   /* ------------------------------------------------------------------ */
   window.__pixelForgeCapture = {
@@ -694,6 +741,8 @@
       if (mode === 'capture') return capturePage();
       if (mode === 'measure') return measureSections();
       if (mode === 'pick') return armPicker();
+      if (mode === 'hifi-tag') return tagHifi();
+      if (mode === 'hifi-untag') return untagHifi();
       throw new Error('Unknown PixelForge capture mode: ' + mode);
     },
     armPicker: armPicker
