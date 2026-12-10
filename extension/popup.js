@@ -11,8 +11,9 @@
  *   btn-download -> saves the current Blueprint as a JSON file
  *   btn-prompt   -> generates the Master Build Prompt v2 (mapper.js plus
  *                   prompt-generator.js, driven by the distilled Knowledge
- *                   Pack in knowledge/pack-knowledge.js) from the current
- *                   Blueprint and downloads it as pixelforge-prompt.md
+ *                   Pack: knowledge/pack-knowledge.js loader plus its
+ *                   pack-widgets-N.js chunks) from the current Blueprint
+ *                   and downloads it as pixelforge-prompt.md
  *   btn-pill     -> injects the in-page floating pill bar (pill/pill.js)
  *   chk-hifi     -> when on, Capture Page also runs the high-fidelity
  *                   CDP pass (hifi.js): matched author rules, pseudo
