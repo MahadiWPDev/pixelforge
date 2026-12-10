@@ -51,7 +51,10 @@ test('measure mode returns one entry per section root, in root order', async fun
   var measured = await loaded.capture.run('measure');
   assert.equal(measured.length, 5);
   measured.forEach(function (entry, i) {
-    assert.deepEqual(sortedKeys(entry), ['index', 'measure', 'selector_evidence']);
+    /* Phase 2 E/F deliberately added identity/visibility fields. */
+    assert.deepEqual(sortedKeys(entry), ['anchor',
+      'children_positions', 'hidden_by', 'index', 'measure',
+      'selector_evidence', 'tag', 'visibility_state']);
     assert.ok(entry.selector_evidence.startsWith('body > '), entry.selector_evidence);
     assert.equal(entry.index, i);
     assert.equal(typeof entry.measure.width, 'number');
@@ -71,7 +74,8 @@ test('capture mode Blueprint shape: header/footer split, sections, tokens, asset
     'elementor_knowledge_version', 'exports', 'fonts', 'footer', 'header',
     'interactions', 'landmark_detection', 'limitations',
     'mapping_decisions', 'overlays', 'page_geometry',
-    'pages', 'schema_version', 'screenshots', 'source', 'viewports'
+    'pages', 'responsive_capture', 'schema_version',
+    'screenshots', 'source', 'viewports'
   ]);
   assert.equal(bp.schema_version, '1.0');
   assert.match(bp.capture_id, /^pf-\d+-\d+$/);

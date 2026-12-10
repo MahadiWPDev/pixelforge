@@ -13,7 +13,13 @@
  * layout and layout_item, inline_style where present, filled
  * page_geometry, and a geometry-consistent fabricated page.
  * Regenerated again for Groups R/S (2026-12-10): additive
- * capture_qa self-checks at the end of capture. These
+ * capture_qa self-checks at the end of capture. Regenerated again
+ * for Phase 2 Groups A-D (2026-12-10): additive responsive_capture
+ * not-run record in every base capture (B4). Regenerated again
+ * for Phase 2 Groups M-P (2026-12-10): capture_qa gains the 9
+ * responsive checks (21 total), and the snapshot now also carries
+ * the E-L root-measure expansion and responsive not-run inner
+ * records that landed after the A-D regeneration. These
  * tests assert the CURRENT top-level, section and
  * component keys so a Phase 1 change that drops or renames a key fails
  * here and must update the snapshot deliberately, in the same change,
@@ -63,7 +69,8 @@ test('snapshot top-level keys are the current Blueprint shape', function () {
     'elementor_knowledge_version', 'exports', 'fonts', 'footer', 'header',
     'interactions', 'landmark_detection', 'limitations',
     'mapping_decisions', 'overlays', 'page_geometry',
-    'pages', 'schema_version', 'screenshots', 'source', 'viewports'
+    'pages', 'responsive_capture', 'schema_version',
+    'screenshots', 'source', 'viewports'
   ]);
   assert.equal(snapshot.schema_version, '1.0');
   assert.equal(snapshot.capture_id, 'pf-baseline-normalised');

@@ -42,6 +42,35 @@
     </div>
     <p class="deferred-note">Clear Stored Capture deletes the stored Blueprint, all screenshot bytes in IndexedDB and the manual compare marks from this device. Your settings are kept.</p>
 
+    <div class="actions secondary">
+      <button id="btn-open-state" type="button">Capture Open State (5s delay)</button>
+    </div>
+    <label for="open-state-name">Open state name (optional)</label>
+    <input id="open-state-name" type="text" placeholder="e.g. Services mega menu" autocomplete="off" spellcheck="false">
+    <p class="deferred-note">Open the dropdown, menu, accordion, tab or modal <strong>by hand</strong> during the 5 second delay. PixelForge never clicks for you. The open state and a screenshot are added to the stored Blueprint.</p>
+
+    <div class="settings">
+      <div class="settings-title">Responsive Scan</div>
+      <div id="responsive-summary" class="summary">Responsive Scan summary loading...</div>
+      <div class="actions secondary">
+        <button id="btn-responsive" type="button" disabled>Responsive Scan</button>
+      </div>
+      <label for="ladder-preset">Test-width ladder</label>
+      <select id="ladder-preset">
+        <option value="standard">Standard (1440, 1366, 1200, 1024, 880, 768, 600, 480, 375, 360)</option>
+        <option value="wide">Wide (adds 1920, 1600, 1280)</option>
+        <option value="compact">Compact (1440, 1024, 768, 480, 375)</option>
+        <option value="custom">Custom widths</option>
+      </select>
+      <label for="ladder-custom">Custom test widths (px, comma separated)</label>
+      <input id="ladder-custom" type="text" placeholder="e.g. 1440, 1024, 768, 375" autocomplete="off" spellcheck="false">
+      <div class="actions secondary">
+        <button id="btn-ladder-save" type="button">Save Ladder</button>
+      </div>
+      <div id="ladder-message" class="deferred-note" role="status"></div>
+      <p class="deferred-note">Test widths are samples chosen for testing, not breakpoints. Responsive Scan uses the Chrome debugger for viewport emulation (Chrome shows a debugging banner) and always restores emulation and detaches afterwards. Standard capture remains available without it. Nothing is clicked.</p>
+    </div>
+
     <label class="toggle-row" for="chk-hifi">
       <input id="chk-hifi" type="checkbox">
       <span>High-fidelity capture (matched CSS rules, hover and focus states, pseudo-elements, animations)</span>

@@ -54,7 +54,26 @@ var EXPECTED = {
   'carousel.html': ['aria-roledescription="carousel"', 'slide active',
     'aria-label="Previous slide"', 'dot active'],
   'tabs.html': ['role="tablist"', 'role="tab"', 'role="tabpanel"',
-    'aria-selected="true"', 'hidden']
+    'aria-selected="true"', 'hidden'],
+  'responsive-nav.html': ['main-nav', 'nav-toggle',
+    '@media (max-width:900px)', '@media (max-width:640px)',
+    '@media (max-width:520px)', 'position:sticky'],
+  'responsive-grid-flex.html': ['card-grid', 'split',
+    '@media (max-width:900px)', '@media (max-width:700px)',
+    '@media (max-width:560px)', 'flex-direction:column'],
+  'responsive-footer-type.html': ['footer-grid',
+    '@media (max-width:900px)', '@media (max-width:700px)',
+    '@media (max-width:520px)', 'font-size:34px'],
+  'responsive-media-buttons.html': ['hero-media', 'promo-note',
+    'button-row', '@media (max-width:900px)',
+    '@media (max-width:700px)', '@media (max-width:520px)',
+    'object-fit:cover'],
+  'responsive-overflow.html': ['wide-strip',
+    '@media (max-width:700px)', 'min-width:640px'],
+  'responsive-fluid.html': ['fluid-grid', 'clamp(', 'auto-fit'],
+  'responsive-mobile-first.html': ['card-grid',
+    '@media (min-width:560px)', '@media (min-width:900px)',
+    '@media (min-width:1100px)']
 };
 
 var VOID_TAGS = {

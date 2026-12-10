@@ -1,11 +1,14 @@
-# PixelForge Phase 1 — Real-Chrome Validation Protocol (T2)
+# PixelForge Real-Chrome Validation Protocol (Phase 1 T2 + Phase 2 P2, one combined session)
 
 This is the checklist the owner runs in real Chrome to move PixelForge
 from **LV** (locally verified: syntax checks and Node tests) to **CV**
 (Chrome-verified) module by module. Until a step below is run and
 recorded with its evidence, that behaviour stays LV. Nothing in this
-document has been run yet; running it is task **T3**, which is
-pending-owner (decision D9).
+document has been run yet. Owner decision **D8**: Phase 1 task **T3**
+(Steps 1-27) and the Phase 2 responsive steps (Steps 28-40) run in
+**one combined session** after the Phase 2 build, with both fixture
+sets served the same way below. Running the combined session is
+pending-owner; nothing is CV until then, for either phase.
 
 Use only the local fixture pages in `tests/fixtures/`. Never run these
 steps on a client live site. No step asks you to log in, submit a form
@@ -13,7 +16,7 @@ or buy anything. If a step fails, do not quietly retry until it passes:
 write down what happened (see "How to report a failure" at the end),
 then continue with the next step.
 
-You need about 45 to 60 minutes. Keep a notes file open. For every
+You need about 75 to 100 minutes for the combined session (Steps 1-27 Phase 1, Steps 28-40 Phase 2). You may split it into two sittings on the same extension build; record the date per step either way. Keep a notes file open. For every
 step write: step number, pass or fail, and the evidence named in
 "Evidence to note" (a screenshot of the popup or pill bar is perfect).
 
@@ -98,8 +101,7 @@ Evidence to note: the summary numbers.
 
 Expected: the page scrolls down step by step and back to where it
 started. The status line moves through scrolling, reading page
-structure with element counts, taking screenshots, then measuring
-responsive breakpoints (Chrome shows a "started debugging this
+structure with element counts, taking screenshots, then running Responsive Scan at the saved test-width ladder (Chrome shows a "started debugging this
 browser" banner during that part; that is expected and it disappears
 at the end). The final status says capture is complete. The summary
 shows sections, components, assets, evidence counts, limitations
@@ -119,7 +121,7 @@ the Capture QA counts.
    `capture_status`.
 
 Expected: every word is found. `capture_status` is `"complete"`.
-`capture_qa` contains 12 checks, each with `pass`, `fail` or
+`capture_qa` contains 21 checks (12 capture/measurement plus 9 responsive), each with `pass`, `fail` or
 `not-applicable` and a plain-English detail. `screenshots` contains
 entries of type viewport, header, section, footer and full-page; the
 full-page entry says Not Detected because High-fidelity was off, and
@@ -257,8 +259,8 @@ Evidence to note: the status wording.
 
 Expected: a floating bar appears at the bottom center of the page
 with buttons Scan Section, Scan Full Page, Scan Header, Scan Footer,
-Pick Header, Pick Footer, Cancel (disabled), Breakpoints, Clear
-Capture and Export Master Prompt, plus a controls summary above them
+Pick Header, Pick Footer, Cancel (disabled), Responsive Scan,
+Open State, Arm Open State (5s), Clear Capture and Export Master Prompt, plus a controls summary above them
 showing page, mode, target, viewport and High-fidelity off. The bar
 can be dragged by its PixelForge brand handle. Page content under it
 is not broken or restyled.
@@ -277,16 +279,19 @@ the bar asks the service worker to shoot first.
 
 Evidence to note: final status text.
 
-### Step 16: Pill Scan Header, Scan Footer, Breakpoints, Export
+### Step 16: Pill Scan Header, Scan Footer, Responsive Scan, Export
 
 1. Click **Scan Header**, wait for its status. Then **Scan Footer**.
 2. Click **Scan Full Page** again so a full Blueprint is stored.
-3. Click **Breakpoints**. Chrome shows the debugging banner.
+3. Hover **Responsive Scan** and read the pre-run summary, then click **Responsive Scan**. Chrome shows the debugging banner.
 4. Click **Export Master Prompt**.
 
-Expected: header/footer statuses match Step 11 wording. Breakpoints
-ends with "Breakpoints measured at widths: 1440, 1366, ... px" and
-your viewport returns to normal size. Export downloads
+Expected: header/footer statuses match Step 11 wording. The pre-run
+summary names the ladder test widths (test samples, not breakpoints),
+the debugger use and the no-debugger fallback. Responsive Scan ends
+with a completion summary (tested widths, changes found, thresholds
+confirmed versus bounded, Not Detected items) and your viewport
+returns to normal size with no debugging banner left. Export downloads
 `pixelforge-master-prompt.md`; open it and confirm it has section
 parts, a limitations part and a "Capture QA self-checks" line, and
 never recommends an HTML widget.
@@ -459,7 +464,222 @@ that blocks reading the status.
 Evidence to note: final summary screenshot. This screenshot plus your
 notes are the T3 evidence.
 
-## How to report a failure
+## Phase 2 responsive behaviour (Steps 28-40, same combined session)
+
+Keep the same fixture server running. Exact button names below are
+the current popup and pill bar labels. For every step, record pass or
+fail plus the evidence named; a failure is logged, not quietly
+retried (see the failure report template at the end).
+
+### Step 28: Responsive Scan pre-run summary and ladder settings (popup)
+
+1. Open `http://localhost:8931/responsive-nav.html`.
+2. Open the popup and read the **Responsive Scan** box.
+3. Change **Test-width ladder** to **Wide**, then back to
+   **Standard**. Choose **Custom widths**, type `1440, abc, 100`,
+   and click **Save Ladder**.
+4. Type `1440, 1024, 768, 375`, click **Save Ladder**, close and
+   reopen the popup.
+
+Expected: the summary names the test widths (test samples, not
+breakpoints), the ladder name/source, the Chrome debugger use and
+banner, emulation restore/detach, and that standard capture remains
+available without Responsive Scan. The invalid custom ladder is
+rejected with a reason before any run or save and is not saved. The
+valid custom ladder saves, and after reopening the popup it is still
+selected with widths 1440, 1024, 768, 375.
+
+Evidence to note: screenshot of the Responsive Scan box; the exact
+rejection wording; the ladder shown after reopening.
+
+### Step 29: Ladder run on a responsive fixture, nav transition
+
+1. With the custom ladder from Step 28 saved, click **Capture Page**
+   on `responsive-nav.html` and watch the status line.
+2. Click **Download Blueprint** and search for `nav_modes`,
+   `observed_changes` and `responsive_capture`.
+
+Expected: progress reads "Responsive Scan: testing width N px
+(i of 4; test sample, not a breakpoint...)". The completion summary
+reports tested widths 1440, 1024, 768, 375, a change count, threshold
+counts and Not Detected items. In the Blueprint, `nav_modes` shows
+full-nav at the wide tested widths and toggle at 768px and below,
+and the nav change is one bounded range between two tested widths,
+never an exact width claimed from samples alone. The page is back to
+normal width afterwards with no debugging banner left.
+
+Evidence to note: completion summary text; the nav_modes values.
+
+### Step 30: Authored threshold confirmation visible in output
+
+1. Still on `responsive-nav.html`, download the Master Build Prompt
+   (**Download Master Build Prompt (.md)**) and open Part 1.
+2. Search the Blueprint for `breakpoint_summary`.
+
+Expected: the prompt lists the four classes separately: widths
+tested, authored breakpoint confirmed 900px (max-width, Source)
+because behaviour differs on both sides, observed change ranges, and
+the baseline Elementor device model labelled unverified for the
+target. No sentence tells you to set baseline values (for example
+1366px) as confirmed target settings. A mapping for the 900px
+behaviour recommends a scoped CSS media query at 900px and says
+Phase 4 generates the CSS.
+
+Evidence to note: the Part 1 responsive lines (screenshot or copy).
+
+### Step 31: Bounded range wording on the fluid fixture
+
+1. Open `http://localhost:8931/responsive-fluid.html`.
+2. Popup: set the ladder back to **Standard**, click **Save
+   Ladder**, then **Capture Page**.
+3. Download the Blueprint and prompt; search for `thresholds` and
+   "Observed change range".
+
+Expected: the fluid page has no media queries, so no authored
+threshold is confirmed or invented. Any observed change is a bounded
+range between two tested widths with the exact threshold Not
+Detected, or a fluid record over its observed range. No ladder width
+is ever called a breakpoint.
+
+Evidence to note: threshold records found, or "none, bounded/fluid
+only" with the wording.
+
+### Step 32: Grid/flex and footer stacking changes
+
+1. Open `http://localhost:8931/responsive-grid-flex.html`, click
+   **Capture Page**, download the Blueprint and prompt.
+2. Repeat on `http://localhost:8931/responsive-footer-type.html`.
+
+Expected: observed changes include the card grid column change and
+the flex row-to-column stacking (grid-flex), and footer column
+stacking plus typography step-down on the footer fixture, each
+bounded by tested widths and summarised per section in the prompt
+tablet/mobile lines. Confirmed authored thresholds (900px, 700px,
+560px/520px as applicable) appear only where behaviour on both sides
+confirms them.
+
+Evidence to note: change categories found per fixture.
+
+### Step 33: User-opened dropdown state capture (popup, armed)
+
+1. Open `http://localhost:8931/header-dropdown-nav.html` and click
+   **Capture Page** first so a Blueprint is stored.
+2. In the popup type `Services dropdown` in **Open state name
+   (optional)** and click **Capture Open State (5s delay)**.
+3. The popup closes or counts down: hover the **Services** menu item
+   by hand so its dropdown opens, and keep it open until capture
+   finishes. PixelForge must not click anything for you.
+4. Reopen the popup, download the Blueprint, search `open_states`.
+
+Expected: status says an open state was captured (dropdown) with a
+screenshot reference, or honestly says none was detected if the menu
+closed in time. The record says user-opened, extension_clicked
+false, with the width it was captured at. Inventoried states not
+captured remain listed as not captured.
+
+Evidence to note: status wording; screenshot reference if shown.
+
+### Step 34: User-opened accordion state and closed-menu honesty (pill)
+
+1. Open `http://localhost:8931/accordion.html`, show the pill bar
+   (**Show PixelForge Bar**), click **Scan Full Page**.
+2. Click the second FAQ question by hand so it opens, then click
+   **Open State** in the bar.
+3. Close it again by hand and click **Open State** once more.
+
+Expected: the first capture records the accordion state you opened.
+The second does not report a closed accordion as captured open; it
+either records only states still open or says no open state was
+detected. Nothing is clicked by the extension in either case.
+
+Evidence to note: both status lines.
+
+### Step 35: Width screenshots at key widths
+
+1. Open `http://localhost:8931/responsive-grid-flex.html`, set the
+   Standard ladder, **Capture Page**, download the Blueprint.
+2. Search for `width-viewport`, `width-header` and
+   `screenshot_plan`.
+
+Expected: width screenshot entries exist only at key widths that
+were tested (1440, 1024, 768, 375 on Standard), viewport plus header
+at each, each with its test width, method and normalization
+reference, or an explicit Not Detected entry with a reason. No shot
+is planned at an untested width. Change/threshold records reference
+the shots that evidence them or say explicitly that none does.
+
+Evidence to note: entry types and widths found; any Not Detected
+reasons.
+
+### Step 36: Debugger-denied fallback
+
+1. Open `http://localhost:8931/responsive-nav.html`. Press F12 to
+   open DevTools and leave it open.
+2. Popup: click **Capture Page**.
+
+Expected: the base capture still completes and downloads. Responsive
+Scan reports in plain language that test widths were not measured
+because DevTools/another debugger is attached, responsive data is
+Not Detected with the reason, and authored media-query evidence (if
+read) is labelled authored-unverified. Nothing hangs and no values
+are guessed from the base viewport. Close DevTools afterwards.
+
+Evidence to note: exact status/limitation wording.
+
+### Step 37: Cancel mid-ladder
+
+1. Open `http://localhost:8931/responsive-grid-flex.html`, set the
+   **Wide** ladder and **Save Ladder**.
+2. Click **Capture Page**, then click **Cancel Capture** while the
+   status line is testing widths.
+
+Expected: the result is clearly partial/cancelled, never complete:
+completed widths are kept, the rest are Not Detected, the summary
+says partial, emulation is restored (page back to normal width) and
+no debugging banner is left. Restore the Standard ladder afterwards.
+
+Evidence to note: status wording; which width you cancelled at.
+
+### Step 38: Emulation restored after a full run
+
+1. On any responsive fixture, note the page width (resize marker or
+   the controls summary viewport), run **Capture Page** to
+   completion, then reopen the popup and read **Before capture**.
+
+Expected: the viewport is exactly what it was before the run, the
+page scroll position is restored, no "started debugging this
+browser" banner remains, and no hover or emulation state is stuck.
+
+Evidence to note: viewport before and after.
+
+### Step 39: Pill Responsive Scan parity and prompt checklist widths
+
+1. On `responsive-nav.html`, show the pill bar, hover **Responsive
+   Scan** and read the summary, then click **Responsive Scan**.
+2. Click **Export Master Prompt**, open the QA checklist at the end.
+
+Expected: the pill pre-run summary matches the popup wording (same
+ladder, debugger notice, fallback). The completion summary matches
+the popup shape. The prompt checklist compares only at widths
+actually tested (plus one pixel either side of a confirmed authored
+threshold); no untested width is presented as tested.
+
+Evidence to note: pill summary screenshot; checklist line.
+
+### Step 40: Clear removes responsive data and width/state shots
+
+1. After Steps 33-35, popup: click **Clear Stored Capture**.
+2. Reopen the popup and try **Responsive Scan** and **Download
+   Blueprint**.
+
+Expected: clear confirms Blueprint, screenshots and compare marks
+deleted, settings kept (your saved ladder survives). Download is
+disabled and Responsive Scan says no capture is stored yet instead
+of reusing stale responsive data.
+
+Evidence to note: clear status wording; ladder still saved yes/no.
+
+## How to report a failure (Failure report template)
 
 For each failed step write:
 

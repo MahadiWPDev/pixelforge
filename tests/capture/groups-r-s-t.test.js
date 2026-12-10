@@ -57,11 +57,16 @@ test('R1/R2 clean fabricated capture: QA stored, all applicable checks pass', as
     'images-load-status', 'lazy-sections-reached',
     'screenshot-seams-missing', 'overlays-recorded',
     'privacy-exclusions-confirmed', 'geometry-bbox-consistency',
-    'spacing-distinction', 'per-corner-radii', 'unknowns-not-detected'
+    'spacing-distinction', 'per-corner-radii', 'unknowns-not-detected',
+    'responsive-differences-recorded', 'responsive-threshold-classes',
+    'responsive-no-exact-from-bounded',
+    'responsive-identity-mismatches', 'responsive-width-screenshots',
+    'responsive-ladder-conditions', 'responsive-partial-honesty',
+    'responsive-open-states', 'responsive-privacy'
   ]);
   assert.equal(bp.capture_qa.status, 'pass');
   assert.deepEqual(bp.capture_qa.counts,
-    { pass: 10, fail: 0, 'not-applicable': 2 });
+    { pass: 12, fail: 0, 'not-applicable': 9 });
   /* Images/screenshot checks are honestly not-applicable before the
    * screenshot pass, never a soft pass. */
   assert.equal(checkById(bp, 'images-load-status').status,
@@ -222,7 +227,7 @@ test('S1 popup flow order is controls, capture, screenshots, responsive, hifi', 
   var order = ['preCaptureViewportShot(tab)',
     "runInPage(tab.id, 'capture')",
     'runScreenshotPass(tab, blueprint, preShot)',
-    'PixelForgeResponsive.captureWidths',
+    'runResponsiveScan(tab, blueprint)',
     'PixelForgeHiFi.capture'];
   var positions = order.map(function (needle) {
     var at = onCapture.indexOf(needle);
@@ -246,7 +251,7 @@ test('S2 pill parity: same modes, pre-scroll shot request, cancel honesty', func
   var pill = fs.readFileSync(
     path.join(ROOT, 'extension', 'pill', 'pill.js'), 'utf8');
   ['Scan Section', 'Scan Full Page', 'Scan Header', 'Scan Footer',
-   'Pick Header', 'Pick Footer', 'Cancel', 'Breakpoints',
+   'Pick Header', 'Pick Footer', 'Cancel', 'Responsive Scan',
    'Clear Capture', 'Export Master Prompt'].forEach(function (label) {
     assert.ok(pill.includes("'" + label + "'"), 'pill button ' + label);
   });
@@ -257,7 +262,7 @@ test('S2 pill parity: same modes, pre-scroll shot request, cancel honesty', func
   assert.ok(pill.indexOf('await requestPreCaptureShot();') <
     pill.indexOf("run('capture', captureOpts())"));
   assert.ok(pill.includes("type: 'PF_CANCEL_SCREENSHOTS'"));
-  assert.ok(pill.includes("type: 'PF_CANCEL_BREAKPOINTS'"));
+  assert.ok(pill.includes("type: 'PF_CANCEL_RESPONSIVE_SCAN'"));
   var readme = fs.readFileSync(
     path.join(ROOT, 'extension', 'README.md'), 'utf8');
   assert.match(readme, /Picker captures.*no pre-scroll viewport shot/s);
@@ -410,7 +415,7 @@ test('T2 Chrome protocol covers every Phase 1 user-visible behaviour', function 
   ['Load unpacked', 'python3 -m http.server', 'file://',
    'Scan Website', 'Capture Page', 'Capture Section', 'ArrowUp',
    'Scan Header', 'Scan Footer', 'Pick Header', 'Pick Footer',
-   'Show PixelForge Bar', 'Scan Full Page', 'Breakpoints',
+   'Show PixelForge Bar', 'Scan Full Page', 'Responsive Scan',
    'Export Master Prompt', 'Clear Stored Capture',
    'High-fidelity capture', 'Cancel Capture', 'Download Blueprint',
    'capture_qa', 'Expected:', 'Evidence to note'].forEach(

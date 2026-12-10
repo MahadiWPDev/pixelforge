@@ -265,11 +265,25 @@ test('measureElement returns the flat comparable snapshot shape', function () {
       'font-size': '18px', 'border-radius': '12px' }
   });
   var measure = helpers.measureElement(el);
+  /* Phase 2 F1 deliberately expanded the flat snapshot; the
+   * original 17 fields keep their names inside the larger set. */
   assert.deepEqual(Object.keys(measure).sort(), [
-    'border_radius', 'display', 'flex_direction', 'font_size', 'gap',
-    'height', 'line_height', 'margin_bottom', 'margin_left', 'margin_right',
-    'margin_top', 'padding_bottom', 'padding_left', 'padding_right',
-    'padding_top', 'text_align', 'width'
+    'align_items', 'align_self', 'background_position',
+    'background_size', 'border_bottom_left_radius',
+    'border_bottom_right_radius', 'border_radius',
+    'border_top_left_radius', 'border_top_right_radius', 'bottom',
+    'box_sizing', 'column_gap', 'display', 'flex_basis',
+    'flex_direction', 'flex_grow', 'flex_shrink', 'flex_wrap',
+    'font_size', 'gap', 'grid_template_columns',
+    'grid_template_rows', 'height', 'hidden_by', 'justify_content',
+    'justify_self', 'left', 'letter_spacing', 'line_height',
+    'margin_bottom', 'margin_left', 'margin_right', 'margin_top',
+    'max_height', 'max_width', 'min_height', 'min_width',
+    'object_fit', 'object_position', 'opacity', 'order',
+    'overflow_x', 'overflow_y', 'padding_bottom', 'padding_left',
+    'padding_right', 'padding_top', 'position', 'right', 'row_gap',
+    'text_align', 'top', 'visibility', 'visibility_state', 'width',
+    'x', 'y', 'z_index'
   ]);
   assert.equal(measure.width, 1200.46);
   assert.equal(measure.padding_top, '64px');

@@ -5,7 +5,7 @@
  *
  * Supports exactly the keyword subset schemas/blueprint.schema.json
  * uses: $ref (local #/$defs/...), type (string or array), enum,
- * const, pattern, minLength, minimum, minItems, required, properties,
+ * const, pattern, minLength, minimum, maximum, minItems, required,
  * additionalProperties (boolean or schema), items, anyOf, oneOf.
  * Annotation keywords (title, description, $schema, $id, examples,
  * default) are ignored. Any other keyword throws, so the schema can
@@ -21,7 +21,7 @@ var ANNOTATION_KEYS = {
 };
 var SUPPORTED_KEYS = {
   $ref: 1, type: 1, enum: 1, const: 1, pattern: 1, minLength: 1,
-  minimum: 1, minItems: 1, required: 1, properties: 1,
+  minimum: 1, maximum: 1, minItems: 1, required: 1, properties: 1,
   additionalProperties: 1, items: 1, anyOf: 1, oneOf: 1
 };
 
@@ -88,6 +88,10 @@ function validate(schema, value, root, path, errors) {
   if (schema.minimum !== undefined && typeof value === 'number' &&
       value < schema.minimum) {
     errors.push(path + ': below minimum ' + schema.minimum);
+  }
+  if (schema.maximum !== undefined && typeof value === 'number' &&
+      value > schema.maximum) {
+    errors.push(path + ': above maximum ' + schema.maximum);
   }
   if (schema.minItems !== undefined && Array.isArray(value) &&
       value.length < schema.minItems) {

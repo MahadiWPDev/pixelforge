@@ -139,7 +139,8 @@ button:disabled {
   color: #4b5563;
 }
 
-.settings input {
+.settings input,
+.settings select {
   width: 100%;
   font-size: 12.5px;
   padding: 7px 10px;
@@ -204,3 +205,5 @@ button:disabled {
 .status.ok {
   color: #047857;
 }
+
+#responsive-summary { white-space: pre-line; }

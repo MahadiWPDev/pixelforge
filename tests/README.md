@@ -35,7 +35,10 @@ and nothing here ships inside the extension.
     for Groups J/K/L (5.5 section records, 5.6 component detail,
     pseudo_status, asset ids/references, token occurrences/roles,
     filled fonts), and again for Groups M/N/O (landmark_detection,
-    header/footer structure, overlays, filled interactions).
+    header/footer structure, overlays, filled interactions), and
+    again for Phase 2 Groups M-P (21 capture_qa checks including
+    the 9 responsive checks, E-L root-measure expansion and
+    responsive not-run inner records).
   - `schema-validator.js`: hand-rolled minimal JSON Schema validator
     (subset used by `schemas/blueprint.schema.json`; throws on any
     unsupported keyword).

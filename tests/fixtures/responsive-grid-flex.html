@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Responsive grid and flex</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+section{padding:48px 28px}
+.card-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.card{border:1px solid #dbe4ee;border-radius:14px;padding:22px;background:#f8fafc}
+.split{display:flex;flex-direction:row;gap:32px}.split>div{flex:1}
+@media (max-width:900px){.card-grid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:700px){.split{flex-direction:column}}
+@media (max-width:560px){.card-grid{grid-template-columns:1fr}}
+
+</style>
+</head>
+<body data-fixture="responsive-grid-flex">
+
+<section><h1>Card grid and flex stacking</h1>
+<div class="card-grid">
+  <article class="card"><h2>Alpha</h2><p>First card.</p></article>
+  <article class="card"><h2>Beta</h2><p>Second card.</p></article>
+  <article class="card"><h2>Gamma</h2><p>Third card.</p></article>
+</div></section>
+<section><div class="split">
+  <div><h2>Left column</h2><p>Row on wide screens.</p></div>
+  <div><h2>Right column</h2><p>Stacks below the left column at 700px and under.</p></div>
+</div></section>
+
+</body>
+</html>

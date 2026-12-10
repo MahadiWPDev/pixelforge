@@ -2226,13 +2226,137 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Phase 2 Groups E/F/G page-side measurement.                         */
+  /*                                                                     */
+  /* Roots plus key components (owner decision D5, capped in             */
+  /* responsive.js at 300 total) are re-measured per test width. Only    */
+  /* geometry and computed style are read: never form values, never      */
+  /* text content beyond a length class, never declaration values in     */
+  /* authored-media extraction, and no network call is ever made (G5).   */
+  /* Nothing is clicked, submitted or opened (owner decision D3).        */
+  /* ------------------------------------------------------------------ */
+  var RESPONSIVE_CHILD_POSITIONS_CAP = 24;
+  var RESPONSIVE_STICKY_SCAN_CAP = 2000;
+  var RESPONSIVE_STICKY_CAP = 50;
+  var AUTHORED_SHEET_CAP = 200;
+  var AUTHORED_RULE_SCAN_CAP = 20000;
+  var AUTHORED_MEDIA_RECORD_CAP = 500;
+
+  function textLengthClass(length) {
+    if (!length) return 'empty';
+    if (length <= 20) return 'short';
+    if (length <= 60) return 'medium';
+    if (length <= 150) return 'long';
+    return 'very-long';
+  }
+
+  /* Privacy-safe content fingerprint (E2): length class, child count
+   * and a hash of those structural facts only. The text itself, and
+   * any form value, never enters the fingerprint. */
+  function fingerprintHash(parts) {
+    var text = parts.join('|');
+    var hash = 2166136261;
+    for (var i = 0; i < text.length; i++) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return 'fnv1a-' + (hash >>> 0).toString(16);
+  }
+
+  function fingerprintOfElement(el) {
+    var lengthClass = textLengthClass(ownTextRaw(el).length);
+    var childCount = el.children ? el.children.length : 0;
+    /* Descendant structure signature (tag + text length class +
+     * child count, capped) distinguishes same-length siblings
+     * like cards without hashing any text content. */
+    var signature = [];
+    (function walk(node, depth) {
+      if (depth > 4 || signature.length >= 30) return;
+      var kids = node.children || [];
+      for (var i = 0; i < kids.length &&
+          signature.length < 30; i++) {
+        var kid = kids[i];
+        signature.push(kid.tagName.toLowerCase() + ':' +
+          textLengthClass(ownTextRaw(kid).length) + ':' +
+          Math.min(kid.children ? kid.children.length : 0, 50));
+        walk(kid, depth + 1);
+      }
+    })(el, 0);
+    return {
+      text_length_class: lengthClass,
+      child_count: childCount,
+      hash: fingerprintHash([el.tagName.toLowerCase(), lengthClass,
+        String(Math.min(childCount, 50)),
+        classNamesOf(el).slice().sort().join(','),
+        signature.join(';')]),
+      evidence: 'Inferred',
+      basis: 'tag, own-text length class, child count, class ' +
+        'names and descendant structure signature only; no text ' +
+        'content or form value is hashed or stored'
+    };
+  }
+
+  function classNamesOf(el) {
+    var attr = el.getAttribute ? el.getAttribute('class') : null;
+    if (!attr) return [];
+    return attr.split(/\s+/).filter(Boolean).filter(function (name) {
+      return !suspiciousAttrValue(name);
+    }).slice(0, 12);
+  }
+
+  /* Visibility mechanism (E3): display none (self or ancestor),
+   * visibility hidden, zero-size and removed-from-DOM are distinct
+   * records, never collapsed into one "missing". */
+  function visibilityOf(el, cs, rect) {
+    if (cs.display === 'none') {
+      return { state: 'display-none', hidden_by: 'self' };
+    }
+    var node = el.parentNode;
+    var hops = 0;
+    while (node && node.tagName && node.tagName !== 'HTML' &&
+        hops < 30) {
+      try {
+        if (window.getComputedStyle(node).display === 'none') {
+          return { state: 'display-none', hidden_by: 'ancestor' };
+        }
+      } catch (e) { break; }
+      node = node.parentNode;
+      hops++;
+    }
+    if (cs.visibility === 'hidden' || cs.visibility === 'collapse') {
+      return { state: 'visibility-hidden', hidden_by: 'self' };
+    }
+    if (rect.width === 0 && rect.height === 0) {
+      return { state: 'zero-size', hidden_by: null };
+    }
+    return { state: 'visible', hidden_by: null };
+  }
+
+  function anchorOfElement(el) {
+    return {
+      selector_evidence: selectorPath(el),
+      structural_path: selectorPath(el).replace(/#[^\s>:]+/g, ''),
+      tag: el.tagName.toLowerCase(),
+      role: roleGuess(el),
+      class_names: classNamesOf(el),
+      fingerprint: fingerprintOfElement(el)
+    };
+  }
+
+  /* F1: root/key-component measure. The original 17 properties keep
+   * their names and meanings (legacy merge contract); the rest of
+   * the v4 section 7.2 set is additive. Bounded: one fixed property
+   * list, no open-ended style dump (F6). */
   function measureElement(el) {
     var cs = window.getComputedStyle(el);
     var rect = el.getBoundingClientRect();
     function side(name) { return cs.getPropertyValue(name) || ''; }
+    var visibility = visibilityOf(el, cs, rect);
     return {
       width: round(rect.width),
       height: round(rect.height),
+      x: round(rect.left + (window.scrollX || 0)),
+      y: round(rect.top + (window.scrollY || 0)),
       padding_top: side('padding-top'),
       padding_right: side('padding-right'),
       padding_bottom: side('padding-bottom'),
@@ -2241,27 +2365,1085 @@
       margin_right: side('margin-right'),
       margin_bottom: side('margin-bottom'),
       margin_left: side('margin-left'),
-      gap: cs.getPropertyValue('gap') || '',
-      flex_direction: cs.getPropertyValue('flex-direction') || '',
-      font_size: cs.getPropertyValue('font-size') || '',
-      line_height: cs.getPropertyValue('line-height') || '',
-      text_align: cs.getPropertyValue('text-align') || '',
-      display: cs.getPropertyValue('display') || '',
-      border_radius: cs.getPropertyValue('border-radius') || ''
+      gap: side('gap'),
+      row_gap: side('row-gap'),
+      column_gap: side('column-gap'),
+      flex_direction: side('flex-direction'),
+      flex_wrap: side('flex-wrap'),
+      flex_grow: side('flex-grow'),
+      flex_shrink: side('flex-shrink'),
+      flex_basis: side('flex-basis'),
+      font_size: side('font-size'),
+      line_height: side('line-height'),
+      letter_spacing: side('letter-spacing'),
+      text_align: side('text-align'),
+      display: side('display'),
+      visibility: side('visibility'),
+      visibility_state: visibility.state,
+      hidden_by: visibility.hidden_by,
+      opacity: side('opacity'),
+      position: side('position'),
+      top: side('top'),
+      right: side('right'),
+      bottom: side('bottom'),
+      left: side('left'),
+      z_index: side('z-index'),
+      order: side('order'),
+      justify_content: side('justify-content'),
+      align_items: side('align-items'),
+      align_self: side('align-self'),
+      justify_self: side('justify-self'),
+      grid_template_columns: side('grid-template-columns'),
+      grid_template_rows: side('grid-template-rows'),
+      min_width: side('min-width'),
+      max_width: side('max-width'),
+      min_height: side('min-height'),
+      max_height: side('max-height'),
+      overflow_x: side('overflow-x'),
+      overflow_y: side('overflow-y'),
+      box_sizing: side('box-sizing'),
+      border_radius: side('border-radius'),
+      border_top_left_radius: side('border-top-left-radius'),
+      border_top_right_radius: side('border-top-right-radius'),
+      border_bottom_right_radius: side('border-bottom-right-radius'),
+      border_bottom_left_radius: side('border-bottom-left-radius'),
+      background_size: side('background-size'),
+      background_position: side('background-position'),
+      object_fit: side('object-fit'),
+      object_position: side('object-position')
     };
   }
 
-  function measureSections() {
+  /* F2 raw basis: direct-child positions (Measured). Column/row
+   * counts are derived from these in responsive.js and labelled
+   * Inferred there; the positions themselves stay Measured. */
+  function childrenPositionsOf(el) {
+    var kids = el.children || [];
+    var out = [];
+    var limit = Math.min(kids.length,
+      RESPONSIVE_CHILD_POSITIONS_CAP);
+    for (var i = 0; i < limit; i++) {
+      var kid = kids[i];
+      if (isPixelForgeUI(kid)) continue;
+      var cs = window.getComputedStyle(kid);
+      var rect = kid.getBoundingClientRect();
+      out.push({
+        index: i,
+        tag: kid.tagName.toLowerCase(),
+        x: round(rect.left + (window.scrollX || 0)),
+        y: round(rect.top + (window.scrollY || 0)),
+        width: round(rect.width),
+        height: round(rect.height),
+        order: cs.getPropertyValue('order') || '0',
+        display: cs.getPropertyValue('display') || '',
+        visibility_state: visibilityOf(kid, cs, rect).state,
+        evidence: 'Measured'
+      });
+    }
+    return {
+      children: out,
+      child_count: kids.length,
+      truncated_count: Math.max(0, kids.length - out.length),
+      cap: RESPONSIVE_CHILD_POSITIONS_CAP
+    };
+  }
+
+  /* F3: typography behaviour. Line count is height divided by the
+   * computed line height where that is a pixel value (Inferred);
+   * truncation is observed from scroll/client geometry plus the
+   * computed text-overflow/white-space pair. No text is read. */
+  function textMetricsOf(el, cs, rect) {
+    var lineHeightPx = parsePx(cs.getPropertyValue('line-height'));
+    var lineCount = null;
+    if (lineHeightPx && lineHeightPx > 0 && rect.height > 0) {
+      lineCount = Math.max(1, Math.round(rect.height / lineHeightPx));
+    }
+    var scrollWidth = typeof el.scrollWidth === 'number'
+      ? el.scrollWidth : null;
+    var clientWidth = typeof el.clientWidth === 'number'
+      ? el.clientWidth : null;
+    var scrollHeight = typeof el.scrollHeight === 'number'
+      ? el.scrollHeight : null;
+    var clientHeight = typeof el.clientHeight === 'number'
+      ? el.clientHeight : null;
+    var textOverflow = cs.getPropertyValue('text-overflow') || '';
+    var whiteSpace = cs.getPropertyValue('white-space') || '';
+    var overflowX = cs.getPropertyValue('overflow-x') || '';
+    var truncated = false;
+    var mechanism = null;
+    if (textOverflow === 'ellipsis' && scrollWidth !== null &&
+        clientWidth !== null && scrollWidth > clientWidth + 1) {
+      truncated = true;
+      mechanism = 'ellipsis';
+    } else if ((overflowX === 'hidden' || overflowX === 'clip') &&
+        scrollWidth !== null && clientWidth !== null &&
+        scrollWidth > clientWidth + 1) {
+      truncated = true;
+      mechanism = 'clipped-overflow';
+    }
+    return {
+      font_size: cs.getPropertyValue('font-size') || '',
+      line_height: cs.getPropertyValue('line-height') || '',
+      letter_spacing: cs.getPropertyValue('letter-spacing') || '',
+      text_align: cs.getPropertyValue('text-align') || '',
+      line_count: lineCount,
+      line_count_evidence: lineCount === null
+        ? 'Not Detected' : 'Inferred',
+      line_count_basis: lineCount === null
+        ? 'computed line height is not a pixel value or the box ' +
+          'has no height at this width'
+        : 'rendered height divided by computed line height',
+      text_length_class: textLengthClass(ownTextRaw(el).length),
+      truncation: {
+        detected: truncated,
+        mechanism: mechanism,
+        text_overflow: textOverflow,
+        white_space: whiteSpace,
+        evidence: 'Measured'
+      },
+      scroll_width: scrollWidth,
+      client_width: clientWidth,
+      scroll_height: scrollHeight,
+      client_height: clientHeight,
+      evidence: 'Measured'
+    };
+  }
+
+  /* F4: image/media layout evidence only (asset records stay
+   * Phase 5). currentSrc passes the D5 URL policy via trackedUrl. */
+  function mediaMeasureOf(el, cs, rect) {
+    var tag = el.tagName;
+    var imgEl = tag === 'IMG' ? el
+      : (tag === 'PICTURE' && el.querySelector
+        ? el.querySelector('img') : null);
+    var mediaEl = imgEl || (tag === 'VIDEO' ? el : null);
+    if (!mediaEl && tag !== 'PICTURE') return null;
+    var currentSrc = mediaEl
+      ? trackedUrl(mediaEl.currentSrc || '') : '';
+    var candidateClass = 'not-detected';
+    if (currentSrc.indexOf('data:') === 0) candidateClass = 'data-uri';
+    else if (currentSrc === 'blob:') candidateClass = 'blob';
+    else if (currentSrc) {
+      try {
+        var parsed = new URL(currentSrc, window.location.href);
+        candidateClass = parsed.origin ===
+            new URL(window.location.href).origin
+          ? 'same-origin' : 'cross-origin';
+      } catch (e) { candidateClass = 'relative'; }
+    }
+    var descriptor = null;
+    if (imgEl && imgEl.getAttribute) {
+      var candidates = parseSrcset(imgEl.getAttribute('srcset') || '');
+      for (var i = 0; i < candidates.length; i++) {
+        if (candidates[i].url && currentSrc &&
+            candidates[i].url === currentSrc) {
+          descriptor = candidates[i].descriptor || null;
+          break;
+        }
+      }
+    }
+    return {
+      kind: tag === 'VIDEO' ? 'video' : 'image',
+      rendered_width: round(rect.width),
+      rendered_height: round(rect.height),
+      aspect_ratio: rect.height > 0
+        ? round(rect.width / rect.height) : null,
+      intrinsic_width: mediaEl &&
+          typeof mediaEl.naturalWidth === 'number'
+        ? mediaEl.naturalWidth
+        : (mediaEl && typeof mediaEl.videoWidth === 'number'
+          ? mediaEl.videoWidth : null),
+      intrinsic_height: mediaEl &&
+          typeof mediaEl.naturalHeight === 'number'
+        ? mediaEl.naturalHeight
+        : (mediaEl && typeof mediaEl.videoHeight === 'number'
+          ? mediaEl.videoHeight : null),
+      object_fit: cs.getPropertyValue('object-fit') || '',
+      object_position: cs.getPropertyValue('object-position') || '',
+      current_src: currentSrc,
+      current_src_class: candidateClass,
+      candidate_descriptor: descriptor,
+      evidence: 'Measured',
+      note: 'Layout evidence only; asset records and downloads ' +
+        'stay Phase 5. URL passed the D5 privacy policy.'
+    };
+  }
+
+  function queryBySelectorEvidence(selector) {
+    if (!selector || selector.indexOf('>> shadow') !== -1) {
+      return { el: null, error: 'shadow-dom-selector' };
+    }
+    try {
+      return { el: document.querySelector(selector), error: null };
+    } catch (e) {
+      return { el: null, error: 'invalid-selector: ' + e.message };
+    }
+  }
+
+  /* E2 page side: re-find one selected component. The selector is
+   * tried first; when the element found there carries a different
+   * fingerprint (siblings reordered or duplicated), a bounded
+   * fingerprint search inside the component's root looks for the
+   * unique element that still matches. Ambiguity is reported, never
+   * resolved by guessing. */
+  function measureKeyComponent(descriptor) {
+    descriptor = descriptor || {};
+    var base = {
+      key_id: descriptor.key_id || null,
+      component_id: descriptor.component_id || null,
+      section_id: descriptor.section_id || null,
+      root_index: descriptor.root_index !== undefined
+        ? descriptor.root_index : null,
+      is_root: !!descriptor.is_root,
+      type: descriptor.type || null,
+      tag: descriptor.tag || null,
+      role: descriptor.role || null,
+      selection_reasons: descriptor.selection_reasons || [],
+      expected_selector_evidence:
+        descriptor.selector_evidence || null,
+      evidence: 'Measured',
+      confidence_level: 'Medium'
+    };
+    var found = queryBySelectorEvidence(descriptor.selector_evidence);
+    if (found.error) {
+      base.present = false;
+      base.visibility_state = 'not-detected';
+      base.evidence = 'Not Detected';
+      base.confidence_level = 'Not Detected';
+      base.reason = found.error === 'shadow-dom-selector'
+        ? 'Selector evidence crosses a shadow boundary; the ' +
+          'component cannot be re-found from the document at ' +
+          'this width.'
+        : 'Selector evidence could not be queried at this width (' +
+          found.error + ').';
+      return base;
+    }
+    var el = found.el;
+    var matchedVia = 'selector';
+    var expectedHash = descriptor.anchor &&
+      descriptor.anchor.fingerprint &&
+      descriptor.anchor.fingerprint.hash;
+    function fingerprintMatches(candidate) {
+      if (!expectedHash) return true;
+      return fingerprintOfElement(candidate).hash === expectedHash;
+    }
+    if (el && descriptor.tag &&
+        el.tagName.toLowerCase() !== descriptor.tag) {
+      el = null;
+      matchedVia = 'selector-tag-mismatch';
+    }
+    if (!el || !fingerprintMatches(el)) {
+      /* Bounded fingerprint search inside the root (or body). */
+      var scope = null;
+      if (descriptor.root_selector_evidence) {
+        scope = queryBySelectorEvidence(
+          descriptor.root_selector_evidence).el;
+      }
+      if (!scope) scope = document.body;
+      var matches = [];
+      var scanned = 0;
+      if (scope && descriptor.tag && expectedHash) {
+        var pool = [];
+        try {
+          pool = scope.querySelectorAll(descriptor.tag) || [];
+        } catch (e) { pool = []; }
+        for (var i = 0; i < pool.length && scanned < 300; i++) {
+          scanned++;
+          if (pool[i] === el) continue;
+          if (isPixelForgeUI(pool[i])) continue;
+          if (fingerprintMatches(pool[i])) matches.push(pool[i]);
+          if (matches.length > 1) break;
+        }
+      }
+      if (matches.length === 1) {
+        el = matches[0];
+        matchedVia = 'fingerprint-search';
+      } else if (matches.length > 1) {
+        base.present = false;
+        base.visibility_state = 'not-detected';
+        base.identity_status = 'ambiguous';
+        base.evidence = 'Not Detected';
+        base.confidence_level = 'Not Detected';
+        base.reason = 'More than one element inside the root ' +
+          'matches this component fingerprint at this width; ' +
+          'identity is ambiguous and no measurement was merged.';
+        base.candidates_scanned = scanned;
+        return base;
+      } else if (!el) {
+        base.present = false;
+        base.visibility_state = 'removed-from-dom';
+        base.hidden_by = null;
+        base.reason = 'The selected component was not found in ' +
+          'the document at this width; it is recorded as ' +
+          'removed from the DOM (or never rendered at this ' +
+          'width), not as an identity failure.';
+        return base;
+      }
+      /* else: selector found an element whose fingerprint differs
+       * and no unique match exists; return it with its real anchors
+       * so the merge counts an identity mismatch and skips it. */
+    }
+    var cs = window.getComputedStyle(el);
+    var rect = el.getBoundingClientRect();
+    var visibility = visibilityOf(el, cs, rect);
+    base.present = true;
+    base.matched_via = matchedVia;
+    base.selector_evidence = selectorPath(el);
+    base.anchor = anchorOfElement(el);
+    base.tag = el.tagName.toLowerCase();
+    base.role = roleGuess(el);
+    base.visibility_state = visibility.state;
+    base.hidden_by = visibility.hidden_by;
+    base.measure = measureElement(el);
+    base.children_positions = childrenPositionsOf(el);
+    base.text_metrics = textMetricsOf(el, cs, rect);
+    var media = mediaMeasureOf(el, cs, rect);
+    if (media) base.media_measure = media;
+    base.width_ratio = window.innerWidth > 0
+      ? round(rect.width / window.innerWidth) : null;
+    return base;
+  }
+
+  function measureKeyComponents(descriptors) {
+    return (descriptors || []).map(measureKeyComponent);
+  }
+
+  /* F5: page-level geometry at one tested width. Overflow is
+   * reported as observed behaviour with its amount; no element is
+   * blamed without evidence. */
+  function responsivePageGeometry(rootEntries) {
+    var docEl = document.documentElement || {};
+    var innerWidth = window.innerWidth || 0;
+    var innerHeight = window.innerHeight || 0;
+    var documentWidth = Math.max(innerWidth, docEl.scrollWidth || 0,
+      (document.body && document.body.scrollWidth) || 0);
+    var documentHeight = Math.max(innerHeight,
+      docEl.scrollHeight || 0,
+      (document.body && document.body.scrollHeight) || 0);
+    var overflowAmount = Math.max(0, documentWidth - innerWidth);
+    var roots = rootEntries || sectionRootEntries();
+    var contentMaxWidth = null;
+    var gutterLeft = null;
+    var gutterRight = null;
+    var headerHeight = null;
+    roots.forEach(function (entry) {
+      var rect = entry.el.getBoundingClientRect();
+      if (contentMaxWidth === null || rect.width > contentMaxWidth) {
+        contentMaxWidth = round(rect.width);
+      }
+      var left = round(rect.left);
+      var right = round(innerWidth - (rect.left + rect.width));
+      if (gutterLeft === null || left < gutterLeft) gutterLeft = left;
+      if (gutterRight === null || right < gutterRight) {
+        gutterRight = right;
+      }
+      if (entry.el.tagName === 'HEADER' && headerHeight === null) {
+        headerHeight = round(rect.height);
+      }
+    });
+    var stickyFixed = [];
+    var scanned = 0;
+    var stickyTruncated = 0;
+    var scanStatus = 'measured';
+    try {
+      var all = document.body
+        ? document.body.querySelectorAll('*') : [];
+      for (var i = 0; i < all.length &&
+          scanned < RESPONSIVE_STICKY_SCAN_CAP; i++) {
+        scanned++;
+        var el = all[i];
+        if (isPixelForgeUI(el)) continue;
+        var position = window.getComputedStyle(el)
+          .getPropertyValue('position');
+        if (position === 'sticky' || position === 'fixed') {
+          if (stickyFixed.length < RESPONSIVE_STICKY_CAP) {
+            var cs = window.getComputedStyle(el);
+            stickyFixed.push({
+              selector_evidence: selectorPath(el),
+              tag: el.tagName.toLowerCase(),
+              position: position,
+              top: cs.getPropertyValue('top') || '',
+              bottom: cs.getPropertyValue('bottom') || '',
+              evidence: 'Measured'
+            });
+          } else stickyTruncated++;
+        }
+      }
+      if (all.length > scanned) {
+        stickyTruncated += all.length - scanned;
+      }
+    } catch (e) {
+      scanStatus = 'not-detected';
+    }
+    return {
+      inner_width: innerWidth,
+      inner_height: innerHeight,
+      document_width: documentWidth,
+      document_height: documentHeight,
+      horizontal_overflow: {
+        present: overflowAmount > 1,
+        amount_px: round(overflowAmount),
+        evidence: 'Measured',
+        confidence_level: 'Medium',
+        note: overflowAmount > 1
+          ? 'Horizontal overflow observed at this test width; ' +
+            'no element is blamed without evidence.'
+          : 'No horizontal overflow observed at this test width.'
+      },
+      content_max_width: contentMaxWidth,
+      gutters: { left: gutterLeft, right: gutterRight },
+      header_height: headerHeight,
+      header_height_evidence: headerHeight === null
+        ? 'Not Detected' : 'Measured',
+      sticky_fixed: stickyFixed,
+      sticky_fixed_scan: {
+        status: scanStatus,
+        scanned: scanned,
+        scan_cap: RESPONSIVE_STICKY_SCAN_CAP,
+        stored_cap: RESPONSIVE_STICKY_CAP,
+        truncated_count: stickyTruncated,
+        evidence: scanStatus === 'measured'
+          ? 'Measured' : 'Not Detected',
+        reason: scanStatus === 'measured' ? null
+          : 'Sticky/fixed scan could not run at this width.'
+      },
+      scroll_state: 'top-of-page (scroll 0,0)',
+      evidence: 'Measured',
+      confidence_level: 'Medium'
+    };
+  }
+
+  /* G5 selector privacy: attribute-selector values are redacted
+   * (they can carry tokens), url() never survives, and suspicious
+   * identifiers are dropped. Query text gets the same treatment. */
+  function redactSelectorText(selector) {
+    if (!selector) return '';
+    var out = String(selector).replace(
+      /\[([^\]=~|^$*]+)([~|^$*]?=)("[^"]*"|'[^']*'|[^\]]*)\]/g,
+      '[$1$2"[redacted]"]');
+    out = out.replace(/url\([^)]*\)/gi, 'url("[redacted]")');
+    if (suspiciousDeclValue(out)) return '[redacted-selector]';
+    return out.slice(0, 300);
+  }
+
+  function redactQueryText(query) {
+    if (!query) return '';
+    var out = String(query).replace(/url\([^)]*\)/gi,
+      'url("[redacted]")');
+    if (/token|secret|password|api[-_]?key|session/i.test(out)) {
+      return '[redacted-query]';
+    }
+    return out.slice(0, 500);
+  }
+
+  function stylesheetOriginClass(sheet) {
+    var href = sheet && sheet.href ? String(sheet.href) : '';
+    if (!href) return 'inline-or-style-element';
+    try {
+      var parsed = new URL(href, window.location.href);
+      var here = new URL(window.location.href);
+      return parsed.origin === here.origin
+        ? 'same-origin' : 'cross-origin';
+    } catch (e) {
+      return 'unknown-origin';
+    }
+  }
+
+  /* G1/G5: authored media/conditional extraction. Reads query text,
+   * rule counts and example selectors only. Declaration values are
+   * never read (rule.style is never touched), stylesheet URLs are
+   * never fetched, and cross-origin sheets that refuse cssRules
+   * access are counted Not Detected for their contents. */
+  function extractAuthoredMedia(opts) {
+    opts = opts || {};
+    var rootFontSize = null;
+    var rootFontBasis = 'not-detected';
+    try {
+      var computed = window.getComputedStyle(
+        document.documentElement);
+      rootFontSize = parsePx(computed.getPropertyValue('font-size'));
+      if (rootFontSize) {
+        rootFontBasis = 'computed font-size of the document ' +
+          'element at extraction time';
+      }
+    } catch (e) { /* recorded below */ }
+    var result = {
+      status: 'captured',
+      evidence: 'Source',
+      confidence_level: 'Medium',
+      viewport_width: window.innerWidth || null,
+      state: 'top-of-page',
+      root_font_size_px: rootFontSize,
+      root_font_size_basis: rootFontBasis,
+      sheets_total: 0,
+      sheets_accessible: 0,
+      sheets_inaccessible: 0,
+      inaccessible_sheets: [],
+      media_rules: [],
+      conditional_rules: [],
+      import_rules: [],
+      caps: {
+        sheet_cap: AUTHORED_SHEET_CAP,
+        rule_scan_cap: AUTHORED_RULE_SCAN_CAP,
+        media_record_cap: AUTHORED_MEDIA_RECORD_CAP,
+        rules_scanned: 0,
+        truncated_count: 0
+      },
+      privacy: {
+        declaration_values_read: false,
+        stylesheet_urls_fetched: false,
+        example_selectors_redacted: true,
+        note: 'Query text, rule counts and redacted example ' +
+          'selectors only; no declaration value that could carry ' +
+          'a secret is read, and no stylesheet URL is fetched.'
+      }
+    };
+    var sheets;
+    try {
+      sheets = document.styleSheets || [];
+    } catch (e) {
+      result.status = 'not-detected';
+      result.evidence = 'Not Detected';
+      result.confidence_level = 'Not Detected';
+      result.reason = 'document.styleSheets could not be read (' +
+        e.message + '); authored media queries are Not Detected.';
+      return result;
+    }
+    result.sheets_total = sheets.length;
+    function exampleSelectors(rules, into) {
+      for (var i = 0; i < rules.length && into.length < 3; i++) {
+        var rule = rules[i];
+        if (rule.selectorText) {
+          var safe = redactSelectorText(rule.selectorText);
+          if (into.indexOf(safe) === -1) into.push(safe);
+        }
+      }
+    }
+    function walkRules(rules, context, depth) {
+      if (!rules || depth > 6) return;
+      for (var i = 0; i < rules.length; i++) {
+        if (result.caps.rules_scanned >= AUTHORED_RULE_SCAN_CAP) {
+          result.caps.truncated_count++;
+          continue;
+        }
+        result.caps.rules_scanned++;
+        var rule = rules[i];
+        var type = rule.type;
+        var conditionText = rule.conditionText ||
+          (rule.media && rule.media.mediaText) || null;
+        /* Kind is decided from type/condition properties only;
+         * rule.cssText is never read, because it would carry the
+         * declaration values G5 forbids reading. */
+        var isContainer = 'containerName' in rule;
+        var isMedia = !isContainer &&
+          (type === 4 || (conditionText && rule.cssRules && rule.media));
+        var isSupports = !isContainer && !isMedia &&
+          (type === 12 ||
+            (conditionText && rule.cssRules && !rule.media));
+        if (type === 3 || rule.href && rule.styleSheet !== undefined &&
+            !rule.selectorText && !rule.cssRules) {
+          result.import_rules.push({
+            href: trackedUrl(rule.href || ''),
+            media_text: redactQueryText(
+              (rule.media && rule.media.mediaText) || ''),
+            stylesheet_origin_class: context.origin_class,
+            evidence: 'Source',
+            note: '@import recorded, never fetched by PixelForge; ' +
+              'its rules are read only when the browser already ' +
+              'exposes them same-origin.'
+          });
+          if (rule.styleSheet) {
+            var importedRules = null;
+            try { importedRules = rule.styleSheet.cssRules; }
+            catch (e) { importedRules = null; }
+            if (importedRules) {
+              walkRules(importedRules, {
+                origin_class: stylesheetOriginClass(rule.styleSheet),
+                sheet_index: context.sheet_index,
+                nested_in: context.nested_in.concat(['@import'])
+              }, depth + 1);
+            } else {
+              result.sheets_inaccessible++;
+              result.inaccessible_sheets.push({
+                origin_class: stylesheetOriginClass(rule.styleSheet),
+                href: trackedUrl(rule.href || ''),
+                evidence: 'Not Detected',
+                confidence_level: 'Not Detected',
+                reason: 'Imported stylesheet contents are not ' +
+                  'accessible (cross-origin); counted Not ' +
+                  'Detected, never guessed and never fetched.'
+              });
+            }
+          }
+          continue;
+        }
+        if (isContainer || isSupports) {
+          result.conditional_rules.push({
+            kind: isContainer ? 'container' : 'supports',
+            condition_text: redactQueryText(conditionText || ''),
+            container_name: rule.containerName || null,
+            rule_count: rule.cssRules ? rule.cssRules.length : 0,
+            stylesheet_origin_class: context.origin_class,
+            sheet_index: context.sheet_index,
+            nested_in: context.nested_in.slice(),
+            evidence: 'Source',
+            confidence_level: 'Medium',
+            note: isContainer
+              ? 'Container query: conditional on a container, ' +
+                'not a viewport media query.'
+              : 'Supports rule: feature condition, not a ' +
+                'viewport media query.'
+          });
+          if (rule.cssRules) {
+            walkRules(rule.cssRules, {
+              origin_class: context.origin_class,
+              sheet_index: context.sheet_index,
+              nested_in: context.nested_in.concat([
+                isContainer ? '@container' : '@supports'])
+            }, depth + 1);
+          }
+          continue;
+        }
+        if (isMedia) {
+          var examples = [];
+          if (rule.cssRules) exampleSelectors(rule.cssRules, examples);
+          if (result.media_rules.length <
+              AUTHORED_MEDIA_RECORD_CAP) {
+            result.media_rules.push({
+              query_text: redactQueryText(conditionText || ''),
+              rule_count: rule.cssRules ? rule.cssRules.length : 0,
+              example_selectors: examples,
+              stylesheet_origin_class: context.origin_class,
+              sheet_index: context.sheet_index,
+              nested_in: context.nested_in.slice(),
+              evidence: 'Source',
+              confidence_level: 'Medium'
+            });
+          } else {
+            result.caps.truncated_count++;
+          }
+          if (rule.cssRules) {
+            walkRules(rule.cssRules, {
+              origin_class: context.origin_class,
+              sheet_index: context.sheet_index,
+              nested_in: context.nested_in.concat(['@media'])
+            }, depth + 1);
+          }
+        }
+      }
+    }
+    var sheetLimit = Math.min(sheets.length, AUTHORED_SHEET_CAP);
+    if (sheets.length > sheetLimit) {
+      result.caps.truncated_count += sheets.length - sheetLimit;
+    }
+    for (var s = 0; s < sheetLimit; s++) {
+      var sheet = sheets[s];
+      var originClass = stylesheetOriginClass(sheet);
+      var rules = null;
+      try {
+        rules = sheet.cssRules;
+      } catch (e) {
+        result.sheets_inaccessible++;
+        result.inaccessible_sheets.push({
+          origin_class: originClass,
+          href: sheet.href ? trackedUrl(sheet.href) : '',
+          sheet_media_text: redactQueryText(
+            (sheet.media && sheet.media.mediaText) || ''),
+          evidence: 'Not Detected',
+          confidence_level: 'Not Detected',
+          reason: 'Stylesheet contents are not accessible ' +
+            '(cross-origin cssRules access refused); counted ' +
+            'Not Detected, never guessed and never fetched.'
+        });
+        continue;
+      }
+      if (!rules) continue;
+      result.sheets_accessible++;
+      /* A sheet-level media attribute (link media="...") is authored
+       * evidence too. */
+      var sheetMedia = sheet.media && sheet.media.mediaText;
+      if (sheetMedia && sheetMedia !== 'all') {
+        var sheetExamples = [];
+        exampleSelectors(rules, sheetExamples);
+        result.media_rules.push({
+          query_text: redactQueryText(sheetMedia),
+          rule_count: rules.length,
+          example_selectors: sheetExamples,
+          stylesheet_origin_class: originClass,
+          sheet_index: s,
+          nested_in: ['stylesheet-media-attribute'],
+          evidence: 'Source',
+          confidence_level: 'Medium'
+        });
+      }
+      walkRules(rules, {
+        origin_class: originClass, sheet_index: s, nested_in: []
+      }, 0);
+    }
+    if (result.sheets_inaccessible > 0) {
+      result.status = 'partial';
+      result.confidence_level = 'Low';
+      result.reason = result.sheets_inaccessible +
+        ' stylesheet(s) were inaccessible (cross-origin); their ' +
+        'media queries are Not Detected and thresholds from them ' +
+        'cannot be confirmed as authored.';
+    }
+    if (result.caps.truncated_count > 0 &&
+        result.status === 'captured') {
+      result.status = 'partial';
+      result.confidence_level = 'Low';
+    }
+    return result;
+  }
+
+  function measureSections(opts) {
     /* Root order/identity is the responsive merge contract (J5):
      * index matches section.root_index, and selector_evidence is the
-     * E1 cross-pass anchor the merge can verify identity against. */
-    return sectionRootEntries().map(function (entry) {
+     * E1 cross-pass anchor the merge can verify identity against.
+     * Phase 2 D1: with {responsive:true} the result also carries
+     * the exact test conditions the page reported (actual inner
+     * width/height, device pixel ratio, scrollbar, scroll state),
+     * so every measured value can be tied to its conditions. Groups
+     * E/F add key-component measurements (when descriptors are
+     * supplied), page geometry and the root set at this width.
+     * The plain array form stays for legacy callers. Geometry and
+     * computed style only; form values are never read here. */
+    var entries = sectionRootEntries();
+    var roots = entries.map(function (entry) {
+      var measure = measureElement(entry.el);
       return {
         index: entry.index,
+        tag: entry.el.tagName.toLowerCase(),
         selector_evidence: selectorPath(entry.el),
-        measure: measureElement(entry.el)
+        visibility_state: measure.visibility_state,
+        hidden_by: measure.hidden_by,
+        anchor: anchorOfElement(entry.el),
+        measure: measure,
+        children_positions: childrenPositionsOf(entry.el)
       };
     });
+    if (opts && opts.responsive) {
+      var out = {
+        roots: roots,
+        conditions: responsiveConditions(opts.requested_width),
+        root_set: {
+          count: roots.length,
+          root_indices: roots.map(function (r) { return r.index; }),
+          selector_evidence: roots.map(function (r) {
+            return r.selector_evidence;
+          }),
+          evidence: 'Measured',
+          confidence_level: 'Medium'
+        },
+        page_geometry: responsivePageGeometry(entries)
+      };
+      if (Array.isArray(opts.key_components)) {
+        out.components = measureKeyComponents(opts.key_components);
+      }
+      return out;
+    }
+    return roots;
+  }
+
+  /* Phase 2 D1/D4 page-side conditions + scroll hygiene + settle
+   * probe. These modes are responsive.js's page-side hands, the
+   * same pattern as the Group P screenshot modes. */
+  function responsiveConditions(requestedWidth) {
+    var docEl = document.documentElement || {};
+    var clientWidth = docEl.clientWidth;
+    var scrollbarWidth = (typeof clientWidth === 'number' &&
+        typeof window.innerWidth === 'number')
+      ? Math.max(0, window.innerWidth - clientWidth) : null;
+    return {
+      requested_width: requestedWidth !== undefined
+        ? requestedWidth : null,
+      inner_width: window.innerWidth,
+      inner_height: window.innerHeight,
+      device_pixel_ratio: window.devicePixelRatio || 1,
+      scrollbar_present: scrollbarWidth === null
+        ? null : scrollbarWidth > 0,
+      scrollbar_width: scrollbarWidth,
+      scroll_x: round(window.scrollX || 0),
+      scroll_y: round(window.scrollY || 0),
+      document_width: Math.max(window.innerWidth || 0,
+        docEl.scrollWidth || 0,
+        (document.body && document.body.scrollWidth) || 0),
+      document_height: Math.max(window.innerHeight || 0,
+        docEl.scrollHeight || 0,
+        (document.body && document.body.scrollHeight) || 0),
+      visual_viewport_scale: (window.visualViewport &&
+          typeof window.visualViewport.scale === 'number')
+        ? window.visualViewport.scale : null
+    };
+  }
+
+  function responsiveScrollSnapshot() {
+    return {
+      scroll_x: round(window.scrollX || 0),
+      scroll_y: round(window.scrollY || 0),
+      inner_width: window.innerWidth,
+      inner_height: window.innerHeight
+    };
+  }
+
+  async function responsivePrepare() {
+    /* Defined scroll state for every measured width: top of page,
+     * so sticky elements are measured in that stated state. */
+    window.scrollTo(0, 0);
+    return responsiveScrollSnapshot();
+  }
+
+  async function responsiveRestore(opts) {
+    var snapshot = (opts && opts.snapshot) || {};
+    window.scrollTo(snapshot.scroll_x || 0, snapshot.scroll_y || 0);
+    return responsiveScrollSnapshot();
+  }
+
+  /* D3 settle probe: wait for fonts where available (bounded by
+   * the caller's remaining budget), then report a layout signature
+   * (document height + root boxes). responsive.js polls until two
+   * consecutive signatures agree or its cap is hit. */
+  async function responsiveSettleProbe(opts) {
+    opts = opts || {};
+    var fontsStatus = 'not-detected';
+    try {
+      if (document.fonts && document.fonts.ready) {
+        var timeoutMs = opts.fonts_timeout_ms !== undefined
+          ? opts.fonts_timeout_ms : 1000;
+        var done = await Promise.race([
+          Promise.resolve(document.fonts.ready)
+            .then(function () { return true; },
+              function () { return false; }),
+          sleep(Math.max(0, timeoutMs))
+            .then(function () { return false; })
+        ]);
+        fontsStatus = done ? 'ready' : 'timeout';
+      }
+    } catch (err) {
+      fontsStatus = 'failed';
+    }
+    var docEl = document.documentElement || {};
+    var documentHeight = Math.max(window.innerHeight || 0,
+      docEl.scrollHeight || 0,
+      (document.body && document.body.scrollHeight) || 0);
+    var rootBoxes = sectionRootEntries().map(function (entry) {
+      var rect = entry.el.getBoundingClientRect();
+      return [entry.index, round(rect.left), round(rect.top),
+        round(rect.width), round(rect.height)].join(':');
+    });
+    return {
+      signature: documentHeight + '|' + rootBoxes.join('|'),
+      document_height: documentHeight,
+      root_boxes: rootBoxes,
+      fonts_status: fontsStatus,
+      conditions: responsiveConditions(opts.requested_width)
+    };
+  }
+
+  /* Phase 2 B4 not-run record, present in every base capture so
+   * not-run is distinguishable from failed/partial/complete
+   * without guessing from a missing key. Shape mirrors
+   * responsive.js responsiveNotRunRecord; a Node test compares the
+   * key sets so the copies cannot drift silently. */
+  function responsiveNotRunRecord(environment) {
+    function deferred(what, group) {
+      return {
+        status: 'not-detected', evidence: 'Not Detected',
+        confidence_level: 'Not Detected',
+        reason: what + ' has not run yet because the responsive ' +
+          'pass has not run' +
+          (group ? ' (it lands in Group ' + group + ')' : '') +
+          '; the empty list means not analysed yet, never that ' +
+          'nothing exists.',
+        viewport_width: null, state: null
+      };
+    }
+    var vp = (environment && environment.viewport) || {};
+    return {
+      status: 'not-run',
+      evidence: 'Not Detected',
+      confidence_level: 'Not Detected',
+      reason: 'Responsive pass has not run yet; only the base ' +
+        'capture viewport was measured.',
+      user_message: null,
+      widths: [], requested_widths: [], tested_widths: [],
+      completed_widths: [], failed_widths: [],
+      not_tested_widths: [],
+      ladder: null,
+      emulation_profile: {
+        name: 'fixed', desktop_height: 900, small_height: 800,
+        small_max_width: 767, device_scale_factor: 1,
+        mobile_max_width: 767, touch_max_width: 767,
+        description: 'Fixed heights (900px, or 800px at test ' +
+          'widths up to 767px), device scale factor 1, mobile and ' +
+          'touch emulation at test widths up to 767px.'
+      },
+      base_viewport: {
+        width: typeof vp.width === 'number' ? vp.width : null,
+        height: typeof vp.height === 'number' ? vp.height : null,
+        tested: false,
+        evidence: typeof vp.width === 'number'
+          ? 'Measured' : 'Not Detected',
+        confidence_level: typeof vp.width === 'number'
+          ? 'Medium' : 'Not Detected',
+        desktop_reference_width: null,
+        desktop_reference_source: 'not-detected',
+        note: 'Base capture viewport. Responsive diffs are ' +
+          'referenced to this width only when it is above the ' +
+          'tablet range; a narrow base capture is never assumed ' +
+          'to hold desktop values.'
+      },
+      per_width: [],
+      modes: {},
+      modes_measured: [],
+      modes_skipped: [
+        ['laptop', 1366], ['tablet_extra', 1200], ['tablet', 1024],
+        ['mobile_extra', 880], ['mobile', 375]
+      ].map(function (mode) {
+        return {
+          key: mode[0], width: mode[1], status: 'skipped',
+          reason: 'Responsive pass status is not-run.',
+          evidence: 'Not Detected',
+          confidence_level: 'Not Detected', actual_width: null
+        };
+      }),
+      by_width: {},
+      identity_mismatches: 0,
+      root_presence: [],
+      failures: [],
+      scroll: null,
+      cleanup: null,
+      authored_breakpoints: [],
+      authored_media: {
+        status: 'not-detected', evidence: 'Not Detected',
+        confidence_level: 'Not Detected',
+        reason: 'Authored media-query extraction has not run yet.',
+        evidence_scope: 'not-run',
+        sheets_total: null, sheets_accessible: null,
+        sheets_inaccessible: null, inaccessible_sheets: [],
+        conditional_records: [], import_rules: [],
+        media_rule_count: 0,
+        root_font_size_px: null, root_font_size_basis: 'not-detected'
+      },
+      key_components: {
+        status: 'not-detected', evidence: 'Not Detected',
+        confidence_level: 'Not Detected',
+        reason: 'Key-component selection and per-width ' +
+          'measurement have not run yet.',
+        cap: 300, candidate_count: 0, selected_count: 0,
+        truncated_count: 0, selection: [], by_width: {},
+        presence: [], identity_mismatches: 0
+      },
+      visibility_changes: [],
+      observed_changes: [],
+      thresholds: [],
+      breakpoint_summary: {
+        status: 'not-detected', evidence: 'Not Detected',
+        confidence_level: 'Not Detected',
+        authored_confirmed: [], authored_unverified: [],
+        observed_ranges_without_authored_match: [],
+        inferred_thresholds: [],
+        not_detected_scope: {
+          reason: 'Responsive pass has not run yet; authored ' +
+            'breakpoints, observed change ranges and inferred ' +
+            'thresholds are all Not Detected.',
+          inaccessible_stylesheets: null,
+          widths_not_tested: [], states_not_captured: [
+            'open dropdown/menu/accordion/tab/modal states ' +
+            '(Group J, user-opened only)']
+        },
+        counts: { authored_confirmed: 0, authored_unverified: 0,
+          observed_ranges_without_authored_match: 0,
+          inferred_thresholds: 0 }
+      },
+      refinement: {
+        status: 'not-detected', evidence: 'Not Detected',
+        confidence_level: 'Not Detected', cap: 12, probe_count: 0,
+        probes: [],
+        reason: 'Refinement probes have not run yet.'
+      },
+      elementor_mappings: [],
+      elementor_baseline: {
+        status: 'captured', evidence: 'Inferred',
+        confidence_level: 'Low',
+        baseline_status: 'unverified-for-target',
+        source: 'knowledge-pack-baseline',
+        assumption: 'Baseline Elementor device model from the ' +
+          'Knowledge Pack source environment; which optional ' +
+          'devices the target site has enabled is unverified ' +
+          'for the target (Phase 3 detects it). Optional-device ' +
+          'values are candidates, never confirmed target ' +
+          'settings.',
+        modes: [
+          ['widescreen', 2400, 'min', '_widescreen', false],
+          ['desktop', null, 'base', '', true],
+          ['laptop', 1366, 'max', '_laptop', false],
+          ['tablet_extra', 1200, 'max', '_tablet_extra', false],
+          ['tablet', 1024, 'max', '_tablet', true],
+          ['mobile_extra', 880, 'max', '_mobile_extra', false],
+          ['mobile', 767, 'max', '_mobile', true]
+        ].map(function (m) {
+          return {
+            key: m[0], value: m[1], direction: m[2],
+            suffix: m[3], always_on: m[4],
+            enabled_in_baseline: m[4],
+            target_enabled: m[4] ? true : 'unverified',
+            baseline_status: 'unverified-for-target',
+            evidence: 'Inferred', confidence_level: 'Low'
+          };
+        }),
+        viewport_width: null, state: null
+      },
+      widescreen: {
+        status: 'not-detected', evidence: 'Not Detected',
+        confidence_level: 'Not Detected',
+        desktop_reference_width: null, wide_test_widths: [],
+        candidates: [], baseline_status: 'unverified-for-target',
+        reason: 'Responsive pass has not run yet; widescreen ' +
+          'behaviour is Not Detected.',
+        viewport_width: null, state: null
+      },
+      nav_modes: [],
+      base_comparisons: [],
+      classification_summary: null,
+      screenshot_plan: {
+        status: 'not-planned', evidence: 'Not Detected',
+        confidence_level: 'Not Detected',
+        key_widths: [1440, 1024, 768, 375],
+        tested_widths: [], shots: [],
+        priority_order: ['base-viewport', 'key-width-viewport',
+          'key-width-header', 'user-opened-state'],
+        reason: 'Responsive pass has not run yet, so no tested ' +
+          'widths exist to intersect with the key widths ' +
+          '(owner decision D4).',
+        viewport_width: null, state: null
+      },
+      screenshot_refs: [],
+      open_states: {
+        status: 'not-detected', evidence: 'Not Detected',
+        confidence_level: 'Not Detected',
+        reason: 'No user-opened state has been captured yet. ' +
+          'Open a dropdown/menu/accordion/tab/modal by hand, ' +
+          'then use Capture Open State; PixelForge never ' +
+          'clicks (owner decision D3).',
+        captures: [], not_captured: [],
+        viewport_width: null, state: null
+      },
+      analysis_status: {
+        authored_breakpoints: deferred(
+          'Authored media-query extraction', null),
+        observed_changes: deferred(
+          'Observed layout-change detection and classification',
+          null),
+        thresholds: deferred('Breakpoint bound reporting', null),
+        elementor_mappings: deferred(
+          'Elementor breakpoint mapping', null),
+        width_screenshots: deferred('Width screenshots', null),
+        open_states: deferred(
+          'User-opened state capture (the user opens by hand; ' +
+          'PixelForge never clicks)', null)
+      }
+    };
   }
 
   /* ------------------------------------------------------------------ */
@@ -6168,8 +7350,7 @@
     return checks;
   }
 
-  /* R2: measurement QA (v4 section 24.2). Responsive-difference
-   * checks stay Phase 2 and are not claimed here. */
+  /* R2: measurement QA (v4 section 24.2). */
   function qaMeasurementChecks(blueprint) {
     var checks = [];
     var geometry = blueprint.page_geometry || {};
@@ -6325,9 +7506,525 @@
     return checks;
   }
 
+
+  /* Phase 2 Group N: responsive-difference, ladder/conditions,
+   * partial-honesty, open-state and privacy checks (G11 remainder).
+   * Pure Blueprint checks: a check that cannot apply yet (pass not
+   * run) is not-applicable, never a soft pass; a corrupted record
+   * fails and mirrors into limitations/confidence via R3. */
+  function qaResponsiveChecks(blueprint) {
+    var checks = [];
+    var rc = blueprint.responsive_capture || null;
+    function add(id, status, detail) {
+      checks.push(qaCheck(id, 'responsive', status, detail));
+    }
+    if (!rc || typeof rc !== 'object' || Array.isArray(rc)) {
+      ['responsive-differences-recorded',
+       'responsive-threshold-classes',
+       'responsive-no-exact-from-bounded',
+       'responsive-identity-mismatches',
+       'responsive-width-screenshots',
+       'responsive-ladder-conditions',
+       'responsive-partial-honesty',
+       'responsive-open-states',
+       'responsive-privacy'].forEach(function (id) {
+        add(id, 'fail', 'responsive_capture is missing or not an ' +
+          'object; responsive state (including not-run) must be ' +
+          'recorded explicitly, never silently absent.');
+      });
+      return checks;
+    }
+    var status = rc.status || 'not-run';
+    var tested = Array.isArray(rc.tested_widths)
+      ? rc.tested_widths : (Array.isArray(rc.widths) ? rc.widths : []);
+    var requested = Array.isArray(rc.requested_widths)
+      ? rc.requested_widths : [];
+    var perWidth = Array.isArray(rc.per_width) ? rc.per_width : [];
+    var changes = Array.isArray(rc.observed_changes)
+      ? rc.observed_changes : null;
+    var thresholds = Array.isArray(rc.thresholds)
+      ? rc.thresholds : null;
+    var ran = tested.length > 0;
+
+    /* N1: differences recorded when the pass ran. */
+    if (!ran) {
+      if (changes && changes.length) {
+        add('responsive-differences-recorded', 'fail',
+          changes.length + ' observed change(s) are recorded but ' +
+          'no test width was measured; changes cannot exist ' +
+          'without measured widths.');
+      } else {
+        add('responsive-differences-recorded', 'not-applicable',
+          'Responsive pass status is ' + status + ' with no tested ' +
+          'widths, so no layout difference could be observed; ' +
+          'responsive differences are Not Detected, not absent.');
+      }
+    } else if (!changes || !rc.classification_summary ||
+        typeof rc.classification_summary.change_count !== 'number' ||
+        rc.classification_summary.change_count !== changes.length) {
+      add('responsive-differences-recorded', 'fail',
+        'Test widths were measured but observed_changes / ' +
+        'classification_summary are missing or disagree (' +
+        (changes ? changes.length : 'no list') + ' change(s) vs ' +
+        'summary count ' +
+        (rc.classification_summary
+          ? rc.classification_summary.change_count : 'missing') +
+        ').');
+    } else {
+      var sectionRefsMissing = qaAllSections(blueprint).filter(
+        function (section) {
+          return !section.responsive_changes ||
+            !Array.isArray(section.responsive_changes.change_refs);
+        }).length;
+      if (sectionRefsMissing) {
+        add('responsive-differences-recorded', 'fail',
+          sectionRefsMissing + ' section record(s) lack ' +
+          'responsive_changes.change_refs after a measured pass.');
+      } else {
+        add('responsive-differences-recorded', 'pass',
+          changes.length + ' classified observed change(s) ' +
+          'recorded across tested widths ' + tested.join(', ') +
+          'px (test samples, not breakpoints), with per-section ' +
+          'change references.');
+      }
+    }
+
+    /* N1: every threshold correctly classed. */
+    if (!thresholds) {
+      add('responsive-threshold-classes', ran ? 'fail'
+        : 'not-applicable',
+        ran ? 'Threshold list is missing after a measured pass.'
+          : 'No threshold analysis has run yet (status ' + status +
+            '); thresholds are Not Detected.');
+    } else {
+      var classProblems = [];
+      thresholds.forEach(function (t, i) {
+        var where = 'thresholds[' + i + '] (' + (t.id || '?') + ')';
+        if (['confirmed', 'bounded', 'inferred']
+            .indexOf(t.status) === -1) {
+          classProblems.push(where + ' status "' + t.status +
+            '" is not confirmed/bounded/inferred');
+          return;
+        }
+        if (t.status === 'confirmed') {
+          if (typeof t.exact_value !== 'number' ||
+              t.evidence !== 'Source' || !t.authored_ref) {
+            classProblems.push(where + ' confirmed without a ' +
+              'numeric Source exact_value and authored_ref');
+          }
+        } else if (t.exact_value !== null &&
+            t.exact_value !== undefined) {
+          classProblems.push(where + ' ' + t.status +
+            ' carries exact_value ' + t.exact_value);
+        }
+        if (t.status === 'inferred' &&
+            (t.evidence !== 'Inferred' || !t.derivation)) {
+          classProblems.push(where +
+            ' inferred without Inferred evidence/derivation');
+        }
+        if (t.status === 'bounded' && t.evidence !== 'Measured') {
+          classProblems.push(where +
+            ' bounded without Measured evidence');
+        }
+        if (!t.range ||
+            typeof t.range.last_width_before !== 'number' ||
+            typeof t.range.first_width_after !== 'number') {
+          classProblems.push(where + ' lacks its bounded range');
+        }
+      });
+      var summary = rc.breakpoint_summary || {};
+      var counts = summary.counts || {};
+      if (ran && (counts.authored_confirmed !== thresholds.filter(
+            function (t) { return t.status === 'confirmed'; }).length ||
+          counts.inferred_thresholds !== thresholds.filter(
+            function (t) { return t.status === 'inferred'; }).length)) {
+        classProblems.push('breakpoint_summary counts disagree ' +
+          'with the threshold list');
+      }
+      if (classProblems.length) {
+        add('responsive-threshold-classes', 'fail',
+          classProblems.slice(0, 5).join('; ') + '.');
+      } else if (!thresholds.length && !ran) {
+        add('responsive-threshold-classes', 'not-applicable',
+          'No widths measured and no authored threshold confirmed; ' +
+          'threshold classes are Not Detected for this capture.');
+      } else {
+        add('responsive-threshold-classes', 'pass',
+          thresholds.filter(function (t) {
+            return t.status === 'confirmed'; }).length +
+          ' confirmed, ' + thresholds.filter(function (t) {
+            return t.status === 'bounded'; }).length + ' bounded, ' +
+          thresholds.filter(function (t) {
+            return t.status === 'inferred'; }).length +
+          ' inferred threshold(s), each classed with matching ' +
+          'evidence; authored-unverified records stay separate.');
+      }
+    }
+
+    /* N1: no exact threshold claimed from bounded evidence,
+     * anywhere in changes, mappings or summary ranges. */
+    var exactProblems = [];
+    (changes || []).forEach(function (change, i) {
+      if ('exact_value' in change &&
+          change.exact_value !== null &&
+          change.exact_value !== undefined) {
+        exactProblems.push('observed_changes[' + i + '] carries ' +
+          'exact_value ' + change.exact_value);
+      }
+      if (change.threshold_status === 'confirmed' &&
+          !change.threshold_ref) {
+        exactProblems.push('observed_changes[' + i + '] claims a ' +
+          'confirmed threshold with no threshold reference');
+      }
+    });
+    (Array.isArray(rc.elementor_mappings)
+      ? rc.elementor_mappings : []).forEach(function (m, i) {
+      var ev = m.threshold_evidence;
+      if (ev && ev.status !== 'confirmed' &&
+          ev.exact_value !== null && ev.exact_value !== undefined) {
+        exactProblems.push('elementor_mappings[' + i + '] ' +
+          ev.status + ' evidence carries exact_value ' +
+          ev.exact_value);
+      }
+      if (m.recommendation === 'scoped-css-media-query' &&
+          !(ev && ev.status === 'confirmed' &&
+            typeof ev.exact_value === 'number')) {
+        exactProblems.push('elementor_mappings[' + i + '] ' +
+          'recommends a scoped media query without a confirmed ' +
+          'authored threshold');
+      }
+      if (m.css_generated) {
+        exactProblems.push('elementor_mappings[' + i + '] claims ' +
+          'CSS was generated in Phase 2');
+      }
+    });
+    if (exactProblems.length) {
+      add('responsive-no-exact-from-bounded', 'fail',
+        exactProblems.slice(0, 5).join('; ') + '.');
+    } else if (!ran && !(thresholds && thresholds.length)) {
+      add('responsive-no-exact-from-bounded', 'not-applicable',
+        'No measured widths or thresholds yet; nothing claims an ' +
+        'exact breakpoint.');
+    } else {
+      add('responsive-no-exact-from-bounded', 'pass',
+        'Exact values exist only on confirmed authored thresholds ' +
+        '(Source); bounded/inferred ranges and observed changes ' +
+        'claim no exact breakpoint.');
+    }
+
+    /* N1: identity mismatches counted and excluded. */
+    var mismatchTotal = typeof rc.identity_mismatches === 'number'
+      ? rc.identity_mismatches : null;
+    var perWidthMismatch = perWidth.reduce(function (sum, rec) {
+      return sum + (rec.identity_mismatches || 0);
+    }, 0);
+    var keyMismatch = rc.key_components &&
+      typeof rc.key_components.identity_mismatches === 'number'
+      ? rc.key_components.identity_mismatches : null;
+    if (!ran) {
+      add('responsive-identity-mismatches', 'not-applicable',
+        'No widths measured, so cross-width identity was not ' +
+        'exercised.');
+    } else if (mismatchTotal === null ||
+        mismatchTotal < perWidthMismatch ||
+        (keyMismatch !== null && mismatchTotal < keyMismatch)) {
+      add('responsive-identity-mismatches', 'fail',
+        'identity_mismatches total (' + mismatchTotal +
+        ') is missing or below the per-width/key-component counts ' +
+        '(' + perWidthMismatch + '/' + keyMismatch +
+        '); mismatches must be counted, never merged away.');
+    } else {
+      add('responsive-identity-mismatches', 'pass',
+        mismatchTotal + ' identity mismatch(es) counted across ' +
+        'widths and excluded from merging (per-width sum ' +
+        perWidthMismatch + ').');
+    }
+
+    /* N1: width screenshots referenced or explicitly absent. */
+    var plan = rc.screenshot_plan || null;
+    var refs = Array.isArray(rc.screenshot_refs)
+      ? rc.screenshot_refs : null;
+    var entries = (blueprint.screenshots &&
+      Array.isArray(blueprint.screenshots.entries))
+      ? blueprint.screenshots.entries : [];
+    var entryIds = {};
+    entries.forEach(function (e) { entryIds[e.id] = e; });
+    if (!ran) {
+      add('responsive-width-screenshots', 'not-applicable',
+        'No widths measured, so no width screenshot could be ' +
+        'taken; width shots are Not Detected.');
+    } else if (!plan || !Array.isArray(plan.shots) || !refs) {
+      add('responsive-width-screenshots', 'fail',
+        'Measured pass lacks screenshot_plan.shots or ' +
+        'screenshot_refs; width shots must be referenced or ' +
+        'explicitly absent.');
+    } else {
+      var shotProblems = [];
+      plan.shots.forEach(function (shot) {
+        if (tested.indexOf(shot.test_width) === -1) {
+          shotProblems.push('planned shot ' + shot.id +
+            ' at untested width ' + shot.test_width + 'px');
+        }
+        if (!entryIds[shot.id]) {
+          shotProblems.push('planned shot ' + shot.id +
+            ' has no screenshot entry (captured or Not Detected)');
+        }
+      });
+      refs.forEach(function (ref) {
+        if (!entryIds[ref.screenshot_id]) {
+          shotProblems.push('screenshot_ref ' + ref.screenshot_id +
+            ' does not resolve to an entry');
+        }
+      });
+      (changes || []).forEach(function (change, i) {
+        if (!change.screenshot_evidence ||
+            !change.screenshot_evidence.status) {
+          shotProblems.push('observed_changes[' + i + '] lacks ' +
+            'explicit screenshot_evidence');
+        }
+      });
+      if (shotProblems.length) {
+        add('responsive-width-screenshots', 'fail',
+          shotProblems.slice(0, 5).join('; ') + '.');
+      } else {
+        var capturedRefs = refs.filter(function (r) {
+          return r.status === 'captured' ||
+            r.status === 'captured-not-stored';
+        }).length;
+        add('responsive-width-screenshots', 'pass',
+          plan.shots.length + ' key-width shot(s) planned at ' +
+          'tested widths only; ' + capturedRefs +
+          ' captured reference(s), the rest explicit Not ' +
+          'Detected/absent records with reasons.');
+      }
+    }
+
+    /* N2: ladder, per-width conditions, mismatch labelling. */
+    var ladderWidths = rc.ladder && Array.isArray(rc.ladder.widths)
+      ? rc.ladder.widths : null;
+    if (!requested.length && !ladderWidths) {
+      add('responsive-ladder-conditions',
+        status === 'not-run' ? 'not-applicable' : 'fail',
+        status === 'not-run'
+          ? 'Responsive Scan has not run; no ladder or per-width ' +
+            'conditions exist yet.'
+          : 'Pass status is ' + status + ' but no ladder/requested ' +
+            'widths are recorded.');
+    } else {
+      var ladderProblems = [];
+      if (ladderWidths && requested.length &&
+          JSON.stringify(ladderWidths) !== JSON.stringify(requested)) {
+        ladderProblems.push('requested_widths ' +
+          requested.join(',') + ' disagree with ladder widths ' +
+          ladderWidths.join(','));
+      }
+      var ladderSet = {};
+      (ladderWidths || requested).forEach(function (w) {
+        ladderSet[w] = true;
+      });
+      perWidth.filter(function (rec) {
+        return rec.kind !== 'refinement-probe';
+      }).forEach(function (rec) {
+        if (!ladderSet[rec.requested_width]) {
+          ladderProblems.push('per-width record at ' +
+            rec.requested_width + 'px is not on the ladder');
+        }
+      });
+      tested.forEach(function (w) {
+        var rec = perWidth.filter(function (r) {
+          return r.requested_width === w &&
+            r.status === 'measured';
+        })[0];
+        if (!rec) {
+          ladderProblems.push('tested width ' + w +
+            'px has no measured per-width record');
+        }
+      });
+      perWidth.filter(function (rec) {
+        return rec.status === 'measured';
+      }).forEach(function (rec) {
+        if (typeof rec.actual_width !== 'number' ||
+            typeof rec.profile_height !== 'number' ||
+            typeof rec.device_scale_factor !== 'number' ||
+            !rec.scroll_state || !rec.settle) {
+          ladderProblems.push('measured width ' +
+            rec.requested_width + 'px lacks recorded conditions ' +
+            '(actual width, profile height, scale, scroll, settle)');
+        }
+        if (typeof rec.actual_width === 'number' &&
+            rec.actual_width !== rec.requested_width &&
+            !rec.width_mismatch) {
+          ladderProblems.push('width ' + rec.requested_width +
+            'px actual ' + rec.actual_width +
+            'px mismatch is not labelled width_mismatch');
+        }
+      });
+      if (ladderProblems.length) {
+        add('responsive-ladder-conditions', 'fail',
+          ladderProblems.slice(0, 5).join('; ') + '.');
+      } else {
+        add('responsive-ladder-conditions', 'pass',
+          'Tested widths match the recorded ladder (' +
+          (ladderWidths || requested).join(', ') +
+          'px test samples); every measured width carries its ' +
+          'conditions and any requested/actual mismatch is ' +
+          'labelled.');
+      }
+    }
+
+    /* N2: cancelled/partial/failed never represented complete. */
+    var notTested = Array.isArray(rc.not_tested_widths)
+      ? rc.not_tested_widths : [];
+    var failedWidths = Array.isArray(rc.failed_widths)
+      ? rc.failed_widths : [];
+    var partialProblems = [];
+    if (status === 'complete' &&
+        (notTested.length || failedWidths.length ||
+         (requested.length && tested.length < requested.length))) {
+      partialProblems.push('status complete but not-tested ' +
+        notTested.join(',') + ' / failed ' + failedWidths.join(',') +
+        ' / tested ' + tested.length + ' of requested ' +
+        requested.length);
+    }
+    if ((status === 'cancelled' || status === 'partial') &&
+        !rc.reason && !(blueprint.limitations || []).some(
+          function (line) {
+            return /Responsive pass (cancelled|partial)/.test(line);
+          })) {
+      partialProblems.push(status + ' pass carries no reason or ' +
+        'limitation naming it partial');
+    }
+    if (status === 'failed' && tested.length) {
+      partialProblems.push('status failed but widths are listed ' +
+        'as tested');
+    }
+    if (status === 'not-run' && tested.length) {
+      partialProblems.push('status not-run but widths are listed ' +
+        'as tested');
+    }
+    if (partialProblems.length) {
+      add('responsive-partial-honesty', 'fail',
+        partialProblems.join('; ') + '.');
+    } else {
+      add('responsive-partial-honesty', 'pass',
+        'Pass status "' + status + '" matches the recorded ' +
+        'widths (tested ' + (tested.join(', ') || 'none') +
+        '; not tested ' + (notTested.join(', ') || 'none') +
+        '; failed ' + (failedWidths.join(', ') || 'none') +
+        '); partial data is never presented as complete.');
+    }
+
+    /* Group J honesty: user-opened only, nothing clicked,
+     * not-captured inventory explicit. */
+    var openStates = rc.open_states || null;
+    if (!openStates || !Array.isArray(openStates.captures)) {
+      add('responsive-open-states', 'fail',
+        'open_states record is missing; uncaptured open states ' +
+        'must be explicit, not absent.');
+    } else if (openStates.extension_clicked) {
+      add('responsive-open-states', 'fail',
+        'open_states claims the extension clicked; open states ' +
+        'are user-opened only, nothing is ever clicked.');
+    } else if (!openStates.captures.length &&
+        !(openStates.not_captured || []).length) {
+      add('responsive-open-states', 'not-applicable',
+        'No user-opened state captured and no inventoried ' +
+        'interaction awaiting one; open states are Not Detected ' +
+        'until the user opens one by hand.');
+    } else {
+      var stateProblems = [];
+      if (openStates.extension_clicked) {
+        stateProblems.push('open_states claims the extension clicked');
+      }
+      openStates.captures.forEach(function (capture, i) {
+        if (capture.extension_clicked ||
+            capture.synthetic_events_dispatched ||
+            capture.opened_by !== 'user-by-hand') {
+          stateProblems.push('open-state capture ' + i +
+            ' is not recorded as user-opened with no clicks');
+        }
+        if (capture.status === 'captured' &&
+            !(capture.states && capture.states.length)) {
+          stateProblems.push('open-state capture ' + i +
+            ' claims captured with no states');
+        }
+      });
+      if (stateProblems.length) {
+        add('responsive-open-states', 'fail',
+          stateProblems.join('; ') + '.');
+      } else {
+        add('responsive-open-states', 'pass',
+          openStates.captures.length + ' user-opened state ' +
+          'capture(s) recorded with extension_clicked false; ' +
+          (openStates.not_captured || []).length +
+          ' inventoried interaction(s) explicitly not captured.');
+      }
+    }
+
+    /* N3: privacy across responsive data and screenshot metadata.
+     * Scans keys and URL-shaped strings only; visible design text
+     * is not scanned (D5). */
+    var privacyProblems = [];
+    var tokenPattern =
+      /[?&#](access[_-]?token|auth[_-]?token|token|secret|password|passwd|pwd|api[_-]?key|session[_-]?id|sid|signature|sig|jwt|csrf|nonce|otp)=/i;
+    var userinfoPattern = /^[a-z][a-z0-9+.-]*:\/\/[^/@\s]+@/i;
+    var secretKey = /(^|_)(form_value|input_value|password_value|hidden_value|secret|session_id|auth_token|access_token)($|_)/i;
+    function scanValue(value, where, depth) {
+      if (depth > 14 || value === null || value === undefined) return;
+      if (typeof value === 'string') {
+        if (/^https?:\/\//i.test(value) &&
+            (tokenPattern.test(value) ||
+             userinfoPattern.test(value))) {
+          privacyProblems.push(where +
+            ' carries a token-bearing URL');
+        }
+        return;
+      }
+      if (Array.isArray(value)) {
+        value.forEach(function (item, i) {
+          scanValue(item, where + '[' + i + ']', depth + 1);
+        });
+        return;
+      }
+      if (typeof value === 'object') {
+        Object.keys(value).forEach(function (key) {
+          if (secretKey.test(key) && value[key]) {
+            privacyProblems.push(where + '.' + key +
+              ' holds a secret-bearing value');
+          }
+          scanValue(value[key], where + '.' + key, depth + 1);
+        });
+      }
+    }
+    scanValue(rc, 'responsive_capture', 0);
+    entries.filter(function (e) {
+      return e.type === 'width-viewport' ||
+        e.type === 'width-header' || e.type === 'state';
+    }).forEach(function (entry, i) {
+      scanValue(entry, 'screenshots.width/state[' + i + ']', 0);
+    });
+    if (rc.authored_media && rc.authored_media.privacy &&
+        (rc.authored_media.privacy.declaration_values_read ||
+         rc.authored_media.privacy.stylesheet_urls_fetched)) {
+      privacyProblems.push('authored_media privacy record claims ' +
+        'declaration values were read or stylesheet URLs fetched');
+    }
+    if (privacyProblems.length) {
+      add('responsive-privacy', 'fail',
+        privacyProblems.slice(0, 5).join('; ') + '.');
+    } else {
+      add('responsive-privacy', 'pass',
+        'Per-width, change, threshold, mapping, state and ' +
+        'width/state screenshot metadata carry no form values, ' +
+        'hidden/password markers or token-bearing URLs.');
+    }
+    return checks;
+  }
+
   function buildCaptureQa(blueprint) {
     var checks = qaCaptureChecks(blueprint)
-      .concat(qaMeasurementChecks(blueprint));
+      .concat(qaMeasurementChecks(blueprint))
+      .concat(qaResponsiveChecks(blueprint));
     var counts = { pass: 0, fail: 0, 'not-applicable': 0 };
     checks.forEach(function (check) { counts[check.status]++; });
     return {
@@ -6336,8 +8033,9 @@
       note: 'Capture and measurement QA self-checks (v4 sections ' +
         '24.1 and 24.2) computed from this Blueprint at the end of ' +
         'capture and refreshed after the screenshot, responsive ' +
-        'and high-fidelity merges. Responsive-difference checks ' +
-        'are Phase 2 and are not claimed here.',
+        'and high-fidelity merges. Responsive checks (Phase 2 ' +
+        'Group N) cover differences, threshold classes, ladder ' +
+        'conditions, partial honesty, open states and privacy.',
       counts: counts,
       checks: checks
     };
@@ -6540,6 +8238,7 @@
         'Screenshot pass had not run when this base capture was ' +
         'taken; entries land here when it runs (Group P).',
         { entries: [] }),
+      responsive_capture: responsiveNotRunRecord(environment),
       assets: assets,
       header: header || null,
       footer: footer || null,
@@ -7609,6 +9308,468 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Group J: user-opened state capture (owner decision D3)              */
+  /*                                                                     */
+  /* The user opens dropdowns/menus/accordions/tabs/modals BY HAND.     */
+  /* PixelForge NEVER clicks, never dispatches synthetic events, never  */
+  /* presses keys, never submits a form. This code only reads the DOM   */
+  /* state the user left open: geometry, structure, labels, positioning.*/
+  /* Form field values are never read; labels/placeholders only.        */
+  /* ------------------------------------------------------------------ */
+
+  function openStateContains(ancestor, node) {
+    if (ancestor.contains) return ancestor.contains(node);
+    var current = node;
+    while (current) {
+      if (current === ancestor) return true;
+      current = current.parentNode || current.parentElement;
+    }
+    return false;
+  }
+
+  function openStateClassText(el) {
+    var cls = '';
+    try {
+      cls = typeof el.className === 'string' ? el.className
+        : (el.getAttribute && el.getAttribute('class')) || '';
+    } catch (e) { cls = ''; }
+    return String(cls).toLowerCase();
+  }
+
+  function openStateKindOf(el, trigger) {
+    var cls = openStateClassText(el);
+    var role = (el.getAttribute && el.getAttribute('role')) || '';
+    var tag = el.tagName.toLowerCase();
+    if (tag === 'dialog' || role === 'dialog' ||
+        role === 'alertdialog' ||
+        (el.getAttribute && el.getAttribute('aria-modal') === 'true') ||
+        /(^|[-_\s])(modal|popup|lightbox)([-_\s]|$)/.test(cls)) {
+      return 'modal';
+    }
+    if (/(mega[-_]?menu|megamenu)/.test(cls)) return 'mega-menu';
+    if (/(mobile[-_]?nav|offcanvas|off-canvas|drawer|sidenav|side[-_]?nav|hamburger[-_]?menu)/.test(cls)) {
+      return /(drawer|offcanvas|off-canvas)/.test(cls) &&
+          !/nav|menu/.test(cls) ? 'drawer' : 'mobile-nav';
+    }
+    if (role === 'tabpanel' ||
+        /(tab[-_]?panel|tabpanel|tab[-_]?content)/.test(cls)) {
+      return 'tabs';
+    }
+    if (tag === 'details' ||
+        /(accordion|collapse|expandable)/.test(cls)) {
+      return 'accordion';
+    }
+    if (role === 'menu' || role === 'listbox' ||
+        /(dropdown|submenu|sub-menu|menu[-_]?panel|nav[-_]?panel)/.test(cls)) {
+      return 'dropdown';
+    }
+    if (trigger) {
+      var tcls = openStateClassText(trigger);
+      if (/(mega)/.test(tcls)) return 'mega-menu';
+      if (/(tab)/.test(tcls) ||
+          (trigger.getAttribute &&
+            trigger.getAttribute('role') === 'tab')) return 'tabs';
+      if (/(accordion|collapse)/.test(tcls)) return 'accordion';
+      if (/(mobile|hamburger|burger|menu[-_]?toggle|nav[-_]?toggle)/.test(tcls)) {
+        return 'mobile-nav';
+      }
+      if (/(modal|popup)/.test(tcls)) return 'modal';
+    }
+    return 'unknown-open-state';
+  }
+
+  function openStateCandidates() {
+    var found = [];
+    var seen = [];
+    function add(el, trigger, basis) {
+      if (!el || seen.indexOf(el) !== -1) return;
+      if (isPixelForgeUI(el)) return;
+      var cs;
+      try { cs = window.getComputedStyle(el); } catch (e) { return; }
+      if (!isVisible(el, cs)) return;
+      seen.push(el);
+      found.push({ el: el, trigger: trigger || null, basis: basis });
+    }
+    function qsa(selector) {
+      try {
+        return Array.prototype.slice.call(
+          document.querySelectorAll(selector));
+      } catch (e) { return []; }
+    }
+    /* Explicitly open semantics first. */
+    qsa('details[open]').forEach(function (el) {
+      add(el, null, 'details[open] attribute present');
+    });
+    qsa('dialog[open], [role="dialog"], [role="alertdialog"], ' +
+      '[aria-modal="true"]').forEach(function (el) {
+        add(el, null, 'dialog/modal semantics and visible');
+      });
+    /* aria-expanded triggers and their controlled panels. */
+    qsa('[aria-expanded="true"]').forEach(function (trigger) {
+      var controls = trigger.getAttribute('aria-controls');
+      var panel = null;
+      if (controls) {
+        try { panel = document.getElementById(controls); }
+        catch (e) { panel = null; }
+      }
+      if (!panel) {
+        var parent = trigger.parentElement || trigger.parentNode;
+        if (parent) {
+          var siblings = parent.querySelectorAll(
+            '[role="menu"], [role="listbox"], ul, div');
+          for (var i = 0; i < siblings.length; i++) {
+            var sib = siblings[i];
+            if (sib !== trigger && !openStateContains(trigger, sib)) {
+              var scs = window.getComputedStyle(sib);
+              if (isVisible(sib, scs)) { panel = sib; break; }
+            }
+          }
+        }
+      }
+      if (panel) {
+        add(panel, trigger,
+          'trigger aria-expanded="true" and panel visible');
+      }
+    });
+    /* Selected tab panels. */
+    qsa('[role="tabpanel"]').forEach(function (el) {
+      var labelledBy = el.getAttribute('aria-labelledby');
+      var trigger = labelledBy
+        ? document.getElementById(labelledBy) : null;
+      var selected = trigger &&
+        trigger.getAttribute('aria-selected') === 'true';
+      add(el, trigger, selected
+        ? 'tabpanel visible with selected tab'
+        : 'tabpanel visible');
+    });
+    /* Class/role-signalled visible panels. A closed menu is
+     * display:none or zero-size and isVisible rejects it, so a
+     * closed state is never reported open. */
+    qsa('[role="menu"], [role="listbox"], ' +
+      '[class*="dropdown"], [class*="mega-menu"], ' +
+      '[class*="megamenu"], [class*="submenu"], ' +
+      '[class*="sub-menu"], [class*="mobile-nav"], ' +
+      '[class*="offcanvas"], [class*="off-canvas"], ' +
+      '[class*="drawer"], [class*="accordion"], ' +
+      '[class*="modal"], [class*="popup"]').forEach(function (el) {
+        var cls = openStateClassText(el);
+        /* Trigger buttons carry dropdown/modal classes too; a
+         * panel must contain links/items or be sizeable. */
+        var tag = el.tagName.toLowerCase();
+        if (tag === 'button' || tag === 'a' || tag === 'input') {
+          return;
+        }
+        var hasItems = el.querySelector &&
+          el.querySelector('a, li, button');
+        var rect = el.getBoundingClientRect();
+        if (!hasItems && rect.height < 40) return;
+        if (/(toggle|button|trigger|icon)/.test(cls) &&
+            !/(menu|panel|content|body|list)/.test(cls)) return;
+        add(el, null, 'visible panel with menu/state class or role');
+      });
+    /* Drop ancestors that merely wrap a more specific panel. */
+    return found.filter(function (candidate, index) {
+      return !found.some(function (other, otherIndex) {
+        return otherIndex !== index &&
+          openStateContains(candidate.el, other.el) &&
+          candidate.el !== other.el &&
+          (other.basis.indexOf('aria-expanded') !== -1 ||
+            other.el.tagName.toLowerCase() === 'details' ||
+            openStateKindOf(other.el, other.trigger) !==
+              'unknown-open-state');
+      });
+    }).slice(0, 12);
+  }
+
+  function openStateSignature(candidates) {
+    return candidates.map(function (candidate) {
+      var rect = candidate.el.getBoundingClientRect();
+      return [
+        selectorPath(candidate.el),
+        candidate.trigger
+          ? candidate.trigger.getAttribute('aria-expanded') : '',
+        Math.round(rect.left), Math.round(rect.top),
+        Math.round(rect.width), Math.round(rect.height)
+      ].join('|');
+    }).join(';;');
+  }
+
+  function openStateStructure(el) {
+    var links = [];
+    var headings = [];
+    var images = [];
+    var groups = [];
+    var iconCount = 0;
+    var formFieldCount = 0;
+    function label(node) {
+      var text = ownText(node);
+      if (!text && node.getAttribute) {
+        text = node.getAttribute('aria-label') || '';
+      }
+      return cleanText(text).slice(0, 120);
+    }
+    var descendants = el.querySelectorAll
+      ? el.querySelectorAll('*') : [];
+    for (var i = 0; i < descendants.length && i < 600; i++) {
+      var node = descendants[i];
+      var tag = node.tagName.toLowerCase();
+      if (tag === 'a' && links.length < 60) {
+        var cs = window.getComputedStyle(node);
+        if (isVisible(node, cs)) {
+          links.push({
+            label: label(node),
+            selector_evidence: selectorPath(node)
+          });
+        }
+      } else if (/^h[1-6]$/.test(tag) && headings.length < 30) {
+        headings.push({ level: tag, label: label(node) });
+      } else if (tag === 'img') {
+        if (images.length < 12) {
+          var src = node.getAttribute('src') || '';
+          images.push({
+            alt: cleanText(node.getAttribute('alt') || '')
+              .slice(0, 120),
+            src: src ? sanitizeRecordedUrl(src) : null,
+            bbox: bboxOf(node)
+          });
+        }
+      } else if (tag === 'svg' || tag === 'i') {
+        iconCount++;
+      } else if (tag === 'input' || tag === 'textarea' ||
+          tag === 'select') {
+        /* Structure only: type/placeholder/label, never value. */
+        formFieldCount++;
+      }
+    }
+    /* Column groups: direct children with links/headings. */
+    var children = el.children || [];
+    var columnXs = [];
+    for (var c = 0; c < children.length && c < 24; c++) {
+      var child = children[c];
+      var childCs = window.getComputedStyle(child);
+      if (!isVisible(child, childCs)) continue;
+      var rect = child.getBoundingClientRect();
+      columnXs.push(Math.round(rect.left));
+      var childLinks = child.querySelectorAll
+        ? child.querySelectorAll('a').length : 0;
+      var childHeadings = child.querySelectorAll
+        ? child.querySelectorAll('h1,h2,h3,h4,h5,h6') : [];
+      var headingLabel = childHeadings.length
+        ? label(childHeadings[0]) : null;
+      if (childLinks || headingLabel) {
+        groups.push({
+          heading: headingLabel,
+          link_count: childLinks,
+          bbox: bboxOf(child),
+          selector_evidence: selectorPath(child)
+        });
+      }
+    }
+    var uniqueXs = columnXs.filter(function (x, idx) {
+      return columnXs.indexOf(x) === idx;
+    });
+    return {
+      direct_child_count: children.length,
+      column_count: uniqueXs.length,
+      groups: groups.slice(0, 16),
+      link_count: links.length,
+      links: links,
+      headings: headings,
+      image_count: images.length,
+      images: images,
+      icon_count: iconCount,
+      form_field_count: formFieldCount,
+      featured_content_present: images.length > 0 &&
+        headings.length > 0,
+      note: 'Labels, headings, geometry and counts only; form ' +
+        'field values are never read.'
+    };
+  }
+
+  function openStateRecord(candidate, viewport) {
+    var el = candidate.el;
+    var cs = window.getComputedStyle(el);
+    var bbox = bboxOf(el);
+    var kind = openStateKindOf(el, candidate.trigger);
+    var header = null;
+    try {
+      header = document.querySelector('header, [role="banner"]');
+    } catch (e) { header = null; }
+    var headerBbox = header ? bboxOf(header) : null;
+    var position = cs.position;
+    var overlay = position === 'fixed' || position === 'absolute';
+    var closeControl = null;
+    if (el.querySelector) {
+      var closeEl = null;
+      try {
+        closeEl = el.querySelector(
+          '[aria-label*="close" i], [class*="close"], ' +
+          '[class*="dismiss"]');
+      } catch (e) { closeEl = null; }
+      if (closeEl) {
+        closeControl = {
+          present: true,
+          selector_evidence: selectorPath(closeEl),
+          label: cleanText(ownText(closeEl) ||
+            closeEl.getAttribute('aria-label') || '').slice(0, 80)
+        };
+      }
+    }
+    var expandedSubmenus = 0;
+    var collapsedSubmenus = 0;
+    if (el.querySelectorAll) {
+      expandedSubmenus = el.querySelectorAll(
+        '[aria-expanded="true"]').length;
+      collapsedSubmenus = el.querySelectorAll(
+        '[aria-expanded="false"]').length;
+    }
+    var activeInside = false;
+    var activeSelector = null;
+    try {
+      if (document.activeElement &&
+          openStateContains(el, document.activeElement) &&
+          document.activeElement !== document.body) {
+        activeInside = true;
+        activeSelector = selectorPath(document.activeElement);
+      }
+    } catch (e) { /* focus evidence stays Not Detected */ }
+    return {
+      kind: kind,
+      status: 'captured',
+      evidence: 'Measured',
+      confidence_level: 'Medium',
+      basis: candidate.basis,
+      selector_evidence: selectorPath(el),
+      trigger: candidate.trigger ? {
+        selector_evidence: selectorPath(candidate.trigger),
+        aria_expanded: candidate.trigger
+          .getAttribute('aria-expanded'),
+        aria_controls: candidate.trigger
+          .getAttribute('aria-controls'),
+        label: cleanText(ownText(candidate.trigger) ||
+          candidate.trigger.getAttribute('aria-label') || '')
+          .slice(0, 120),
+        bbox: bboxOf(candidate.trigger)
+      } : null,
+      bbox: bbox,
+      position: position,
+      z_index: cs.zIndex,
+      display: cs.display,
+      flex_direction: cs.flexDirection,
+      flex_wrap: cs.flexWrap,
+      grid_template_columns: cs.gridTemplateColumns,
+      overflow_x: cs.overflowX,
+      overflow_y: cs.overflowY,
+      background_color: cs.backgroundColor,
+      relative_to_header: headerBbox ? {
+        header_bbox: headerBbox,
+        top_offset_from_header_bottom:
+          round(bbox.y - (headerBbox.y + headerBbox.height)),
+        overlaps_header: bbox.y < headerBbox.y + headerBbox.height &&
+          bbox.y + bbox.height > headerBbox.y,
+        evidence: 'Measured'
+      } : {
+        header_bbox: null, evidence: 'Not Detected',
+        reason: 'No header/banner element found to relate the ' +
+          'open state to.'
+      },
+      presentation: {
+        mode: overlay ? 'overlay' : 'pushes-content',
+        evidence: 'Inferred',
+        confidence_level: 'Low',
+        basis: overlay
+          ? 'Computed position is ' + position +
+            ', so the panel overlays page content.'
+          : 'Computed position is ' + position +
+            ' (in flow), so the panel pushes page content.'
+      },
+      structure: openStateStructure(el),
+      submenu_state: {
+        expanded_count: expandedSubmenus,
+        collapsed_count: collapsedSubmenus,
+        note: 'Expansion state exactly as the user left it; ' +
+          'PixelForge expanded nothing.'
+      },
+      close_control: closeControl || {
+        present: false, evidence: 'Measured',
+        note: 'No close/dismiss control detected inside the ' +
+          'open panel.'
+      },
+      keyboard: {
+        esc_handling: 'Not Detected',
+        focus_order: 'Not Detected',
+        focus_inside_panel_observed: activeInside,
+        active_element_selector: activeSelector,
+        evidence: activeInside ? 'Measured' : 'Not Detected',
+        reason: 'PixelForge never presses keys or moves focus ' +
+          '(owner decision D3), so Esc handling and focus order ' +
+          'are Not Detected unless focus was already observed ' +
+          'inside the panel.'
+      },
+      viewport_width: viewport.width,
+      state: 'user-opened'
+    };
+  }
+
+  function openStateProbe() {
+    var candidates = openStateCandidates();
+    return {
+      signature: openStateSignature(candidates),
+      candidate_count: candidates.length,
+      kinds: candidates.map(function (c) {
+        return openStateKindOf(c.el, c.trigger);
+      }),
+      viewport: {
+        width: window.innerWidth || null,
+        height: window.innerHeight || null
+      },
+      scroll: { x: window.scrollX || 0, y: window.scrollY || 0 },
+      evidence: 'Measured',
+      note: 'Read-only probe; nothing was clicked or dispatched.'
+    };
+  }
+
+  function captureOpenStatePage(opts) {
+    opts = opts || {};
+    var viewport = {
+      width: window.innerWidth || null,
+      height: window.innerHeight || null
+    };
+    var before = openStateCandidates();
+    var signatureBefore = openStateSignature(before);
+    var states = before.map(function (candidate) {
+      return openStateRecord(candidate, viewport);
+    });
+    var after = openStateCandidates();
+    var signatureAfter = openStateSignature(after);
+    return {
+      status: states.length ? 'captured' : 'no-open-state-detected',
+      evidence: states.length ? 'Measured' : 'Not Detected',
+      confidence_level: states.length ? 'Medium' : 'Not Detected',
+      reason: states.length ? null
+        : 'No open dropdown/menu/accordion/tab/modal/drawer ' +
+          'state was detected on the page. Open the state by ' +
+          'hand, then capture again; PixelForge never clicks.',
+      user_opened: true,
+      opened_by: 'user-by-hand',
+      extension_clicked: false,
+      synthetic_events_dispatched: false,
+      state_name: opts.state_name || null,
+      viewport: viewport,
+      scroll: { x: window.scrollX || 0, y: window.scrollY || 0 },
+      signature_before: signatureBefore,
+      signature_after: signatureAfter,
+      changed_mid_capture: signatureBefore !== signatureAfter,
+      states: states,
+      privacy: {
+        form_values_read: false,
+        note: 'Labels, headings, geometry and structure only; ' +
+          'no form values, passwords, cookies or tokens read.'
+      }
+    };
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Public API                                                          */
   /* ------------------------------------------------------------------ */
   if (typeof window !== 'undefined') {
@@ -7622,7 +9783,22 @@
         if (mode === 'detect-footer') return detectLandmark('footer');
         if (mode === 'controls') return captureControls(opts);
         if (mode === 'cancel') return cancelActiveCapture();
-        if (mode === 'measure') return measureSections();
+        if (mode === 'measure') return measureSections(opts);
+        if (mode === 'responsive-scroll-snapshot') {
+          return responsiveScrollSnapshot();
+        }
+        if (mode === 'responsive-prepare') return responsivePrepare();
+        if (mode === 'responsive-restore') {
+          return responsiveRestore(opts);
+        }
+        if (mode === 'responsive-settle') {
+          return responsiveSettleProbe(opts);
+        }
+        if (mode === 'responsive-authored-media') {
+          return extractAuthoredMedia(opts);
+        }
+        if (mode === 'open-state-probe') return openStateProbe();
+        if (mode === 'open-state') return captureOpenStatePage(opts);
         if (mode === 'pick') return armPicker(opts);
         if (mode === 'pick-header') {
           return armPicker(Object.assign({}, opts, { target: 'header' }));
@@ -7674,6 +9850,14 @@
       classifySection: classifySection,
       buildTokens: buildTokens,
       measureElement: measureElement,
+      measureSections: measureSections,
+      responsiveConditions: responsiveConditions,
+      responsiveScrollSnapshot: responsiveScrollSnapshot,
+      responsiveNotRunRecord: responsiveNotRunRecord,
+      measureKeyComponents: measureKeyComponents,
+      responsivePageGeometry: responsivePageGeometry,
+      extractAuthoredMedia: extractAuthoredMedia,
+      fingerprintOfElement: fingerprintOfElement,
       newState: newState,
       assembleBlueprint: assembleBlueprint,
       SCHEMA_VERSION: SCHEMA_VERSION,
@@ -7758,6 +9942,8 @@
       screenshotNormalize: screenshotNormalize,
       screenshotState: screenshotState,
       screenshotScroll: screenshotScroll,
+      openStateProbe: openStateProbe,
+      captureOpenStatePage: captureOpenStatePage,
       screenshotHideUi: screenshotHideUi,
       screenshotRestoreUi: screenshotRestoreUi,
       buildCaptureQa: buildCaptureQa,

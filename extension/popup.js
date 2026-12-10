@@ -18,9 +18,12 @@
  *   chk-hifi     -> when on, Capture Page also runs the high-fidelity
  *                   CDP pass (hifi.js): matched author rules, pseudo
  *                   elements, hover and focus states, animations
- *   Capture Page also runs multi-breakpoint measurement passes through
- *   chrome.debugger viewport emulation and merges them into the Blueprint
- *   as Elementor device mode differences (responsive.js).
+ *   Capture Page also runs Responsive Scan, and the named
+ *   Responsive Scan button re-runs it on the stored Blueprint:
+ *   chrome.debugger viewport emulation at the saved test-width
+ *   ladder, merged as Elementor device mode differences plus
+ *   change/threshold/mapping records (responsive.js). Ladder
+ *   presets/custom widths are edited and validated here (O2).
  *   btn-send     -> POST {wpUrl}/wp-json/pixelforge/v1/blueprint with the
  *                   X-PixelForge-Token header
  *   btn-mark-source / btn-mark-clone -> store a downscaled screenshot of the
@@ -47,6 +50,7 @@ var STORAGE_KEYS = {
   shotSource: 'pf_shot_source',
   shotClone: 'pf_shot_clone',
   hifi: 'pf_hifi',
+  responsiveLadder: 'pf_responsive_ladder',
   lastCaptureMeta: 'pf_last_capture_meta'
 };
 
@@ -96,8 +100,8 @@ function progressText(message) {
   if (phase === 'assemble') return 'Assembling the Blueprint (' + (message.elements_captured || 0) + ' elements)...';
   if (phase === 'screenshot') return 'Taking screenshot: ' + (message.detail || 'visible tab') + '...';
   if (phase === 'debugger-responsive') {
-    return 'Measuring responsive breakpoints: ' + message.width + ' px (' +
-      message.index + ' of ' + message.total + ', Chrome debugging banner is expected)...';
+    return 'Responsive Scan: testing width ' + message.width + ' px (' +
+      message.index + ' of ' + message.total + '; test sample, not a breakpoint; Chrome debugging banner is expected)...';
   }
   if (phase === 'debugger-hifi') {
     return 'High-fidelity pass: ' + (message.nodes_done || 0) + ' of ' +
@@ -107,6 +111,121 @@ function progressText(message) {
   if (phase === 'complete') return 'Capture complete.';
   return 'Capturing: ' + phase + '...';
 }
+
+/* Phase 2 Group O shaping, copied from responsive.js; keep the
+ * copies identical (popup, pill and responsive.js). A test width
+ * is never called a breakpoint in this wording. */
+  function responsiveScanSummaryLines(input) {
+    var widths = [];
+    var name = 'Standard';
+    var source = 'default';
+    if (Array.isArray(input)) {
+      widths = input.slice();
+      name = 'Custom';
+      source = 'per-run';
+    } else if (input && typeof input === 'object') {
+      widths = (input.widths || input.test_widths || []).slice();
+      name = input.name || input.preset || 'Custom';
+      source = input.source || 'saved setting';
+    }
+    if (!widths.length) widths = [1440, 1366, 1200, 1024, 880, 768, 600, 480, 375, 360];
+    var label = String(name).charAt(0).toUpperCase() +
+      String(name).slice(1);
+    return [
+      'Responsive Scan',
+      'Test widths: ' + widths.join(', ') + ' px (test samples, ' +
+        'not breakpoints)',
+      'Ladder: ' + label + ' (' + source + '). Edit the ladder ' +
+        'in the PixelForge popup; invalid widths are rejected ' +
+        'before a run.',
+      'Uses the Chrome debugger for viewport emulation: Chrome ' +
+        'shows a debugging banner while it runs, and emulation ' +
+        'is restored and the debugger detached afterwards, ' +
+        'including on cancel or failure.',
+      'Standard capture remains available without Responsive ' +
+        'Scan: if the debugger cannot attach, the base capture ' +
+        'stands and responsive data is labelled Not Detected.',
+      'Nothing is clicked, submitted or logged into; open states ' +
+        'are recorded only when you open them by hand.'
+    ];
+  }
+
+  function responsiveCompletionSummary(input) {
+    var rc = input && input.responsive_capture
+      ? input.responsive_capture : (input || {});
+    var tested = (rc.tested_widths && rc.tested_widths.length)
+      ? rc.tested_widths : (rc.widths || []);
+    var thresholds = rc.thresholds || [];
+    function countStatus(status) {
+      return thresholds.filter(function (t) {
+        return t.status === status;
+      }).length;
+    }
+    var summary = rc.breakpoint_summary || {};
+    var unverified = summary.counts &&
+      typeof summary.counts.authored_unverified === 'number'
+      ? summary.counts.authored_unverified
+      : (summary.authored_unverified || []).length;
+    var notDetected = [];
+    if ((rc.not_tested_widths || []).length) {
+      notDetected.push('widths not tested: ' +
+        rc.not_tested_widths.join(', ') + 'px');
+    }
+    if ((rc.failed_widths || []).length) {
+      notDetected.push('widths failed: ' +
+        rc.failed_widths.join(', ') + 'px');
+    }
+    if ((rc.modes_skipped || []).length) {
+      notDetected.push('device modes not measured: ' +
+        rc.modes_skipped.map(function (m) { return m.key; })
+          .join(', '));
+    }
+    if (rc.widescreen && rc.widescreen.status === 'not-detected') {
+      notDetected.push('widescreen behaviour');
+    }
+    var openNotCaptured = rc.open_states &&
+      (rc.open_states.not_captured || []).length;
+    if (openNotCaptured) {
+      notDetected.push(openNotCaptured +
+        ' open state(s) not captured (open by hand, then Capture ' +
+        'Open State)');
+    }
+    var shotNd = (rc.screenshot_refs || []).filter(function (r) {
+      return r.status === 'not-detected';
+    }).length;
+    if (shotNd) {
+      notDetected.push(shotNd + ' width screenshot(s)');
+    }
+    if (rc.authored_media &&
+        rc.authored_media.sheets_inaccessible) {
+      notDetected.push(rc.authored_media.sheets_inaccessible +
+        ' inaccessible stylesheet(s) media queries');
+    }
+    var lines = [
+      'Responsive Scan ' + (rc.status || 'not-run') + ': tested ' +
+        'widths ' + (tested.join(', ') || 'none') +
+        ' px (test samples, not breakpoints).',
+      'Changes found: ' + (rc.observed_changes || []).length +
+        ' observed layout change(s) between tested widths.',
+      'Thresholds: ' + countStatus('confirmed') +
+        ' confirmed authored, ' + countStatus('bounded') +
+        ' bounded range(s), ' + countStatus('inferred') +
+        ' inferred, ' + unverified + ' authored-unverified. ' +
+        'Exact values exist only on confirmed authored thresholds.',
+      'Not Detected: ' + (notDetected.length
+        ? notDetected.join('; ') + '.'
+        : 'nothing recorded as missing for this pass.')
+    ];
+    if (rc.status === 'cancelled' || rc.status === 'partial') {
+      lines.push('This result is partial, not complete; ' +
+        'completed widths are kept and the rest are Not Detected.');
+    }
+    if (rc.status === 'failed' && (rc.user_message || rc.reason)) {
+      lines.push(rc.user_message || rc.reason);
+    }
+    return lines;
+  }
+
 
 var els = {};
 var lastBlueprint = null;
@@ -122,7 +241,9 @@ function init() {
   ['btn-scan', 'btn-capture', 'btn-section', 'btn-header', 'btn-footer',
    'btn-pick-header', 'btn-pick-footer', 'btn-cancel', 'controls',
    'btn-download', 'btn-prompt', 'btn-send',
-   'btn-pill', 'chk-hifi',
+   'btn-pill', 'chk-hifi', 'btn-open-state', 'open-state-name',
+   'btn-responsive', 'responsive-summary', 'ladder-preset',
+   'ladder-custom', 'btn-ladder-save', 'ladder-message',
    'btn-mark-source', 'btn-mark-clone', 'btn-compare', 'compare-info',
    'btn-clear',
    'compare-result', 'wp-url', 'wp-token', 'status', 'summary'].forEach(function (id) {
@@ -164,6 +285,14 @@ function init() {
   els['btn-prompt'].addEventListener('click', onDownloadPrompt);
   els['btn-send'].addEventListener('click', onSend);
   els['btn-pill'].addEventListener('click', onShowPill);
+  els['btn-open-state'].addEventListener('click', onCaptureOpenState);
+  els['btn-responsive'].addEventListener('click', onResponsiveScan);
+  els['btn-ladder-save'].addEventListener('click', onSaveLadder);
+  ['change', 'input'].forEach(function (eventName) {
+    els['ladder-preset'].addEventListener(eventName, refreshLadderUi);
+    els['ladder-custom'].addEventListener(eventName, refreshLadderUi);
+  });
+  loadLadderUi();
   els['chk-hifi'].addEventListener('change', function () {
     var data = {};
     data[STORAGE_KEYS.hifi] = !!els['chk-hifi'].checked;
@@ -247,6 +376,7 @@ function setBusy(value) {
   if (!value) cancelRequested = false;
   ['btn-scan', 'btn-capture', 'btn-section', 'btn-header', 'btn-footer',
    'btn-pick-header', 'btn-pick-footer', 'btn-pill', 'btn-clear',
+   'btn-ladder-save', 'ladder-preset', 'ladder-custom',
    'btn-mark-source',
    'btn-mark-clone', 'btn-compare'].forEach(function (id) {
     els[id].disabled = value;
@@ -415,11 +545,176 @@ async function onClearCapture() {
   }
 }
 
-function passOpts() {
-  return {
+function passOpts(extra) {
+  return Object.assign({
     isCancelled: function () { return cancelRequested; },
     onProgress: function (message) { setStatus(progressText(message)); }
+  }, extra || {});
+}
+
+/* Phase 2 C3: the saved responsive ladder setting (Group O adds
+ * the editing UI; persistence and per-run override are real now).
+ * A per-run override may be set on window.__pixelForgeLadderOverride
+ * by the future settings UI; it never changes the saved setting. */
+async function responsivePassOpts() {
+  var override = (typeof window !== 'undefined' &&
+    window.__pixelForgeLadderOverride) || null;
+  if (override) {
+    return passOpts({ ladderOverride: override });
+  }
+  try {
+    var saved = await PixelForgeResponsive.loadLadderSetting();
+    if (saved) return passOpts({ savedLadder: saved });
+  } catch (err) { /* responsive.js records the fallback honestly */ }
+  return passOpts();
+}
+
+async function saveResponsiveLadderSetting(input) {
+  return PixelForgeResponsive.saveLadderSetting(input);
+}
+
+/* O1/O2: pre-run summary plus ladder settings interface. The
+ * summary always names the ladder widths, the debugger use and
+ * the no-debugger fallback before a run starts. Invalid ladder
+ * input is rejected here with the recorded reason, before any
+ * run or save. */
+var currentLadderConfig = null;
+function ladderInputFromUi() {
+  var preset = els['ladder-preset'] && els['ladder-preset'].value;
+  if (preset === 'custom') {
+    return els['ladder-custom'] ? els['ladder-custom'].value : '';
+  }
+  return preset || 'standard';
+}
+function refreshLadderUi() {
+  if (!els['responsive-summary']) return null;
+  var state = PixelForgeResponsive.ladderSettingsState(
+    ladderInputFromUi());
+  els['responsive-summary'].textContent =
+    responsiveScanSummaryLines(state.config).join('\n');
+  if (els['ladder-message']) {
+    els['ladder-message'].textContent = state.messages.join(' ');
+  }
+  return state;
+}
+async function loadLadderUi() {
+  try {
+    var saved = await PixelForgeResponsive.loadLadderSetting();
+    currentLadderConfig = saved;
+    if (saved && els['ladder-preset']) {
+      var preset = saved.preset;
+      if (preset && PixelForgeResponsive.PRESETS[preset] &&
+          JSON.stringify(saved.widths) ===
+            JSON.stringify(
+              PixelForgeResponsive.PRESETS[preset].widths)) {
+        els['ladder-preset'].value = preset;
+      } else {
+        els['ladder-preset'].value = 'custom';
+        els['ladder-custom'].value = saved.widths.join(', ');
+      }
+    }
+  } catch (err) { /* summary below shows the Standard default */ }
+  refreshLadderUi();
+}
+async function onSaveLadder() {
+  var state = refreshLadderUi();
+  if (!state || !state.ok) {
+    setStatus('Ladder not saved: ' +
+      (state ? state.messages.join(' ') : 'invalid ladder'),
+      'error');
+    return;
+  }
+  try {
+    currentLadderConfig = await saveResponsiveLadderSetting(
+      ladderInputFromUi());
+    refreshLadderUi();
+    setStatus('Responsive Scan ladder saved: ' +
+      currentLadderConfig.widths.join(', ') +
+      ' px test samples (not breakpoints).', 'ok');
+  } catch (err) {
+    setStatus('Ladder not saved: ' + err.message, 'error');
+  }
+}
+
+/* One Responsive Scan path for Capture Page and the named button,
+ * so both produce identical Blueprint records (O4 parity with the
+ * pill/service-worker path, which calls the same captureWidths). */
+async function runResponsiveScan(tab, blueprint) {
+  var respOpts = await responsivePassOpts();
+  respOpts.captureWidthScreenshots = function (width, shots, ctx) {
+    return PixelForgeScreenshots.captureWidthShots({
+      tabId: tab.id,
+      debuggerApi: ctx.debuggerApi,
+      runInPage: function (mode, pageOpts) {
+        return runInPage(tab.id, mode, pageOpts);
+      },
+      blueprint: blueprint,
+      width: width,
+      shots: shots,
+      roots: ctx.roots,
+      actualWidth: ctx.actualWidth,
+      actualHeight: ctx.actualHeight,
+      headerSectionId: blueprint.header ? blueprint.header.id : null
+    });
   };
+  await PixelForgeResponsive.captureWidths(
+    tab.id, runInPage, blueprint, breakpointsSource(), respOpts);
+  return blueprint.responsive_capture;
+}
+
+/* O1/O3: named Responsive Scan action on the stored Blueprint,
+ * with progress per width, Cancel Capture for cancel, and a
+ * plain-language completion summary. */
+async function onResponsiveScan() {
+  if (busy) return;
+  if (!lastBlueprint) {
+    setStatus('No capture is stored yet. Run Capture Page first, ' +
+      'then Responsive Scan.', 'error');
+    return;
+  }
+  var state = refreshLadderUi();
+  if (state && !state.ok) {
+    setStatus('Responsive Scan not started: ' +
+      state.messages.join(' '), 'error');
+    return;
+  }
+  setBusy(true);
+  setStatus(responsiveScanSummaryLines(
+    state ? state.config : null).join(' '));
+  try {
+    var tab = await getActiveTab();
+    assertCapturable(tab);
+    await injectCapture(tab.id);
+    var blueprint = lastBlueprint;
+    try {
+      await runResponsiveScan(tab, blueprint);
+    } catch (respErr) {
+      if (respErr.code === 'PF_CANCELLED') throw respErr;
+      if (!blueprint.responsive_capture ||
+          blueprint.responsive_capture.status !== 'failed') {
+        throw respErr;
+      }
+    }
+    setBlueprint(blueprint);
+    await storeBlueprintLocal(blueprint);
+    var rc = blueprint.responsive_capture || {};
+    setStatus(responsiveCompletionSummary(blueprint).join(' '),
+      rc.status === 'complete' ? 'ok' : 'error');
+  } catch (err) {
+    if (err.code === 'PF_CANCELLED' && lastBlueprint) {
+      setBlueprint(lastBlueprint);
+      await storeBlueprintLocal(lastBlueprint);
+      setStatus(responsiveCompletionSummary(lastBlueprint)
+        .join(' ') + ' Cancelled: partial result kept, emulation ' +
+        'restored and debugger detached.', 'error');
+    } else {
+      setStatus('Responsive Scan failed: ' + err.message +
+        ' The base capture stands; responsive data is Not ' +
+        'Detected where it could not be measured.', 'error');
+    }
+  } finally {
+    setBusy(false);
+  }
 }
 
 function updateActionButtons() {
@@ -427,6 +722,9 @@ function updateActionButtons() {
   els['btn-download'].disabled = busy || !has;
   els['btn-prompt'].disabled = busy || !has;
   els['btn-send'].disabled = busy || !has;
+  if (els['btn-responsive']) {
+    els['btn-responsive'].disabled = busy || !has;
+  }
 }
 
 /* Pure summary shaping, separated so Node tests can prove the popup
@@ -459,7 +757,9 @@ function blueprintSummaryLines(blueprint) {
       ' noted in the Blueprint');
   }
   if (blueprint.responsive_capture) {
-    lines.push('Responsive: measured at ' + blueprint.responsive_capture.widths.join(', ') + ' px');
+    responsiveCompletionSummary(blueprint).forEach(function (line) {
+      lines.push(line);
+    });
   }
   if (blueprint.capture_status && blueprint.capture_status !== 'complete') {
     lines.push('Capture status: ' + blueprint.capture_status +
@@ -589,6 +889,41 @@ async function onScan() {
   }
 }
 
+/* Group J (D3): arm a delayed open-state capture in the service
+ * worker, then the user opens the state by hand. PixelForge
+ * never clicks. Works even if this popup closes. */
+async function onCaptureOpenState() {
+  try {
+    var tab = await getActiveTab();
+    assertCapturable(tab);
+    var name = els['open-state-name'].value.trim() || null;
+    setStatus('Open-state capture armed for 5 seconds. Open the ' +
+      'dropdown, menu, accordion, tab or modal by hand now; ' +
+      'PixelForge will record what you opened and never clicks.');
+    var response = await chrome.runtime.sendMessage({
+      type: 'PF_CAPTURE_OPEN_STATE',
+      tab_id: tab.id,
+      delay_ms: 5000,
+      state_name: name,
+      with_screenshot: true
+    });
+    if (response && response.ok) {
+      setStatus(response.state_count
+        ? 'Open state captured: ' + response.kinds.join(', ') +
+          (response.screenshot_ref
+            ? ' with screenshot ' + response.screenshot_ref : '') +
+          '. It is stored in the Blueprint.'
+        : 'No open state was detected. Open it by hand and try ' +
+          'again; nothing was clicked.', response.state_count ? 'ok' : 'error');
+    } else {
+      setStatus('Open-state capture failed: ' +
+        ((response && response.error) || 'unknown error'), 'error');
+    }
+  } catch (err) {
+    setStatus('Open-state capture failed: ' + err.message, 'error');
+  }
+}
+
 async function onCapture() {
   if (busy) return;
   setBusy(true);
@@ -622,21 +957,31 @@ async function onCapture() {
         'Blueprint stored and marked cancelled.', 'error');
       return;
     }
-    // Multi-breakpoint passes: measure the same sections at a ladder of
-    // widths through the Chrome debugger, then merge the differences into
-    // Elementor device modes. A debugger failure never fails the capture;
-    // it only adds a limitation note to the Blueprint.
-    setStatus('Capture done. Measuring responsive breakpoints (Chrome shows a debugging banner during this)...');
+    // Responsive Scan: measure at the saved test-width ladder through
+    // the Chrome debugger, then merge differences, changes, thresholds
+    // and mappings. A debugger failure never fails the capture; it
+    // only records responsive data Not Detected with the reason.
+    setStatus('Capture done. Running Responsive Scan at the ' +
+      'saved test-width ladder (Chrome shows a debugging banner ' +
+      'during this; test widths are samples, not breakpoints)...');
     try {
-      await PixelForgeResponsive.captureWidths(tab.id, runInPage, blueprint, breakpointsSource(), passOpts());
+      await runResponsiveScan(tab, blueprint);
     } catch (respErr) {
       if (respErr.code === 'PF_CANCELLED') throw respErr;
-      if (blueprint.capture_environment) {
-        blueprint.capture_environment.responsive_pass = 'failed';
+      if (!blueprint.responsive_capture ||
+          blueprint.responsive_capture.status !== 'failed') {
+        if (blueprint.capture_environment) {
+          blueprint.capture_environment.responsive_pass = 'failed';
+        }
+        blueprint.limitations = blueprint.limitations || [];
+        blueprint.limitations.push('Responsive capture skipped: the Chrome debugger could not be used (' +
+          respErr.message + '). The Blueprint holds the current viewport only.');
       }
-      blueprint.limitations = blueprint.limitations || [];
-      blueprint.limitations.push('Responsive capture skipped: the Chrome debugger could not be used (' +
-        respErr.message + '). The Blueprint holds the current viewport only.');
+      setStatus('Responsive Scan did not measure test widths: ' +
+        ((blueprint.responsive_capture &&
+          blueprint.responsive_capture.user_message) ||
+          respErr.message) +
+        ' Continuing with the base capture...');
     }
     // Optional high-fidelity pass: matched author rules, pseudo elements,
     // hover and focus states and animation evidence through CDP. Failure
@@ -1045,6 +1390,9 @@ if (typeof module !== 'undefined' && module && module.exports &&
     acceptsSchemaVersion: acceptsSchemaVersion,
     blueprintSummaryLines: blueprintSummaryLines,
     captureControlsLines: captureControlsLines,
-    progressText: progressText
+    progressText: progressText,
+    responsiveScanSummaryLines: responsiveScanSummaryLines,
+    responsiveCompletionSummary: responsiveCompletionSummary,
+    STORAGE_KEYS: STORAGE_KEYS
   };
 }

@@ -20,10 +20,13 @@
  *                          result is stored explicitly partial.
  * A controls summary (D1) shows page/mode/target/viewport/data
  * categories before capture, and progress (D2) updates the status line.
- *   Breakpoints         -> asks the service worker to run the debugger
- *                          breakpoint pass on this tab and merge it into
- *                          the stored Blueprint; the bar shows the
- *                          measured widths in its status line.
+ *   Responsive Scan     -> asks the service worker to run the debugger
+ *                          Responsive Scan on this tab and merge it into
+ *                          the stored Blueprint; the controls summary
+ *                          shows the test widths ladder/debugger/fallback summary
+ *                          before the run and the status line shows
+ *                          the plain-language completion summary.
+ *                          Ladder editing lives in the popup (O2).
  *   Export Master Prompt-> generates the Master Build Prompt from the
  *                          latest stored capture (mapper.js plus
  *                          prompt-generator.js plus the knowledge files,
@@ -68,7 +71,7 @@
       text += ', ' + summary.not_detected.length +
         ' Not Detected item groups noted';
     }
-    return text + '. Run Breakpoints for responsive data, then Export Master Prompt.';
+    return text + '. Run Responsive Scan for responsive data, then Export Master Prompt.';
   }
 
   /* Pre-capture controls summary lines (Group D1). Pure shaping,
@@ -106,8 +109,8 @@
     if (phase === 'assemble') return 'Assembling the Blueprint (' + (message.elements_captured || 0) + ' elements)...';
     if (phase === 'screenshot') return 'Taking screenshot: ' + (message.detail || 'visible tab') + '...';
     if (phase === 'debugger-responsive') {
-      return 'Measuring responsive breakpoints: ' + message.width + ' px (' +
-        message.index + ' of ' + message.total + ', Chrome debugging banner is expected)...';
+      return 'Responsive Scan: testing width ' + message.width + ' px (' +
+        message.index + ' of ' + message.total + '; test sample, not a breakpoint; Chrome debugging banner is expected)...';
     }
     if (phase === 'debugger-hifi') {
       return 'High-fidelity pass: ' + (message.nodes_done || 0) + ' of ' +
@@ -117,6 +120,121 @@
     if (phase === 'complete') return 'Capture complete.';
     return 'Capturing: ' + phase + '...';
   }
+
+  /* Phase 2 Group O shaping, copied from responsive.js; keep the
+   * copies identical (popup, pill and responsive.js). A test width
+   * is never called a breakpoint in this wording. */
+    function responsiveScanSummaryLines(input) {
+      var widths = [];
+      var name = 'Standard';
+      var source = 'default';
+      if (Array.isArray(input)) {
+        widths = input.slice();
+        name = 'Custom';
+        source = 'per-run';
+      } else if (input && typeof input === 'object') {
+        widths = (input.widths || input.test_widths || []).slice();
+        name = input.name || input.preset || 'Custom';
+        source = input.source || 'saved setting';
+      }
+      if (!widths.length) widths = [1440, 1366, 1200, 1024, 880, 768, 600, 480, 375, 360];
+      var label = String(name).charAt(0).toUpperCase() +
+        String(name).slice(1);
+      return [
+        'Responsive Scan',
+        'Test widths: ' + widths.join(', ') + ' px (test samples, ' +
+          'not breakpoints)',
+        'Ladder: ' + label + ' (' + source + '). Edit the ladder ' +
+          'in the PixelForge popup; invalid widths are rejected ' +
+          'before a run.',
+        'Uses the Chrome debugger for viewport emulation: Chrome ' +
+          'shows a debugging banner while it runs, and emulation ' +
+          'is restored and the debugger detached afterwards, ' +
+          'including on cancel or failure.',
+        'Standard capture remains available without Responsive ' +
+          'Scan: if the debugger cannot attach, the base capture ' +
+          'stands and responsive data is labelled Not Detected.',
+        'Nothing is clicked, submitted or logged into; open states ' +
+          'are recorded only when you open them by hand.'
+      ];
+    }
+
+    function responsiveCompletionSummary(input) {
+      var rc = input && input.responsive_capture
+        ? input.responsive_capture : (input || {});
+      var tested = (rc.tested_widths && rc.tested_widths.length)
+        ? rc.tested_widths : (rc.widths || []);
+      var thresholds = rc.thresholds || [];
+      function countStatus(status) {
+        return thresholds.filter(function (t) {
+          return t.status === status;
+        }).length;
+      }
+      var summary = rc.breakpoint_summary || {};
+      var unverified = summary.counts &&
+        typeof summary.counts.authored_unverified === 'number'
+        ? summary.counts.authored_unverified
+        : (summary.authored_unverified || []).length;
+      var notDetected = [];
+      if ((rc.not_tested_widths || []).length) {
+        notDetected.push('widths not tested: ' +
+          rc.not_tested_widths.join(', ') + 'px');
+      }
+      if ((rc.failed_widths || []).length) {
+        notDetected.push('widths failed: ' +
+          rc.failed_widths.join(', ') + 'px');
+      }
+      if ((rc.modes_skipped || []).length) {
+        notDetected.push('device modes not measured: ' +
+          rc.modes_skipped.map(function (m) { return m.key; })
+            .join(', '));
+      }
+      if (rc.widescreen && rc.widescreen.status === 'not-detected') {
+        notDetected.push('widescreen behaviour');
+      }
+      var openNotCaptured = rc.open_states &&
+        (rc.open_states.not_captured || []).length;
+      if (openNotCaptured) {
+        notDetected.push(openNotCaptured +
+          ' open state(s) not captured (open by hand, then Capture ' +
+          'Open State)');
+      }
+      var shotNd = (rc.screenshot_refs || []).filter(function (r) {
+        return r.status === 'not-detected';
+      }).length;
+      if (shotNd) {
+        notDetected.push(shotNd + ' width screenshot(s)');
+      }
+      if (rc.authored_media &&
+          rc.authored_media.sheets_inaccessible) {
+        notDetected.push(rc.authored_media.sheets_inaccessible +
+          ' inaccessible stylesheet(s) media queries');
+      }
+      var lines = [
+        'Responsive Scan ' + (rc.status || 'not-run') + ': tested ' +
+          'widths ' + (tested.join(', ') || 'none') +
+          ' px (test samples, not breakpoints).',
+        'Changes found: ' + (rc.observed_changes || []).length +
+          ' observed layout change(s) between tested widths.',
+        'Thresholds: ' + countStatus('confirmed') +
+          ' confirmed authored, ' + countStatus('bounded') +
+          ' bounded range(s), ' + countStatus('inferred') +
+          ' inferred, ' + unverified + ' authored-unverified. ' +
+          'Exact values exist only on confirmed authored thresholds.',
+        'Not Detected: ' + (notDetected.length
+          ? notDetected.join('; ') + '.'
+          : 'nothing recorded as missing for this pass.')
+      ];
+      if (rc.status === 'cancelled' || rc.status === 'partial') {
+        lines.push('This result is partial, not complete; ' +
+          'completed widths are kept and the rest are Not Detected.');
+      }
+      if (rc.status === 'failed' && (rc.user_message || rc.reason)) {
+        lines.push(rc.user_message || rc.reason);
+      }
+      return lines;
+    }
+
 
   var HOST_ID = 'pf-pill-host';
   var host = null;
@@ -267,7 +385,7 @@
     try {
       if (!await ensureCapture()) throw new Error('The capture engine could not be loaded on this page.');
       await window.__pixelForgeCapture.run('pick', captureOpts());
-      setStatus('Click the element on the page you want to capture as a section. ArrowUp expands to its parent, ArrowDown shrinks, Esc cancels. The result is stored and ready for Breakpoints or Export.', 'ok');
+      setStatus('Click the element on the page you want to capture as a section. ArrowUp expands to its parent, ArrowDown shrinks, Esc cancels. The result is stored and ready for Responsive Scan or Export.', 'ok');
     } catch (err) {
       setStatus('Scan Section failed: ' + err.message, 'error');
     } finally {
@@ -356,25 +474,92 @@
         window.__pixelForgeCapture.cancel();
       }
     } catch (e) { /* best effort */ }
-    /* Also stop service-worker screenshot/breakpoint passes. */
+    /* Also stop service-worker screenshot/Responsive Scan passes. */
     await sendMessage({ type: 'PF_CANCEL_SCREENSHOTS' });
-    await sendMessage({ type: 'PF_CANCEL_BREAKPOINTS' });
+    await sendMessage({ type: 'PF_CANCEL_RESPONSIVE_SCAN' });
+    await sendMessage({ type: 'PF_CANCEL_OPEN_STATE' });
   }
 
-  async function onBreakpoints() {
+  /* O1/O3: pre-run summary from the service worker (saved ladder),
+   * shown in the controls area on hover/focus and in the status
+   * line when the run starts. */
+  var responsiveSummaryLines = null;
+  async function refreshResponsiveSummary() {
+    try {
+      var res = await sendMessage(
+        { type: 'PF_GET_RESPONSIVE_LADDER' });
+      if (res && res.ok && res.summary_lines) {
+        responsiveSummaryLines = res.summary_lines;
+      }
+    } catch (e) { /* default summary below still shows */ }
+    if (!responsiveSummaryLines) {
+      responsiveSummaryLines = responsiveScanSummaryLines(null);
+    }
+    return responsiveSummaryLines;
+  }
+
+  async function onResponsiveScan() {
     if (busy) return;
     setBusy(true);
-    setStatus('Measuring breakpoints. Chrome shows a debugging banner while the pass runs...');
     try {
+      var summary = await refreshResponsiveSummary();
+      setStatus(summary.join(' '));
       var stored = await getStoredBlueprint();
       if (!stored) throw new Error('No capture is stored yet. Run Scan Full Page (or Scan Section) first.');
-      var res = await sendMessage({ type: 'PF_RUN_BREAKPOINTS' });
-      if (!res.ok) throw new Error(res.error || 'The breakpoint pass failed.');
+      var override = window.__pixelForgeLadderOverride || null;
+      var res = await sendMessage({
+        type: 'PF_RUN_RESPONSIVE_SCAN',
+        ladder_override: override
+      });
+      if (!res.ok) throw new Error(res.error || 'Responsive Scan failed.');
       lastBlueprint = null; // Force a re-read of the merged Blueprint.
-      setStatus('Breakpoints measured at widths: ' + (res.widths || []).join(', ') +
-        ' px. The differences are merged into the stored Blueprint as Elementor device modes.', 'ok');
+      var lines = res.completion_summary ||
+        responsiveCompletionSummary({
+          status: res.status, tested_widths: res.widths || [],
+          observed_changes: [], thresholds: []
+        });
+      setStatus(lines.join(' '),
+        res.status === 'complete' ? 'ok' : 'error');
     } catch (err) {
-      setStatus('Breakpoints failed: ' + err.message, 'error');
+      setStatus('Responsive Scan failed: ' + err.message +
+        ' The base capture stands; responsive data is Not ' +
+        'Detected where it could not be measured.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /* Group J (D3): user opens the state by hand; PixelForge
+   * never clicks. Immediate capture suits states that stay
+   * open; the armed 5s capture suits dropdowns that would
+   * close when this bar is clicked. */
+  async function onOpenState(delayMs) {
+    if (busy) return;
+    setBusy(true);
+    setStatus(delayMs
+      ? 'Open-state capture armed for 5 seconds. Open the ' +
+        'dropdown, menu, accordion, tab or modal by hand now; ' +
+        'PixelForge never clicks.'
+      : 'Capturing the open state you opened by hand...');
+    try {
+      var res = await sendMessage({
+        type: 'PF_CAPTURE_OPEN_STATE',
+        delay_ms: delayMs || 0,
+        state_name: null,
+        with_screenshot: true
+      });
+      if (!res.ok) throw new Error(res.error || 'Open-state capture failed.');
+      lastBlueprint = null;
+      setStatus(res.state_count
+        ? 'Open state captured: ' + res.kinds.join(', ') +
+          (res.screenshot_ref
+            ? ' with screenshot ' + res.screenshot_ref : '') +
+          '. Stored in the Blueprint.'
+        : 'No open state was detected. Open it by hand and ' +
+          'try again; nothing was clicked.',
+        res.state_count ? 'ok' : 'error');
+    } catch (err) {
+      setStatus('Open-state capture failed: ' + err.message, 'error');
     } finally {
       setBusy(false);
     }
@@ -490,7 +675,9 @@
     buttons.pickFooter = makeButton('Pick Footer', function () { onPickLandmark('footer'); }, false);
     buttons.cancel = makeButton('Cancel', onCancel, false);
     buttons.cancel.disabled = true;
-    buttons.breakpoints = makeButton('Breakpoints', onBreakpoints, false);
+    buttons.responsiveScan = makeButton('Responsive Scan', onResponsiveScan, false);
+    buttons.openState = makeButton('Open State', function () { onOpenState(0); }, false);
+    buttons.armOpenState = makeButton('Arm Open State (5s)', function () { onOpenState(5000); }, false);
     buttons.clear = makeButton('Clear Capture', onClearCapture, false);
     buttons.export = makeButton('Export Master Prompt', onExportPrompt, true);
     btns.appendChild(buttons.section);
@@ -500,7 +687,9 @@
     btns.appendChild(buttons.pickHeader);
     btns.appendChild(buttons.pickFooter);
     btns.appendChild(buttons.cancel);
-    btns.appendChild(buttons.breakpoints);
+    btns.appendChild(buttons.responsiveScan);
+    btns.appendChild(buttons.openState);
+    btns.appendChild(buttons.armOpenState);
     btns.appendChild(buttons.clear);
     btns.appendChild(buttons.export);
     [['section', 'pick', 'section'], ['page', 'capture', 'full page'],
@@ -512,6 +701,16 @@
         buttons[entry[0]].addEventListener(eventName, function () {
           controlsTarget = { mode: entry[1], target: entry[2] };
           refreshControls();
+        });
+      });
+    });
+    ['mouseenter', 'focus'].forEach(function (eventName) {
+      buttons.responsiveScan.addEventListener(eventName, function () {
+        refreshResponsiveSummary().then(function (lines) {
+          if (controlsEl) {
+            controlsEl.textContent = lines.join('\n');
+            controlsEl.className = 'pf-controls pf-show';
+          }
         });
       });
     });
@@ -573,7 +772,9 @@
       acceptsSchemaVersion: acceptsSchemaVersion,
       pillCaptureSummary: pillCaptureSummary,
       captureControlsLines: captureControlsLines,
-      progressText: progressText
+      progressText: progressText,
+      responsiveScanSummaryLines: responsiveScanSummaryLines,
+      responsiveCompletionSummary: responsiveCompletionSummary
     };
   }
 })();

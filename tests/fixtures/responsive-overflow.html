@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Responsive horizontal overflow</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+section{padding:48px 28px}
+.wide-strip{background:#eef4f8;border:1px solid #b9c9dc;padding:20px;border-radius:12px}
+@media (max-width:700px){.wide-strip{min-width:640px}}
+
+</style>
+</head>
+<body data-fixture="responsive-overflow">
+
+<section><h1>Overflow appears at narrow widths</h1>
+<div class="wide-strip">This strip gains a 640px minimum width at 700px and below, so it overflows the viewport at narrow test widths such as 600, 480, 375 and 360px.</div>
+<p>The page itself has no other wide content.</p></section>
+
+</body>
+</html>

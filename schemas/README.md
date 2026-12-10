@@ -977,7 +977,7 @@ load-bearing part of this design.
 
 ### Capture and measurement QA (`capture_qa`, R1-R4)
 
-`blueprint.capture_qa` holds 12 self-checks computed from the
+`blueprint.capture_qa` holds 21 self-checks computed from the
 Blueprint itself by pure functions (`extension/capture-qa.js`;
 `content/capture.js` carries a byte-identical copy, asserted by
 test, because page context has no shared module). Capture checks
@@ -986,7 +986,13 @@ fonts-load-status, images-load-status, lazy-sections-reached,
 screenshot-seams-missing, overlays-recorded,
 privacy-exclusions-confirmed. Measurement checks (v4 24.2):
 geometry-bbox-consistency, spacing-distinction, per-corner-radii,
-unknowns-not-detected. Each check is exactly `pass`, `fail` or
+unknowns-not-detected. Responsive checks (Phase 2 Group N, v4
+24.3): responsive-differences-recorded,
+responsive-threshold-classes, responsive-no-exact-from-bounded,
+responsive-identity-mismatches, responsive-width-screenshots,
+responsive-ladder-conditions, responsive-partial-honesty,
+responsive-open-states, responsive-privacy; the schema
+`captureQaCheck.group` enum includes `responsive`. Each check is exactly `pass`, `fail` or
 `not-applicable` with a plain-English detail; not-applicable is
 used only where the checked thing does not exist yet (images and
 screenshots before the screenshot pass), never as a soft pass. The
@@ -1003,9 +1009,11 @@ describes the Blueprint as stored. Every failure is mirrored into
 `confidence_summary.not_detected` (kind `capture-qa`), replacing
 earlier QA mirrors on refresh so stale failures never stack. The
 prompt generator prints the QA counts in its limitations part.
-Responsive-difference checks stay Phase 2 and are not claimed.
+Responsive-difference checks landed in Phase 2 Group N; a not-run
+responsive pass is honestly not-applicable, never a soft pass.
 Regression assertions for every check tripping live in
-`tests/capture/groups-r-s-t.test.js`.
+`tests/capture/groups-r-s-t.test.js` and
+`tests/capture/phase2-groups-m-n-o-p.test.js`.
 
 ### Integration wiring (S1-S5)
 
@@ -1014,19 +1022,20 @@ responsive pass, high-fidelity pass, each step reporting progress,
 cancellable, and degrading with a limitation instead of failing the
 capture. Pill parity: the bar mirrors the popup capture modes
 (section, full page, header, footer, pick header/footer,
-breakpoints, export, clear) and now requests the pre-scroll
+Responsive Scan, open state, export, clear) and now requests the pre-scroll
 viewport shot from the service worker (`PF_PRE_CAPTURE_SHOT`)
 before full/header/footer captures, matching the popup. The one
 remaining screenshot difference is documented in the extension
 README: picker captures in either UI have no pre-scroll viewport
 shot, because the element is chosen by clicking after the popup
 closes; their viewport shot follows scroll restore. Pill Cancel
-also cancels service-worker screenshot and breakpoint passes
-(`PF_CANCEL_SCREENSHOTS`, `PF_CANCEL_BREAKPOINTS`).
+also cancels service-worker screenshot and Responsive Scan passes
+(`PF_CANCEL_SCREENSHOTS`, `PF_CANCEL_RESPONSIVE_SCAN`; the legacy
+`PF_CANCEL_BREAKPOINTS` alias is retained).
 
 Service-worker storage and messages are catalogued in the
 service-worker header comment: schema validation before store
-(B6, now including `capture_qa` type), storage keys, D8 retention
+(B6, now including `capture_qa` type and responsive inner-shape validation, Phase 2 O4), storage keys, D8 retention
 (kept until overwritten or cleared, settings kept), and deliberate
 badge behaviour ("1" only for picker/pill captures stored while
 the popup was closed; cleared on popup load or clear). Manifest
@@ -1038,3 +1047,335 @@ The 38-component fabricated page base capture is 219,160 bytes
 (216,785 after Groups P/Q; `capture_qa` itself is 2,361 bytes of
 check records, independent of component count because details are
 aggregate counts, not per-component lists).
+
+## Phase 2 Groups A-D: responsive data model (B1-B4, C1-C4, D1-D6)
+
+Additive under schema_version "1.0" (Phase 1 decision D1 still
+applies). `responsive_capture` is present in every base capture as
+an explicit `not-run` record, so the four pass states are
+distinguishable without guessing from a missing key: `not-run`,
+`failed` (debugger unavailable), `cancelled`/`partial` (completed
+widths listed), and `complete` (only a finished pass). A later
+successful pass prunes the stale Not Detected record and
+limitation (Phase 1 C6 pattern); a failed re-run preserves earlier
+measured data and records `last_attempt` instead of erasing it.
+Old-shape Blueprints whose `responsive_capture` has exactly the
+legacy keys (`widths`, `modes`, `by_width`, `identity_mismatches`)
+still validate; any new-shape record must carry the full contract.
+
+Four things stay separate in every shape (v4 section 7): a test
+width (sample chosen for testing), an authored media-query
+breakpoint (source CSS), an Elementor device breakpoint (target
+site), and an observed layout change between sampled widths.
+Ladder widths are stored as `test_widths` with
+`width_kind: "test-widths"` and a note saying they are not
+breakpoints. Nothing in the model calls a ladder width a
+breakpoint.
+
+Shapes (each names its evidence label, confidence level, and the
+viewport width/state the value belongs to; v4 sections 7, 17, 18,
+23):
+
+- **Test ladder record** (`responsive_capture.ladder`, C1-C3):
+  name, preset, source (`default-standard`, `preset`,
+  `saved-setting`, `per-run-override`, `legacy-merge-input`),
+  `widths`/`test_widths` actually used, raw request, dropped and
+  redundant widths, validation notes, cap and limits, and the
+  emulation profile. Owner decision D1: Standard 10 widths
+  (1440, 1366, 1200, 1024, 880, 768, 600, 480, 375, 360) is the
+  default; Wide adds 1920, 1600, 1280; Compact is
+  1440/1024/768/480/375; custom widths (including 2400, 430, 390,
+  320) are editable. Validation drops non-numeric, out-of-range
+  (200-2560), duplicate and redundant (under 12px from a kept
+  sample, unless explicitly kept) widths with a recorded note
+  each, and caps the ladder at 17 widths, recorded, keeping the
+  narrowest sample. The chosen ladder persists in extension
+  storage (`pf_responsive_ladder`); a per-run override never
+  changes the saved setting; the capture records the ladder
+  actually used.
+- **Per-width measurement record** (`per_width[]`, D1/D2): requested
+  test width, actual inner width/height the page reported,
+  profile height, device scale factor, mobile/touch flags,
+  scrollbar presence/width where detectable, viewport, scroll
+  state measured (top-of-page), settle record, root count,
+  identity mismatches, screenshot references, status
+  (`measured`/`failed`/`not-tested`), evidence and confidence.
+  Owner decision D7 fixed profile: height 900, height 800 at
+  widths up to 767, device scale factor 1, mobile/touch up to
+  767. A requested-vs-actual mismatch is recorded and values are
+  labelled with the actual width.
+- **Authored breakpoint record** (`authored_breakpoints[]`, shape
+  designed now, filled by Group G): query text, feature, direction,
+  value in px, rule count, example selectors, confirmation status,
+  evidence `Source`, confidence, viewport/state. Never derived
+  from test widths.
+- **Observed change record** (`observed_changes[]`, Group I):
+  property, from/to values, last width before and first width
+  after the change, direction, section/component reference,
+  evidence, confidence, state, screenshot references. The bounded
+  range is the claim.
+- **Threshold record** (`thresholds[]`, Group H): status
+  `confirmed` (exact value allowed, Source/Measured evidence),
+  `bounded` (range required, `exact_value` must be null),
+  `inferred` (range plus named derivation required,
+  `exact_value` null, evidence Inferred), or `not-detected`
+  (reason required, `exact_value` null). The schema rejects an
+  exact value claimed from bounded or inferred evidence.
+- **Elementor mapping record** (`elementor_mappings[]`, Group K):
+  behaviour, device mode, assignment basis (tested width /
+  authored threshold / bounded range), recommendation, evidence,
+  confidence, `baseline_status: "unverified-for-target"` (the pack
+  breakpoint model is baseline evidence from its source
+  environment, never the target's verified configuration; Phase 3
+  detects the target).
+- **Responsive screenshot references** (`screenshot_refs[]` and
+  per-width `screenshot_refs`, Group L): screenshot id or explicit
+  absence, test width, state, status, evidence, confidence.
+
+Groups E-H (below) now fill the authored, observed-change and
+threshold lists. Until Groups I-L run, elementor mappings and
+width screenshot references stay empty and `analysis_status`
+records each as Not Detected with the reason, so an empty list
+means "not analysed yet", never "nothing exists".
+
+Base viewport relationship (C4): `base_viewport` records the base
+capture width/height, whether that width was itself tested, and
+the desktop reference for diffs. A base viewport above the tablet
+range (>1024px) is the reference, as before. From a narrow base
+capture, diffs are referenced to measured values at the widest
+tested width and labelled with that width; narrow base values are
+never assumed to be desktop values, and a root with no
+identity-matching measurement at the reference width gets no diffs
+and a Not Detected `responsive_reference` record. Device modes
+actually measured versus skipped (with reasons) are listed in
+`modes_measured`/`modes_skipped`; root presence per width
+(appearing/disappearing roots) is in `root_presence`, and identity
+mismatches are counted per width and in total, never merged onto
+the wrong section.
+
+Evidence/confidence counting (B3): overall and per-section counts
+are recomputed from section/component evidence after every merge.
+Responsive records (per-width, authored, change, threshold,
+mapping, screenshot-reference and analysis-status records) are
+counted separately under `confidence_summary.responsive`; raw
+`by_width` entries are excluded there because per-width records
+already represent them, so nothing is double-counted. Every count
+is recomputable from the Blueprint.
+
+Emulation hardening (Group D): after each emulation change the
+pass waits for layout settle within a cap (fonts ready where
+available, then two consecutive document-height/root-box
+signatures agreeing); timeout or probe failure is recorded per
+width and measurement still proceeds, labelled accordingly. Scroll
+position is snapshotted before the pass, each width is measured
+from top-of-page (sticky elements measured in that stated state),
+and scroll is restored afterwards. A failure at one width is
+recorded for that width and the pass continues, unless the
+debugger/target is gone, when remaining widths are recorded
+not-tested and the pass stops. Cancel keeps completed widths and
+marks the pass cancelled. Emulation clear, touch disable, page
+scale reset, scroll restore and debugger detach run in all paths
+and are recorded under `cleanup`. When the debugger cannot attach
+at all, the base capture stands, responsive records are Not
+Detected with a plain-language reason, and no responsive value is
+synthesized from the base viewport (D6).
+
+## Phase 2 Groups E-H: identity, measurement, authored extraction, bounds
+
+Owner decisions (2026-12-10): D5 roots plus key components capped
+at 300 with truncation recorded; D2 refinement probes either side
+of authored thresholds, strict cap 12, authored thresholds first;
+D3 user-opened only, no synthetic clicks ever. All E-H evidence is
+LV (fabricated pages, fake debugger, scripted per-width data);
+nothing is CV.
+
+- **Key components** (`responsive_capture.key_components`, E1-E3):
+  selection by captured role/structure with documented reasons and
+  priorities (roots, nav/logo/toggle, header CTA, headings, hero
+  image/text, grid/flex containers, first-row cards, form and
+  fields, footer columns, buttons, shallow containers, plus
+  hidden-inventory nav/toggle candidates). Candidate, selected and
+  truncated counts are recorded against the cap of 300. Each
+  descriptor carries identity anchors: selector evidence,
+  structural path, tag/type/role, class names and a privacy-safe
+  fingerprint (tag, own-text length class, child count, class
+  names, descendant structure signature; no text content or form
+  value is hashed or stored). Matching requires anchor agreement;
+  disagreement or ambiguity is counted as an identity mismatch and
+  skipped, never merged onto the wrong element. Presence per
+  component records visible widths, hidden widths with mechanism
+  (display-none self/ancestor, visibility-hidden, zero-size),
+  absent widths (removed from DOM) and mismatch widths;
+  `visibility_changes` records each transition with its bounded
+  range and mechanism. Stored per-width component entries exclude
+  roots (roots stay in `by_width`) and carry test/actual width,
+  evidence, confidence and derived container layout.
+- **Root identity** (E4): `per_width[].root_set` records root
+  count, indices and selectors per width. Each section record
+  gains `responsive_identity` (held, absent, mismatch and hidden
+  widths, diff boundary and resumed widths). Device-mode diffs
+  stop at an identity boundary; a root that reappears narrower
+  becomes a fresh baseline, and no diff crosses the boundary.
+- **Expanded measurement** (F1-F5): the flat measure grows from 17
+  to 57 fields keeping every old name, adding x/y, row/column
+  gaps, flex wrap/grow/shrink/basis, letter spacing, visibility
+  and hide mechanism, opacity, position/offsets/z-index/order,
+  alignment/justification, grid templates, min/max sizes,
+  overflow, box sizing, per-corner radii, background
+  size/position and object fit/position. Direct-child positions
+  stay Measured (cap 24 per entry, truncation counted);
+  `container_layout` (column/row counts, child width pattern,
+  stacking versus DOM order, median gaps) is Inferred with the
+  measured basis named. Text metrics record font size, line
+  height, letter spacing, alignment, inferred line count, text
+  length class and truncation/ellipsis detection without reading
+  text content beyond length class. Media measure records
+  rendered/intrinsic size, aspect ratio, object fit/position,
+  sanitized `currentSrc` (Phase 1 URL privacy policy) and the
+  responsive candidate descriptor, as layout evidence only.
+  `per_width[].page_geometry` records inner/document size,
+  horizontal overflow presence and amount (never blamed on a
+  guessed element), content max width, gutters, header height,
+  sticky/fixed inventory and scroll state.
+- **Caps and size** (F6): `measurement_caps` records the caps
+  (300 key components, 64 properties per entry, 24 child
+  positions, 3600 stored component entries, 5 example selectors
+  and 10 component references per authored breakpoint), every
+  truncation count, and `responsive_capture_bytes` measured from
+  the serialized record. A fabricated full ladder run (10 widths
+  plus 2 probes, 32 selected components, 2026-12-10) grew the
+  Blueprint from 228,972 to 337,200 bytes (growth 108,228 bytes;
+  `responsive_capture` 99,709 bytes). The figure is repeated in
+  the Phase 2 close-out.
+- **Authored media extraction** (`authored_media` plus
+  `authored_breakpoints[]`, G1-G5): accessible stylesheets are
+  walked within caps (200 sheets, 20,000 rules scanned, 500 media
+  records); each media rule records query text, inner rule count,
+  redacted example selectors, origin class and nested context.
+  Cross-origin sheets that refuse access are counted and recorded
+  Not Detected with a sanitized href; stylesheet URLs are never
+  fetched and declaration values are never read. Attribute
+  selector values and `url(...)` values are redacted, and a
+  token-bearing query is replaced wholesale. The parser handles
+  min/max/exact width, range syntax in both directions, and/or/
+  not, comma alternatives and media types; em/rem convert with
+  the recorded root font size basis (an assumed 16px basis is
+  labelled Low confidence), unconvertible units record no value,
+  and non-width features, container queries and supports rules
+  are recorded as conditions, never viewport thresholds.
+  Thresholds dedupe by direction/value/exclusive/exact (screen
+  and all collapse, print stays separate and labelled
+  print-only), with rule/occurrence counts, origin classes,
+  sources, component references and a recorded ranking basis.
+  High-fidelity `media_queries` evidence merges through the same
+  parser; when hifi did not run the scope is labelled
+  stylesheet-only. Authored extraction needs no debugger, so on
+  attach failure the authored Source records stand while widths
+  stay Not Detected.
+- **Observed changes and thresholds** (H1-H5, reusable for
+  Group I): adjacent tested widths are compared with documented
+  tolerance (1px, 0.5px font, 0.02 aspect ratio); continuous
+  width/height scaling is excluded and repeated same-property
+  changes are marked fluid candidates, excluded from ranges.
+  Each `observed_changes[]` record carries kind, property,
+  from/to, last width before, first width after, narrowing
+  direction, `threshold_status: "bounded"`, references, evidence
+  (Measured, or Inferred for derived values), confidence, basis
+  and state, and never an exact-value field. An authored
+  threshold is confirmed only when an observed change bound
+  straddles its applies/not-applies sides: the exact value stays
+  Source, the behaviour Measured, confidence High only for a
+  unique or probe-tightened bound. Unobserved authored thresholds
+  stay `authored-unverified`, never deleted. Unmatched ranges are
+  bounded Measured thresholds with `exact_value: null`; inferred
+  thresholds appear only when extraction is incomplete and at
+  least two changes cluster at one bound, always Inferred with
+  derivation and range. `breakpoint_summary` carries all four
+  classes plus Not Detected scope and counts, empty classes
+  explicit.
+- **Refinement probes** (`refinement`, `probe_*_widths`, H3):
+  widths immediately either side of authored thresholds
+  (inclusive/exclusive/exact aware), authored first by rank,
+  strict cap 12 enforced in code and schema, already-tested and
+  out-of-range widths recorded, cap skips recorded. Probes are
+  measured inside the same debugger attach as the ladder with the
+  same conditions record (`width_kind:
+  "refinement-probe-test-width"`, viewport entries named
+  `probe-width-W`), so emulation restore and detach cover them.
+  Optional bisection of wide structural ranges is opt-in only.
+  Declining probes leaves bounded/confirmed reporting fully
+  functional. Probe failure is recorded and the ladder result
+  stands.
+
+## Phase 2 Groups I-L: classification, open states, mapping, width shots
+
+Additive under schema_version "1.0"; A-H and old shapes still
+validate. Owner decisions: D3 the user opens states by hand and
+the extension never clicks or dispatches synthetic events; D4
+width screenshots at key widths only (1440, 1024, 768, 375
+intersected with tested widths), viewport plus header, section
+shots stay at the base width; D6 a confirmed non-aligned
+threshold records a scoped CSS media query recommendation with
+`css_generated: false`, Phase 4 generates any CSS.
+
+- **Classified observed changes** (`observed_changes[]`, Group I):
+  each record adds `category` (header-nav, footer-layout,
+  visibility-overflow, button-form, image, alignment, typography,
+  spacing, grid-flex, position-sticky), `classification` (step,
+  fluid, visibility-transition, overflow-onset, truncation-onset,
+  wrap-onset, nav-mode-transition), `summary`, section/component
+  type and selection reasons. Fluid runs of three or more
+  consecutive intervals collapse into one fluid record with
+  `observed_range` and per-interval values; fluid never clusters
+  into a threshold. `base_comparisons[]` compares the base capture
+  value with each tested width for changing properties only.
+  `classification_summary` counts by category/classification with
+  the documented tolerance. Sections carry `responsive_changes`
+  change references; components carry `responsive_change_refs`.
+- **Nav modes** (`nav_modes[]`, J1): per tested width, mode
+  (full-nav, toggle, nav-hidden-no-toggle, ambiguous,
+  not-detected), mega-menu presence with its evidence, and the
+  nav/toggle visibility evidence behind the call. Ambiguous is
+  Low confidence, never a guess. Transitions are bounded
+  `nav_mode` change records.
+- **User-opened states** (`open_states`, J2-J6): captures the user
+  opened by hand (`user_opened: true`, `extension_clicked: false`,
+  `synthetic_events_dispatched: false`), each with state name,
+  actual width/viewport/scroll, changed-mid-capture detection by
+  before/after signature, per-state kind (dropdown, mega-menu,
+  mobile-nav, accordion, tabs, modal, drawer), geometry,
+  structure (columns, groups, link/heading labels, images/icons,
+  featured content), positioning relative to the header,
+  overlay-versus-push inference with basis, submenu expansion as
+  left by the user, close-control presence, and keyboard
+  behaviour Not Detected unless focus was actually observed.
+  Form values are never read. `not_captured[]` lists Phase 1
+  inventoried interactions without a state capture.
+- **Elementor mappings** (`elementor_mappings[]`,
+  `elementor_baseline`, `widescreen`, Group K): every mapping
+  carries `baseline_status: "unverified-for-target"` and the
+  baseline assumption text; desktop base, tablet/mobile always
+  on, optional devices unverified for the target. Assignment
+  basis is tested-width, authored-threshold or bounded-range;
+  straddling bounds are flagged with `device_mode: null` and a
+  candidate mode, never silently assigned. Confirmed non-aligned
+  thresholds recommend `scoped-css-media-query` with Source
+  threshold evidence and no CSS text. Widescreen differences are
+  min-width candidates in their own layer, never merged into
+  desktop base values; untested widescreen is Not Detected.
+  Per-width records carry `device_assignment` and `nav_mode`.
+- **Width/state screenshots** (Group L): entry types
+  `width-viewport`, `width-header` and `state`, ids
+  `shot-w<width>-viewport|header` and `shot-state-<n>`, method
+  `CDP-emulation` for width shots taken inside the emulation
+  attach, per-width normalization records in
+  `screenshots.normalizations[]` (`norm-w<width>`,
+  `norm-state-<n>`) beside the unchanged base `normalization`.
+  `screenshot_plan` lists exactly the D4 shots; planned shots
+  that never ran are explicit Not Detected entries. The Phase 1
+  IndexedDB budget is shared with priority base viewport, then
+  key-width shots, then state shots, degrading to downscaled or
+  metadata-only entries. `screenshot_refs[]` and per-change /
+  per-threshold / per-section / per-width / per-state
+  `screenshot_evidence` resolve to entries or state the explicit
+  absence.

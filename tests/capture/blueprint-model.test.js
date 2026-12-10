@@ -749,7 +749,7 @@ test('C6 base limitations match reality; responsive merge removes its stale entr
     return l.startsWith('Single viewport base capture');
   }), 'no stale single-viewport text after the responsive pass');
   assert.ok(bp.limitations.some(function (l) {
-    return l.startsWith('Responsive capture: geometry');
+    return l.startsWith('Responsive capture: roots plus');
   }));
   assert.ok(!bp.confidence_summary.not_detected.some(function (r) {
     return r.kind === 'responsive-variations';

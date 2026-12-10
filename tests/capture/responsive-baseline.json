@@ -1,0 +1,58 @@
+{
+  "description": "Phase 2 A3 baseline responsive snapshot. Records the pre-Phase-2 responsive output shape (Standard ladder, Elementor device modes, merge diffs, responsive_capture legacy keys, prompt device-table text) from a fabricated run, so Phase 2 changes show up as deliberate additive diffs. A key disappearing without updating this snapshot on purpose fails the A3 test. Prompt device-table lines updated deliberately for Phase 2 Group M2 (2026-12-10): table now names the tested width behind each device value, includes the widescreen layer, and marks untested modes Not Detected instead of blank.",
+  "ladder_widths": [
+    1440,
+    1366,
+    1200,
+    1024,
+    880,
+    768,
+    600,
+    480,
+    375,
+    360
+  ],
+  "merge_diffs": {
+    "hero_responsive_variations": {
+      "laptop": {
+        "width": 700
+      }
+    },
+    "identity_mismatches": 0,
+    "unchanged_section_responsive_variations": null
+  },
+  "modes": [
+    {
+      "key": "laptop",
+      "width": 1366
+    },
+    {
+      "key": "tablet_extra",
+      "width": 1200
+    },
+    {
+      "key": "tablet",
+      "width": 1024
+    },
+    {
+      "key": "mobile_extra",
+      "width": 880
+    },
+    {
+      "key": "mobile",
+      "width": 375
+    }
+  ],
+  "prompt_device_table_lines": [
+    "| Setting | Widescreen (Not Detected) | Desktop (tested 1280px) | Laptop (tested 1366px) | Tablet Extra (tested 1200px) | Tablet (tested 1024px) | Mobile Extra (tested 880px) | Mobile (tested 375px) |",
+    "| Width (px) | Not Detected | 1280 | 700 | 700 | 700 | 700 | 700 |",
+    "| Padding | Not Detected | 80px 24px | 80px 24px | 80px 24px | 80px 24px | 80px 24px | 80px 24px |"
+  ],
+  "responsive_capture_legacy_keys": [
+    "widths",
+    "modes",
+    "by_width",
+    "identity_mismatches"
+  ],
+  "scenario": "Fabricated page capture, then mergeResponsive with hero root width 700 at every mode width (1366, 1200, 1024, 880, 375), all other roots unchanged."
+}

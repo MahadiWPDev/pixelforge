@@ -408,45 +408,288 @@
     return { lines: lines, covered: covered };
   }
 
-  function responsiveLines(comp, key, entry, pack, advSet) {
+  /* ---------------------------------------------------------------- */
+  /* Groups K5/K6: responsive setting lines + gaps                     */
+  /*                                                                   */
+  /* Only pack-verified responsive controls are named: the control     */
+  /* must exist in the Knowledge Pack record for this widget /         */
+  /* container / Advanced stack AND carry responsive evidence in the   */
+  /* pack (r flag, a suffixed variant in the pack, membership of a     */
+  /* typography group, or the layout/visibility allowlist below, each  */
+  /* verified present in the pack). Anything else becomes a gap        */
+  /* record for Phase 4, never a dropped diff and never an invented    */
+  /* control. The HTML widget is never used.                           */
+  /*                                                                   */
+  /* K6 inheritance: Elementor inherits wider-device values downward.  */
+  /* A value equal to the effective wider value emits no line; a       */
+  /* value returning to the desktop base after a narrower override    */
+  /* emits an explicit return-to-base line.                            */
+  /* ---------------------------------------------------------------- */
+
+  var RESPONSIVE_ALLOWLIST = {
+    align: 1, text_align: 1, caption_align: 1, icon_align: 1,
+    toggle_align: 1, flex_direction: 1, flex_wrap: 1,
+    flex_justify_content: 1, flex_align_items: 1, flex_gap: 1,
+    grid_columns_grid: 1, grid_gaps: 1, padding: 1, margin: 1,
+    _padding: 1, _margin: 1, width: 1, boxed_width: 1,
+    min_height: 1, height: 1, space: 1, _element_width: 1,
+    _flex_order_custom: 1, _position: 1, position: 1,
+    'object-fit': 1, 'object-position': 1, object_fit: 1,
+    object_position: 1, text_padding: 1, border_radius: 1,
+    hide_desktop: 1, hide_tablet: 1, hide_mobile: 1,
+    layout: 1, full_width: 1, button_width: 1, button_align: 1,
+    space_between: 1
+  };
+
+  function verifiedResponsiveControl(set, id, suffix) {
+    if (!set || !set[id]) return null;
+    var control = set[id];
+    if (control.r) return 'pack responsive flag';
+    if (suffix && set[id + suffix]) {
+      return 'suffixed variant in pack';
+    }
+    if (set[id + '_tablet'] || set[id + '_mobile']) {
+      return 'suffixed variant in pack';
+    }
+    if (control.g && /typography/.test(control.g)) {
+      return 'typography group member in pack';
+    }
+    if (RESPONSIVE_ALLOWLIST[id]) {
+      return 'layout/visibility control present in pack';
+    }
+    return null;
+  }
+
+  /* Measured diff property -> candidate controls, in order. */
+  var RESPONSIVE_PROP_CANDIDATES = {
+    font_size: ['typography_font_size', 'menu_typography_font_size',
+      'title_typography_font_size', 'label_typography_font_size'],
+    line_height: ['typography_line_height',
+      'menu_typography_line_height', 'title_typography_line_height'],
+    letter_spacing: ['typography_letter_spacing',
+      'menu_typography_letter_spacing'],
+    text_align: ['align', 'text_align'],
+    flex_direction: ['flex_direction'],
+    flex_wrap: ['flex_wrap'],
+    justify_content: ['flex_justify_content'],
+    align_items: ['flex_align_items'],
+    gap: ['flex_gap', 'grid_gaps', 'space_between'],
+    grid_template_columns: ['grid_columns_grid'],
+    column_count: ['grid_columns_grid'],
+    border_radius: ['border_radius', 'image_border_radius'],
+    width: ['width', '_element_width', 'boxed_width'],
+    height: ['height', 'min_height', 'space'],
+    object_fit: ['object-fit', 'object_fit'],
+    object_position: ['object-position', 'object_position'],
+    order: ['_flex_order_custom'],
+    position: ['_position', 'position'],
+    display: [],
+    visibility: [],
+    overflow_x: [],
+    overflow_y: []
+  };
+
+  var RESPONSIVE_PROP_LABEL = {
+    font_size: 'Typography Font Size',
+    line_height: 'Typography Line Height',
+    letter_spacing: 'Typography Letter Spacing',
+    text_align: 'Alignment',
+    flex_direction: 'Direction',
+    flex_wrap: 'Wrap',
+    justify_content: 'Justify Content',
+    align_items: 'Align Items',
+    gap: 'Items Gap',
+    grid_template_columns: 'Grid Columns',
+    column_count: 'Grid Columns',
+    border_radius: 'Border Radius',
+    width: 'Width',
+    height: 'Height',
+    object_fit: 'Object Fit',
+    object_position: 'Object Position',
+    order: 'Order',
+    position: 'Position',
+    display: 'Display',
+    visibility: 'Visibility'
+  };
+
+  function baseValueOf(comp, prop) {
+    var s = comp.styles || {};
+    var m = comp.measure || {};
+    var cssProp = prop.replace(/_/g, '-');
+    if (has(m[prop])) return m[prop];
+    if (has(s[cssProp])) return s[cssProp];
+    if (prop === 'width' && comp.bbox) return comp.bbox.width + 'px';
+    if (prop === 'height' && comp.bbox) return comp.bbox.height + 'px';
+    if (prop === 'font_size' && has(s['font-size'])) {
+      return s['font-size'];
+    }
+    return undefined;
+  }
+
+  /*
+   * responsiveMapping(comp, key, entry, pack, advSet)
+   * Returns { lines: [{text, bucket}], gaps: [gapRecord],
+   *           inherited_skips: n }
+   * Gap record: { name, reason, css: null, property, device_mode,
+   *   value, evidence, confidence_level } — Phase 4 decides the
+   * scoped CSS; Phase 2 generates none.
+   */
+  function responsiveMapping(comp, key, entry, pack, advSet) {
     var lines = [];
+    var gaps = [];
+    var inheritedSkips = 0;
     var resp = comp.responsive || {};
     var set = controlSet(entry);
-    var modes = Object.keys(resp);
-    if (!modes.length) return lines;
-    var typoControl = null;
-    ['typography_font_size'].forEach(function (c) { if (set[c]) typoControl = c; });
-    modes.forEach(function (mode) {
+    var containerSet = {};
+    ((pack.container && pack.container.controls) || [])
+      .forEach(function (c) { containerSet[c.i] = c; });
+    var order = ['widescreen'].concat(DEVICE_ORDER);
+    var effective = {};
+    var base = {};
+    order.forEach(function (mode) {
       var d = resp[mode];
       if (!d) return;
       var label = DEVICE_LABEL[mode] || mode;
       var suffix = suffixFor(pack, mode);
-      if (has(d.font_size) && typoControl) {
-        lines.push('Typography Font Size [' + label + ', ' + typoControl + suffix + ']: ' + d.font_size);
-      } else if (has(d.font_size)) {
-        lines.push('Font Size [' + label + ']: ' + d.font_size + ' (set on the widget typography for this device)');
-      }
-      if (has(d.line_height) && set.typography_line_height) {
-        lines.push('Typography Line Height [' + label + ', typography_line_height' + suffix + ']: ' + d.line_height);
-      }
-      if (has(d.text_align) && set.align) {
-        lines.push('Alignment [' + label + ', align' + suffix + ']: ' + d.text_align);
-      }
-      var pad = fmtBoxFromMeasure(d, 'padding');
-      if (pad && key === 'button' && set.text_padding) {
-        lines.push('Text Padding [' + label + ', text_padding' + suffix + ']: ' + pad);
-      } else if (pad && advSet._padding) {
-        lines.push('Padding [' + label + ', _padding' + suffix + ']: ' + pad);
-      }
-      var mar = fmtBoxFromMeasure(d, 'margin');
-      if (mar && advSet._margin) {
-        lines.push('Margin [' + label + ', _margin' + suffix + ']: ' + mar);
-      }
-      if (has(d.border_radius) && anyControl(set, function (id) { return id.indexOf('border_radius') !== -1; })) {
-        lines.push('Border Radius [' + label + suffix + ']: ' + d.border_radius);
-      }
+      /* Box properties first (padding/margin sides). */
+      ['padding', 'margin'].forEach(function (box) {
+        var value = fmtBoxFromMeasure(d, box);
+        if (!value) return;
+        var prop = box;
+        if (base[prop] === undefined) {
+          base[prop] = baseValueOf(comp, prop);
+          effective[prop] = base[prop];
+        }
+        if (String(value) === String(effective[prop])) {
+          inheritedSkips++;
+          return;
+        }
+        var candidates = box === 'padding' && key === 'button'
+          ? ['text_padding', '_padding', 'padding']
+          : ['_' + box, box];
+        var chosen = null;
+        var basis = null;
+        candidates.forEach(function (id) {
+          if (chosen) return;
+          var inSet = set[id] ? set
+            : (advSet[id] ? advSet
+              : (containerSet[id] ? containerSet : null));
+          if (!inSet) return;
+          var b = verifiedResponsiveControl(inSet, id, suffix);
+          if (b) { chosen = id; basis = b; }
+        });
+        var returnsToBase = base[prop] !== undefined &&
+          String(value) === String(base[prop]) &&
+          String(effective[prop]) !== String(base[prop]);
+        if (chosen) {
+          lines.push({
+            bucket: 'advanced',
+            text: (box === 'padding' ? 'Padding' : 'Margin') +
+              ' [' + label + ', ' + chosen + suffix + ']: ' +
+              value + (returnsToBase
+                ? ' (returns to the desktop base value; set it ' +
+                  'explicitly on this device or the wider ' +
+                  'override keeps applying)'
+                : '')
+          });
+        } else {
+          gaps.push({
+            name: 'Responsive ' + box + ' on ' + label,
+            reason: 'Measured ' + box + ' changes to ' + value +
+              ' on ' + label + ' but no pack-verified responsive ' +
+              box + ' control exists for this element; Phase 4 ' +
+              'scoped CSS decides. No control was invented.',
+            css: null, property: prop, device_mode: mode,
+            value: value, evidence: 'Measured',
+            confidence_level: 'Medium'
+          });
+        }
+        effective[prop] = value;
+      });
+      Object.keys(d).forEach(function (prop) {
+        if (/^(padding|margin)_/.test(prop)) return;
+        var value = d[prop];
+        if (!has(value)) return;
+        if (base[prop] === undefined) {
+          base[prop] = baseValueOf(comp, prop);
+          effective[prop] = base[prop];
+        }
+        if (String(value) === String(effective[prop])) {
+          inheritedSkips++;
+          return;
+        }
+        var returnsToBase = base[prop] !== undefined &&
+          String(value) === String(base[prop]) &&
+          String(effective[prop]) !== String(base[prop]);
+        /* Visibility: hide_* device controls are the native
+         * route when the pack carries them. */
+        if ((prop === 'display' && value === 'none') ||
+            (prop === 'visibility' && value === 'hidden')) {
+          var hideId = mode === 'mobile' ||
+              mode === 'mobile_extra' ? 'hide_mobile'
+            : (mode === 'tablet' || mode === 'tablet_extra'
+              ? 'hide_tablet' : 'hide_desktop');
+          var hideSet = advSet[hideId] ? advSet
+            : (containerSet[hideId] ? containerSet : null);
+          if (hideSet &&
+              verifiedResponsiveControl(hideSet, hideId, '')) {
+            lines.push({
+              bucket: 'advanced',
+              text: 'Hide on ' + label + ' (' + hideId +
+                ', Advanced > Responsive): yes (measured ' +
+                prop + ': ' + value + ' at this device)'
+            });
+            effective[prop] = value;
+            return;
+          }
+        }
+        var candidates = RESPONSIVE_PROP_CANDIDATES[prop] || [];
+        var chosen = null;
+        candidates.forEach(function (id) {
+          if (chosen) return;
+          var inSet = set[id] ? set
+            : (advSet[id] ? advSet
+              : (containerSet[id] ? containerSet : null));
+          if (!inSet) return;
+          if (verifiedResponsiveControl(inSet, id, suffix)) {
+            chosen = id;
+          }
+        });
+        if (chosen) {
+          lines.push({
+            bucket: /^(padding|margin)/.test(prop)
+              ? 'advanced' : 'style',
+            text: (RESPONSIVE_PROP_LABEL[prop] || prop) +
+              ' [' + label + ', ' + chosen + suffix + ']: ' +
+              value + (returnsToBase
+                ? ' (returns to the desktop base value; set it ' +
+                  'explicitly on this device or the wider ' +
+                  'override keeps applying)'
+                : '')
+          });
+        } else {
+          gaps.push({
+            name: 'Responsive ' + prop + ' on ' + label,
+            reason: 'Measured ' + prop + ' changes to ' + value +
+              ' on ' + label + ' but no pack-verified responsive ' +
+              'control for it exists on this element; Phase 4 ' +
+              'scoped CSS decides. No control was invented and ' +
+              'the HTML widget is never used.',
+            css: null, property: prop, device_mode: mode,
+            value: value, evidence: 'Measured',
+            confidence_level: 'Medium'
+          });
+        }
+        effective[prop] = value;
+      });
     });
-    return lines;
+    return { lines: lines, gaps: gaps,
+      inherited_skips: inheritedSkips };
+  }
+
+  function responsiveLines(comp, key, entry, pack, advSet) {
+    return responsiveMapping(comp, key, entry, pack, advSet)
+      .lines.map(function (l) { return l.text; });
   }
 
   /* ---------------------------------------------------------------- */
@@ -717,15 +960,20 @@
       }
       var cTargets = cssTargetsFor('container', null, kb);
       var cNative = containerNativeLines(comp, pack);
+      var cResponsive = responsiveMapping(comp, 'container',
+        pack.container || null, pack, advancedSet(pack));
       return {
         comp: comp, depth: depth, kind: 'container', widgetKey: 'container',
+        responsive_gaps: cResponsive.gaps,
+        responsive_inherited_skips: cResponsive.inherited_skips,
         title: 'Flexbox Container',
         menuHint: 'Layout > Container',
         reason: REASONS.container,
         capability: 'Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content.',
         limitations: containerLimitations(kb),
         native: cNative,
-        gaps: gapCss(comp, 'container', null, cTargets),
+        gaps: gapCss(comp, 'container', null, cTargets)
+          .concat(cResponsive.gaps),
         notes: notes.concat(animationNotes(comp))
       };
     }
@@ -740,9 +988,11 @@
       style: style.lines,
       advanced: []
     };
-    responsiveLines(comp, key, entry, pack, advSet).forEach(function (l) {
-      if (l.indexOf('Padding') === 0 || l.indexOf('Margin') === 0) native.advanced.push(l);
-      else native.style.push(l);
+    var responsiveResult = responsiveMapping(comp, key, entry,
+      pack, advSet);
+    responsiveResult.lines.forEach(function (l) {
+      if (l.bucket === 'advanced') native.advanced.push(l.text);
+      else native.style.push(l.text);
     });
     // Advanced spacing lines were appended to style by styleLines; move them.
     native.style = native.style.filter(function (l) {
@@ -755,7 +1005,7 @@
 
     var gaps = gapCss(comp, key, entry, targets);
     var states = stateGaps(comp, key, entry, targets);
-    gaps = gaps.concat(states.gaps);
+    gaps = gaps.concat(states.gaps).concat(responsiveResult.gaps);
     var allNotes = notes.concat(states.notes).concat(animationNotes(comp));
     if (key === 'form') {
       allNotes.push('Backend decision needed: decide where submissions go (site inbox email, a CRM, or a webhook) and set it under Actions After Submit. A cloned look does not move the backend.');
@@ -774,6 +1024,9 @@
       limitations: entry.limitations || [],
       native: native,
       gaps: gaps,
+      responsive_gaps: responsiveResult.gaps,
+      responsive_inherited_skips:
+        responsiveResult.inherited_skips,
       notes: allNotes
     };
   }
@@ -824,19 +1077,17 @@
     }
     if (has(s.padding) && !isZeroBox(s.padding)) advanced.push('Padding (padding): ' + s.padding);
     if (has(s.margin) && !isZeroBox(s.margin)) advanced.push('Margin (margin): ' + s.margin);
-    // Responsive container diffs (the section root carries them).
-    var resp = (comp && comp.responsive) || {};
-    Object.keys(resp).forEach(function (mode) {
-      var d = resp[mode];
-      var label = DEVICE_LABEL[mode] || mode;
-      var suffix = suffixFor(pack, mode);
-      var pad = fmtBoxFromMeasure(d, 'padding');
-      if (pad) advanced.push('Padding [' + label + ', padding' + suffix + ']: ' + pad);
-      var mar = fmtBoxFromMeasure(d, 'margin');
-      if (mar) advanced.push('Margin [' + label + ', margin' + suffix + ']: ' + mar);
-      if (has(d.gap)) content.push('Items Gap [' + label + ', flex_gap' + suffix + ']: ' + d.gap);
-      if (has(d.flex_direction)) content.push('Direction [' + label + ', flex_direction' + suffix + ']: ' + d.flex_direction);
-    });
+    // Responsive container diffs (K5/K6): only pack-verified
+    // responsive controls are named; the rest are gap records
+    // attached by the caller.
+    if (comp && comp.responsive) {
+      var mapping = responsiveMapping(comp, 'container',
+        pack.container || null, pack, advancedSet(pack));
+      mapping.lines.forEach(function (l) {
+        if (l.bucket === 'advanced') advanced.push(l.text);
+        else content.push(l.text);
+      });
+    }
     if (comp && has(comp.text) && !(comp.children && comp.children.length)) {
       content.push('Text inside this container in the source: "' + shortText(comp.text, 120) + '" (place it in a Heading or Text Editor widget inside the container)');
     }
@@ -852,6 +1103,7 @@
       comp: section.root,
       native: rootMapped.native,
       gaps: rootMapped.gaps,
+      responsive_gaps: rootMapped.responsive_gaps || [],
       notes: rootMapped.notes
     };
     var elements = [];
@@ -890,18 +1142,37 @@
       seen[n] = 1;
       return true;
     });
+    /* K5 aggregate: every responsive gap across the page, so
+     * Phase 4 sees the full scoped-CSS decision list. */
+    var responsiveGaps = [];
+    function collectGaps(mapped) {
+      if (!mapped) return;
+      (mapped.container.responsive_gaps || []).forEach(
+        function (g) { responsiveGaps.push(g); });
+      mapped.elements.forEach(function (el) {
+        (el.responsive_gaps || []).forEach(function (g) {
+          responsiveGaps.push(g);
+        });
+      });
+    }
+    sections.forEach(collectGaps);
+    collectGaps(header);
+    collectGaps(footer);
     return {
       blueprint: blueprint,
       header: header,
       sections: sections,
       footer: footer,
       forms: forms,
+      responsive_gaps: responsiveGaps,
       limitations: planNotes
     };
   }
 
   var PixelForgeMapper = {
     map: map,
+    responsiveMapping: responsiveMapping,
+    verifiedResponsiveControl: verifiedResponsiveControl,
     mapElement: mapElement,
     mapSection: mapSection,
     chooseWidget: chooseWidget,

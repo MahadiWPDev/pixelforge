@@ -291,7 +291,20 @@
    * including for failed and not-stored shots.
    */
   function applyScreenshotResults(blueprint, result) {
-    var entries = result.entries;
+    /* Group L width/state entries survive a base re-run. */
+    var preserved = ((blueprint.screenshots &&
+      blueprint.screenshots.entries) || []).filter(function (e) {
+        return e.type === 'width-viewport' ||
+          e.type === 'width-header' || e.type === 'state';
+      });
+    var preservedNormalizations = (blueprint.screenshots &&
+      blueprint.screenshots.normalizations) || [];
+    var entries = result.entries.concat(preserved.filter(
+      function (e) {
+        return !result.entries.some(function (r) {
+          return r.id === e.id;
+        });
+      }));
     var captured = entries.filter(function (e) {
       return e.status === 'captured';
     });
@@ -317,6 +330,7 @@
         'enabled, otherwise Not Detected with section shots as the ' +
         'standard fallback (D2).',
       normalization: result.normalization,
+      normalizations: preservedNormalizations,
       storage: result.storage,
       counts: {
         requested: entries.length,
@@ -638,6 +652,106 @@
       }
     }
 
+    /* Shared IndexedDB budget/degradation (Phase 1 P4, reused
+     * by Group L width/state shots): downscale first, then
+     * metadata-only; never silent loss. */
+    function makeStoreShot(storage, budget, blueprint,
+        fallbackWidth) {
+    return async function storeShot(entry, dataUrl, image) {
+      var bytes = dataUrlBytes(dataUrl);
+      var current = { dataUrl: dataUrl, image: image, bytes: bytes };
+      var attempts = [null].concat(DOWNSCALE_WIDTHS);
+      for (var i = 0; i < attempts.length; i++) {
+        var maxWidth = attempts[i];
+        if (maxWidth !== null) {
+          if (current.image.width <= maxWidth) continue;
+          var resized = await cropper.resize(
+            current.dataUrl, maxWidth);
+          if (!resized.resized) continue;
+          current = {
+            dataUrl: resized.dataUrl,
+            image: {
+              width: resized.width, height: resized.height,
+              format: 'jpeg',
+              scale_factor: round(resized.width /
+                (entry.bbox ? entry.bbox.width : fallbackWidth))
+            },
+            bytes: dataUrlBytes(resized.dataUrl)
+          };
+          storage.degraded = true;
+          storage.degradation = 'shots downscaled to at most ' +
+            maxWidth + ' px wide (JPEG) to fit the storage budget';
+          entry.downscaled = true;
+        }
+        var overBudget = storage.stored_bytes + current.bytes > budget;
+        if (overBudget && i < attempts.length - 1) continue;
+        if (overBudget) break;
+        if (!store || !store.putScreenshot) {
+          entry.status = 'captured-not-stored';
+          entry.reason = 'Screenshot captured but no IndexedDB ' +
+            'store was available; metadata kept, bytes not stored.';
+          storage.not_stored_count++;
+          entry.image = Object.assign({}, current.image,
+            { bytes: current.bytes });
+          return;
+        }
+        var ref = 'shot:' + blueprint.capture_id + ':' + entry.id;
+        try {
+          await store.putScreenshot(ref, {
+            capture_id: blueprint.capture_id,
+            screenshot_id: entry.id,
+            type: entry.type,
+            section_id: entry.section_id,
+            data_url: current.dataUrl,
+            width: current.image.width,
+            height: current.image.height,
+            bytes: current.bytes,
+            captured_at: entry.captured_at
+          });
+          storage.stored_bytes += current.bytes;
+          storage.stored_count++;
+          entry.status = 'captured';
+          entry.evidence = 'Measured';
+          entry.storage = {
+            kind: 'indexeddb', ref: ref, stored: true,
+            bytes: current.bytes
+          };
+          entry.image = Object.assign({}, current.image,
+            { bytes: current.bytes });
+          return;
+        } catch (err) {
+          var quota = err && (err.name === 'QuotaExceededError' ||
+            /quota/i.test(err.message || ''));
+          if (quota && i < attempts.length - 1) {
+            storage.degraded = true;
+            storage.degradation = 'IndexedDB quota reached; ' +
+              'shots downscaled before retrying';
+            continue;
+          }
+          entry.status = 'captured-not-stored';
+          entry.reason = 'Screenshot captured but storing its ' +
+            'bytes failed (' +
+            (err && err.message ? err.message : err) +
+            '); metadata kept, bytes not stored.';
+          storage.not_stored_count++;
+          entry.image = Object.assign({}, current.image,
+            { bytes: current.bytes });
+          return;
+        }
+      }
+      entry.status = 'captured-not-stored';
+      entry.reason = 'Screenshot captured but its bytes exceed ' +
+        'the remaining storage budget (' + budget + ' bytes) ' +
+        'even after downscaling; metadata kept, bytes not stored.';
+      storage.not_stored_count++;
+      storage.degraded = true;
+      storage.degradation = storage.degradation ||
+        'storage budget reached; later shots kept as metadata only';
+      entry.image = Object.assign({}, current.image,
+        { bytes: current.bytes });
+    }
+    }
+
     /*
      * capture(tab, blueprint, opts)
      * tab: { id, windowId }
@@ -698,99 +812,8 @@
         return opts.runInPage(mode, pageOpts || null);
       }
 
-      async function storeShot(entry, dataUrl, image) {
-        var bytes = dataUrlBytes(dataUrl);
-        var current = { dataUrl: dataUrl, image: image, bytes: bytes };
-        var attempts = [null].concat(DOWNSCALE_WIDTHS);
-        for (var i = 0; i < attempts.length; i++) {
-          var maxWidth = attempts[i];
-          if (maxWidth !== null) {
-            if (current.image.width <= maxWidth) continue;
-            var resized = await cropper.resize(
-              current.dataUrl, maxWidth);
-            if (!resized.resized) continue;
-            current = {
-              dataUrl: resized.dataUrl,
-              image: {
-                width: resized.width, height: resized.height,
-                format: 'jpeg',
-                scale_factor: round(resized.width /
-                  (entry.bbox ? entry.bbox.width : viewport.width))
-              },
-              bytes: dataUrlBytes(resized.dataUrl)
-            };
-            storage.degraded = true;
-            storage.degradation = 'shots downscaled to at most ' +
-              maxWidth + ' px wide (JPEG) to fit the storage budget';
-            entry.downscaled = true;
-          }
-          var overBudget = storage.stored_bytes + current.bytes > budget;
-          if (overBudget && i < attempts.length - 1) continue;
-          if (overBudget) break;
-          if (!store || !store.putScreenshot) {
-            entry.status = 'captured-not-stored';
-            entry.reason = 'Screenshot captured but no IndexedDB ' +
-              'store was available; metadata kept, bytes not stored.';
-            storage.not_stored_count++;
-            entry.image = Object.assign({}, current.image,
-              { bytes: current.bytes });
-            return;
-          }
-          var ref = 'shot:' + blueprint.capture_id + ':' + entry.id;
-          try {
-            await store.putScreenshot(ref, {
-              capture_id: blueprint.capture_id,
-              screenshot_id: entry.id,
-              type: entry.type,
-              section_id: entry.section_id,
-              data_url: current.dataUrl,
-              width: current.image.width,
-              height: current.image.height,
-              bytes: current.bytes,
-              captured_at: entry.captured_at
-            });
-            storage.stored_bytes += current.bytes;
-            storage.stored_count++;
-            entry.status = 'captured';
-            entry.evidence = 'Measured';
-            entry.storage = {
-              kind: 'indexeddb', ref: ref, stored: true,
-              bytes: current.bytes
-            };
-            entry.image = Object.assign({}, current.image,
-              { bytes: current.bytes });
-            return;
-          } catch (err) {
-            var quota = err && (err.name === 'QuotaExceededError' ||
-              /quota/i.test(err.message || ''));
-            if (quota && i < attempts.length - 1) {
-              storage.degraded = true;
-              storage.degradation = 'IndexedDB quota reached; ' +
-                'shots downscaled before retrying';
-              continue;
-            }
-            entry.status = 'captured-not-stored';
-            entry.reason = 'Screenshot captured but storing its ' +
-              'bytes failed (' +
-              (err && err.message ? err.message : err) +
-              '); metadata kept, bytes not stored.';
-            storage.not_stored_count++;
-            entry.image = Object.assign({}, current.image,
-              { bytes: current.bytes });
-            return;
-          }
-        }
-        entry.status = 'captured-not-stored';
-        entry.reason = 'Screenshot captured but its bytes exceed ' +
-          'the remaining storage budget (' + budget + ' bytes) ' +
-          'even after downscaling; metadata kept, bytes not stored.';
-        storage.not_stored_count++;
-        storage.degraded = true;
-        storage.degradation = storage.degradation ||
-          'storage budget reached; later shots kept as metadata only';
-        entry.image = Object.assign({}, current.image,
-          { bytes: current.bytes });
-      }
+      var storeShot = makeStoreShot(storage, budget,
+        blueprint, viewport.width);
 
       async function finishShot(entry, shot) {
         entry.captured_at = shot.capturedAt || now();
@@ -1181,7 +1204,278 @@
       return result;
     }
 
-    return { capture: capture };
+    /* ---------------------------------------------------------- */
+    /* Group L: width screenshots under emulation + state shots   */
+    /* ---------------------------------------------------------- */
+
+    function sharedStorage(blueprint, budget) {
+      if (!blueprint.screenshots) blueprint.screenshots = {};
+      if (!blueprint.screenshots.entries) {
+        blueprint.screenshots.entries = [];
+      }
+      if (!blueprint.screenshots.normalizations) {
+        blueprint.screenshots.normalizations = [];
+      }
+      var storage = blueprint.screenshots.storage;
+      if (!storage) {
+        storage = {
+          kind: 'indexeddb', budget_bytes: budget,
+          stored_bytes: 0, stored_count: 0, not_stored_count: 0,
+          degraded: false, degradation: null,
+          policy: 'Image bytes in IndexedDB under a soft budget; ' +
+            'base viewport first, then key-width viewport/header ' +
+            'shots, then user-opened state shots. Quota pressure ' +
+            'downscales shots, then keeps metadata only.'
+        };
+        blueprint.screenshots.storage = storage;
+      }
+      return storage;
+    }
+
+    function recordNormalization(blueprint, record) {
+      var list = blueprint.screenshots.normalizations;
+      var existing = -1;
+      list.forEach(function (n, i) {
+        if (n.id === record.id) existing = i;
+      });
+      if (existing !== -1) list[existing] = record;
+      else list.push(record);
+      return record;
+    }
+
+    async function normalizeAt(runInPage, id, width, stateLabel) {
+      var record = {
+        id: id, status: 'not-run', evidence: 'Not Detected',
+        reason: 'Normalization check did not run at this width.',
+        viewport_width: width, state: stateLabel,
+        fonts: null, images: null, animations: null,
+        carousels: [], visible_overlays: [], masks: [],
+        policy: 'Nothing on the source page is hidden except ' +
+          'PixelForge own UI, recorded as a mask. Animations ' +
+          'are recorded, not frozen.'
+      };
+      if (!runInPage) return record;
+      try {
+        var norm = await runInPage('screenshot-normalize', {});
+        if (norm) {
+          record.status = 'captured';
+          record.evidence = 'Measured';
+          record.reason = null;
+          record.fonts = norm.fonts || null;
+          record.images = norm.images || null;
+          record.animations = norm.animations || null;
+          record.carousels = norm.carousels || [];
+          record.visible_overlays = norm.visible_overlays || [];
+        }
+      } catch (err) {
+        record.reason = 'Normalization failed at ' + width +
+          'px (' + (err && err.message || err) +
+          '); the shot is still attempted and labelled.';
+      }
+      try {
+        var hidden = await runInPage('screenshot-hide-ui', {});
+        if (hidden && hidden.masked) {
+          record.masks = hidden.masked.map(function (m) {
+            return typeof m === 'string' ? m
+              : (m.selector_evidence || 'pixelforge-ui');
+          });
+        }
+      } catch (err) { /* mask attempt recorded by absence */ }
+      return record;
+    }
+
+    async function restoreUi(runInPage) {
+      if (!runInPage) return;
+      try { await runInPage('screenshot-restore-ui', {}); }
+      catch (err) { /* best effort; pill restores on next run */ }
+    }
+
+    /*
+     * captureWidthShots(ctx): called by the responsive pass
+     * while emulation for ctx.width is still active.
+     * ctx: { tabId, debuggerApi, runInPage(mode,opts), blueprint,
+     *        width, shots:[{id,type,test_width}], roots,
+     *        actualWidth, actualHeight, budgetBytes,
+     *        headerSectionId }
+     * Returns entries; a failure is a Not Detected entry, never
+     * a thrown pass failure.
+     */
+    async function captureWidthShots(ctx) {
+      var blueprint = ctx.blueprint;
+      var budget = ctx.budgetBytes || DEFAULT_BUDGET_BYTES;
+      var storage = sharedStorage(blueprint, budget);
+      var storeShot = makeStoreShot(storage, budget, blueprint,
+        ctx.width);
+      var normalization = recordNormalization(blueprint,
+        await normalizeAt(ctx.runInPage, 'norm-w' + ctx.width,
+          ctx.width, 'top-of-page'));
+      var headerRoot = (ctx.roots || []).filter(function (r) {
+        return r.type === 'header' ||
+          (ctx.headerSectionId && r.section_id ===
+            ctx.headerSectionId);
+      })[0] || (ctx.roots || [])[0] || null;
+      var entries = [];
+      try {
+        for (var i = 0; i < ctx.shots.length; i++) {
+          var shot = ctx.shots[i];
+          var entry = {
+            id: shot.id, type: shot.type,
+            status: 'not-detected', evidence: 'Not Detected',
+            confidence_level: 'Not Detected',
+            method: null,
+            viewport: {
+              width: ctx.actualWidth || ctx.width,
+              height: ctx.actualHeight ||
+                (ctx.width <= 767 ? 800 : 900),
+              device_pixel_ratio: 1
+            },
+            test_width: ctx.width,
+            section_id: shot.type === 'width-header'
+              ? (ctx.headerSectionId || null) : null,
+            component_id: null,
+            bbox: shot.type === 'width-header' && headerRoot &&
+                headerRoot.bbox
+              ? { x: headerRoot.bbox.x, y: headerRoot.bbox.y,
+                  width: headerRoot.bbox.width,
+                  height: headerRoot.bbox.height }
+              : null,
+            crop: null, image: null, storage: null,
+            normalization_ref: normalization.id,
+            seams: [], sticky_interference: [],
+            captured_at: null, reason: null,
+            state: 'top-of-page'
+          };
+          try {
+            if (!ctx.debuggerApi ||
+                !ctx.debuggerApi.sendCommand) {
+              throw new Error('no debugger session available ' +
+                'for CDP capture under emulation');
+            }
+            var params = {
+              format: 'png', captureBeyondViewport: false
+            };
+            if (shot.type === 'width-header') {
+              if (!entry.bbox) {
+                throw new Error('header bbox was not measured ' +
+                  'at this width');
+              }
+              params.captureBeyondViewport = true;
+              params.clip = {
+                x: entry.bbox.x, y: entry.bbox.y,
+                width: entry.bbox.width,
+                height: entry.bbox.height, scale: 1
+              };
+              entry.crop = {
+                x: entry.bbox.x, y: entry.bbox.y,
+                width: entry.bbox.width,
+                height: entry.bbox.height,
+                scroll_x: 0, scroll_y: 0, scale: 1
+              };
+            }
+            var result = await ctx.debuggerApi.sendCommand(
+              { tabId: ctx.tabId }, 'Page.captureScreenshot',
+              params);
+            if (!result || !result.data) {
+              throw new Error('CDP capture returned no image data');
+            }
+            var dataUrl = 'data:image/png;base64,' + result.data;
+            var size = await cropper.inspect(dataUrl);
+            entry.captured_at = now();
+            entry.method = 'CDP-emulation';
+            await storeShot(entry, dataUrl, {
+              width: size.width, height: size.height,
+              format: 'png', scale_factor: 1
+            });
+            if (entry.status === 'captured') {
+              entry.confidence_level = 'Medium';
+            }
+          } catch (err) {
+            entry.status = 'not-detected';
+            entry.evidence = 'Not Detected';
+            entry.reason = 'Width screenshot failed at ' +
+              ctx.width + 'px (' +
+              (err && err.message || err) +
+              '); measurements at this width are unaffected.';
+          }
+          entries.push(entry);
+        }
+      } finally {
+        await restoreUi(ctx.runInPage);
+      }
+      return entries;
+    }
+
+    /*
+     * captureStateShot(ctx): screenshot of a user-opened state
+     * at the actual current width. ctx: { tab:{id,windowId},
+     * blueprint, stateName, stateKind, width, height,
+     * runInPage, budgetBytes, index }
+     */
+    async function captureStateShot(ctx) {
+      var blueprint = ctx.blueprint;
+      var budget = ctx.budgetBytes || DEFAULT_BUDGET_BYTES;
+      var storage = sharedStorage(blueprint, budget);
+      var storeShot = makeStoreShot(storage, budget, blueprint,
+        ctx.width || 0);
+      var existing = blueprint.screenshots.entries.filter(
+        function (e) { return e.type === 'state'; }).length;
+      var index = ctx.index || (existing + 1);
+      var normalization = recordNormalization(blueprint,
+        await normalizeAt(ctx.runInPage, 'norm-state-' + index,
+          ctx.width || null, 'user-opened'));
+      var entry = {
+        id: 'shot-state-' + index, type: 'state',
+        status: 'not-detected', evidence: 'Not Detected',
+        confidence_level: 'Not Detected',
+        method: null,
+        viewport: { width: ctx.width || 0,
+          height: ctx.height || 0, device_pixel_ratio: 1 },
+        test_width: ctx.width || null,
+        section_id: null, component_id: null,
+        bbox: null, crop: null, image: null, storage: null,
+        normalization_ref: normalization.id,
+        seams: [], sticky_interference: [],
+        captured_at: null, reason: null,
+        state: 'user-opened',
+        state_name: ctx.stateName || null,
+        state_kind: ctx.stateKind || null
+      };
+      try {
+        var dataUrl = await captureVisibleTab(
+          ctx.tab && ctx.tab.windowId);
+        var size = await cropper.inspect(dataUrl);
+        entry.captured_at = now();
+        entry.method = 'captureVisibleTab';
+        entry.crop = {
+          x: 0, y: 0, width: ctx.width || size.width,
+          height: ctx.height || size.height,
+          scroll_x: ctx.scrollX || 0, scroll_y: ctx.scrollY || 0,
+          scale: ctx.width ? round(size.width / ctx.width) : 1
+        };
+        await storeShot(entry, dataUrl, {
+          width: size.width, height: size.height,
+          format: 'png', scale_factor: entry.crop.scale
+        });
+        if (entry.status === 'captured') {
+          entry.confidence_level = 'Medium';
+        }
+      } catch (err) {
+        entry.status = 'not-detected';
+        entry.evidence = 'Not Detected';
+        entry.reason = 'State screenshot failed (' +
+          (err && err.message || err) +
+          '); the open-state record itself is unaffected.';
+      } finally {
+        await restoreUi(ctx.runInPage);
+      }
+      return entry;
+    }
+
+    return {
+      capture: capture,
+      captureWidthShots: captureWidthShots,
+      captureStateShot: captureStateShot
+    };
   }
 
   var PixelForgeScreenshots = {
@@ -1199,6 +1493,16 @@
       var store = root && root.PixelForgeCaptureStore
         ? root.PixelForgeCaptureStore.defaultStore() : null;
       return createEngine({ store: store }).capture(tab, blueprint, opts);
+    },
+    captureWidthShots: function (ctx) {
+      var store = root && root.PixelForgeCaptureStore
+        ? root.PixelForgeCaptureStore.defaultStore() : null;
+      return createEngine({ store: store }).captureWidthShots(ctx);
+    },
+    captureStateShot: function (ctx) {
+      var store = root && root.PixelForgeCaptureStore
+        ? root.PixelForgeCaptureStore.defaultStore() : null;
+      return createEngine({ store: store }).captureStateShot(ctx);
     }
   };
 

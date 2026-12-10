@@ -47,6 +47,315 @@
     return out;
   }
 
+
+  /* ---------------------------------------------------------------- */
+  /* Phase 2 Group M: responsive evidence honesty. Four classes are   */
+  /* kept apart everywhere below: (1) test widths sampled, (2)        */
+  /* authored source breakpoints confirmed/unverified, (3) observed   */
+  /* change ranges bounded by tested widths, (4) the baseline         */
+  /* Elementor device model, unverified for the target.               */
+  /* ---------------------------------------------------------------- */
+  var MODE_LABELS = { widescreen: 'Widescreen', desktop: 'Desktop',
+    laptop: 'Laptop', tablet_extra: 'Tablet Extra', tablet: 'Tablet',
+    mobile_extra: 'Mobile Extra', mobile: 'Mobile' };
+  var MODE_WIDTHS = { widescreen: 2400, laptop: 1366,
+    tablet_extra: 1200, tablet: 1024, mobile_extra: 880, mobile: 375 };
+  function responsiveOf(blueprint) {
+    return (blueprint && blueprint.responsive_capture) || {};
+  }
+  function testedWidthsOf(rc) {
+    if (Array.isArray(rc.tested_widths) && rc.tested_widths.length) {
+      return rc.tested_widths;
+    }
+    return Array.isArray(rc.widths) ? rc.widths : [];
+  }
+  function modeTestedWidth(rc, mode) {
+    var measured = (rc.modes_measured || []).filter(function (m) {
+      return m.key === mode;
+    })[0];
+    if (measured) return measured.width;
+    var width = MODE_WIDTHS[mode];
+    return width !== undefined &&
+      testedWidthsOf(rc).indexOf(width) !== -1 ? width : null;
+  }
+  function changeLine(change) {
+    if (change.summary) return change.summary;
+    return (change.property || 'layout') + ' changes from ' +
+      str(change.from_value) + ' to ' + str(change.to_value) +
+      ' between tested widths ' + change.last_width_before +
+      'px (before) and ' + change.first_width_after + 'px (after)';
+  }
+  function mappingLine(mapping) {
+    var target;
+    if (mapping.recommendation === 'scoped-css-media-query') {
+      var ev = mapping.threshold_evidence || {};
+      target = 'scoped CSS media query at the confirmed authored ' +
+        'threshold ' + ev.exact_value + 'px (' +
+        (ev.direction || 'max-width') +
+        ', Source); Phase 4 generates the CSS, none is generated here';
+    } else if (mapping.recommendation ===
+        'flagged-straddling-device-boundary') {
+      target = 'flagged: the bounded range straddles a baseline ' +
+        'device boundary (candidate ' +
+        (mapping.candidate_device_mode || 'unknown') +
+        '); do not assign silently, no exact value is known';
+    } else if (mapping.recommendation ===
+        'fluid-value-no-device-override') {
+      target = 'fluid value, no per-device override (a device ' +
+        'override would step a fluid value)';
+    } else {
+      target = 'native responsive control on the ' +
+        (MODE_LABELS[mapping.device_mode] ||
+          mapping.device_mode || 'candidate') +
+        ' device mode (baseline model unverified for the target)';
+    }
+    return mapping.behaviour + ' -> ' + target + ' [evidence ' +
+      (mapping.evidence || 'Measured') + ', confidence ' +
+      (mapping.confidence_level || 'Medium') + ']';
+  }
+  function responsiveSetupLines(blueprint, bpValue, featureName) {
+    var rc = responsiveOf(blueprint);
+    var tested = testedWidthsOf(rc);
+    var summary = rc.breakpoint_summary || {};
+    var lines = [];
+    lines.push('3. Responsive evidence. Four different things are ' +
+      'kept apart in this prompt: test widths sampled, authored ' +
+      'source breakpoints, observed change ranges, and the baseline ' +
+      'Elementor device model. A test width is never a breakpoint.');
+    if (tested.length) {
+      lines.push('   - Widths tested (Measured test samples, pass ' +
+        (rc.status || 'complete') + '): ' + tested.join(', ') +
+        ' px' + (rc.ladder && rc.ladder.name
+          ? ' (' + rc.ladder.name + ' ladder, source ' +
+            (rc.ladder.source || 'recorded') + ')' : '') +
+        '. These widths were chosen for testing; they are not ' +
+        'authored breakpoints and not Elementor device breakpoints.');
+      var probes = rc.probe_tested_widths || [];
+      if (probes.length) {
+        lines.push('   - Refinement probe widths tested either ' +
+          'side of authored thresholds: ' + probes.join(', ') +
+          ' px (also test samples, capped at 12).');
+      }
+      if ((rc.not_tested_widths || []).length ||
+          (rc.failed_widths || []).length) {
+        lines.push('   - Widths not tested or failed (Not ' +
+          'Detected): not tested ' +
+          ((rc.not_tested_widths || []).join(', ') || 'none') +
+          ' px; failed ' +
+          ((rc.failed_widths || []).join(', ') || 'none') +
+          ' px. Behaviour there was not observed.');
+      }
+    } else {
+      lines.push('   - Widths tested: Not Detected. Responsive ' +
+        'Scan status is ' + (rc.status || 'not-run') +
+        (rc.reason ? ' (' + rc.reason + ')' : '') +
+        '; only the base capture viewport was measured, so no ' +
+        'width below is presented as tested. Run Responsive Scan ' +
+        'for measured responsive evidence.');
+    }
+    var confirmed = summary.authored_confirmed || [];
+    var unverified = summary.authored_unverified || [];
+    if (confirmed.length || unverified.length) {
+      confirmed.forEach(function (t) {
+        lines.push('   - Authored breakpoint confirmed: ' +
+          t.value_px + 'px (' + t.direction + ', Source) with ' +
+          'layout behaviour differing on both sides (Measured, ' +
+          'confidence ' + (t.confidence_level || 'Medium') +
+          (t.confirming_bound
+            ? ', bounded by tested widths ' +
+              t.confirming_bound.last_width_before + 'px and ' +
+              t.confirming_bound.first_width_after + 'px' : '') +
+          '). This exact value may be used where a mapping below ' +
+          'names it.');
+      });
+      unverified.forEach(function (t) {
+        lines.push('   - Authored breakpoint unverified: ' +
+          t.value_px + 'px (' + t.direction + ', Source' +
+          (t.print_only ? ', print-only, not a layout breakpoint'
+            : '') + '). No observed layout change straddled it in ' +
+          'tested data, so it is reported authored-but-unverified, ' +
+          'not as a confirmed layout breakpoint.');
+      });
+    } else {
+      lines.push('   - Authored breakpoints: none confirmed or ' +
+        'unverified in this capture (Not Detected' +
+        (rc.authored_media &&
+          rc.authored_media.sheets_inaccessible
+          ? '; ' + rc.authored_media.sheets_inaccessible +
+            ' stylesheet(s) were inaccessible and their media ' +
+            'queries were never guessed' : '') +
+        '). No exact source threshold is claimed.');
+    }
+    var ranges = summary.observed_ranges_without_authored_match || [];
+    var bounded = (rc.thresholds || []).filter(function (t) {
+      return t.status === 'bounded' || t.status === 'inferred';
+    });
+    if (ranges.length || bounded.length) {
+      bounded.forEach(function (t) {
+        lines.push('   - Observed change range (' + t.status +
+          ', evidence ' + t.evidence + ', confidence ' +
+          t.confidence_level + '): layout changes between tested ' +
+          'widths ' + t.range.last_width_before + 'px (before) ' +
+          'and ' + t.range.first_width_after + 'px (after). The ' +
+          'exact threshold inside that range is Not Detected and ' +
+          'must not be invented.' +
+          (t.derivation ? ' Derivation: ' + t.derivation : ''));
+      });
+      if (!bounded.length) {
+        ranges.forEach(function (r) {
+          lines.push('   - Observed change range (bounded, ' +
+            'Measured): between tested widths ' +
+            r.last_width_before + 'px and ' + r.first_width_after +
+            'px; exact threshold Not Detected.');
+        });
+      }
+    } else if (tested.length) {
+      lines.push('   - Observed change ranges without an authored ' +
+        'match: none. Every observed change is explained by a ' +
+        'confirmed authored threshold, or no change was observed ' +
+        'at the tested widths (that never proves none exists ' +
+        'between samples).');
+    } else {
+      lines.push('   - Observed change ranges: Not Detected (no ' +
+        'widths were measured).');
+    }
+    var fluid = (rc.observed_changes || []).filter(function (c) {
+      return c.classification === 'fluid';
+    });
+    if (fluid.length) {
+      lines.push('   - Fluid scaling observed: ' + fluid.length +
+        ' change(s) scale across consecutive tested widths ' +
+        '(fluid range, not a stack of breakpoints): ' +
+        fluid.slice(0, 5).map(changeLine).join('; ') + '.');
+    }
+    lines.push('   - Baseline Elementor device model (unverified ' +
+      'for the target site): Widescreen ' + bpValue('widescreen') +
+      ' min-width, Desktop base, Laptop ' + bpValue('laptop') +
+      ', Tablet Extra ' + bpValue('tablet_extra') + ', Tablet ' +
+      bpValue('tablet') + ', Mobile Extra ' +
+      bpValue('mobile_extra') + ', Mobile ' + bpValue('mobile') +
+      '. These baseline Elementor device model values are the ' +
+      'Knowledge Pack source-environment values. ' +
+      'Do not set them on the target as confirmed settings: ' +
+      'verify which devices are enabled on the target and at ' +
+      'which values first' +
+      (featureName ? ' (' + featureName +
+        ' under Elementor, Settings, Advanced)' : '') +
+      '. Per-device values below name the setting key and device ' +
+      'suffix, for example typography_font_size_tablet, and the ' +
+      'tested width behind each value.');
+    var mappings = rc.elementor_mappings || [];
+    if (mappings.length) {
+      lines.push('   - Responsive control recommendations per ' +
+        'behaviour (' + mappings.length + ' mapping record(s); ' +
+        'full records in responsive_capture.elementor_mappings):');
+      mappings.slice(0, 40).forEach(function (mapping) {
+        lines.push('     - ' + mappingLine(mapping));
+      });
+      if (mappings.length > 40) {
+        lines.push('     - Plus ' + (mappings.length - 40) +
+          ' more mapping record(s) in the Blueprint; each names ' +
+          'its device mode or scoped-media-query recommendation ' +
+          'the same way.');
+      }
+    } else if (tested.length) {
+      lines.push('   - Responsive control recommendations: none ' +
+        'recorded, because no layout change needing a device ' +
+        'override was observed at the tested widths.');
+    }
+    var navModes = rc.nav_modes || [];
+    if (navModes.length) {
+      lines.push('   - Header navigation mode by tested width: ' +
+        navModes.map(function (n) {
+          return n.test_width + 'px ' + n.mode;
+        }).join(', ') + ' (Measured; ambiguous or not-detected ' +
+        'modes are labelled as such in the Blueprint).');
+    }
+    return lines;
+  }
+  /* M3: tablet/mobile change summary for one section, sourced only
+   * from its change records (plus header nav modes for the header). */
+  function sectionResponsiveLines(blueprint, section) {
+    var rc = responsiveOf(blueprint);
+    var tested = testedWidthsOf(rc);
+    var lines = [];
+    if (!tested.length) {
+      lines.push('- Tablet and mobile behaviour: Not Detected ' +
+        '(Responsive Scan status ' + (rc.status || 'not-run') +
+        '; no widths were measured for this section).');
+      return lines;
+    }
+    var refs = (section.responsive_changes &&
+      section.responsive_changes.change_refs) || [];
+    var byId = {};
+    (rc.observed_changes || []).forEach(function (c) {
+      byId[c.id] = c;
+    });
+    var changes = refs.map(function (id) { return byId[id]; })
+      .filter(Boolean);
+    if (!changes.length) {
+      lines.push('- Tablet and mobile behaviour: no layout change ' +
+        'observed for this section at tested widths ' +
+        tested.join(', ') + ' px. That never proves no change ' +
+        'exists between samples.');
+    } else {
+      lines.push('- Tablet and mobile behaviour from observed ' +
+        'change records (' + changes.length + '):');
+      changes.forEach(function (change) {
+        lines.push('  - [' + (change.category || 'layout') + ' / ' +
+          (change.classification || 'step') + '] ' +
+          changeLine(change) + ' [evidence ' +
+          (change.evidence || 'Measured') + ', confidence ' +
+          (change.confidence_level || 'Medium') + ']');
+      });
+    }
+    if (section.type === 'header' && (rc.nav_modes || []).length) {
+      lines.push('- Header behaviour by tested width: ' +
+        rc.nav_modes.map(function (n) {
+          return n.test_width + 'px nav mode ' + n.mode +
+            (n.evidence_detail &&
+              n.evidence_detail.toggle_visible !== undefined
+              ? ' (toggle ' +
+                (n.evidence_detail.toggle_visible ? 'visible'
+                  : 'hidden') + ')' : '');
+        }).join(', ') + '.');
+    }
+    if (section.type === 'footer') {
+      var stacking = changes.filter(function (c) {
+        return c.category === 'grid-flex' ||
+          c.classification === 'stacking' ||
+          c.property === 'flex_direction' ||
+          c.property === 'column_count';
+      });
+      lines.push('- Footer stacking: ' + (stacking.length
+        ? stacking.map(changeLine).join('; ')
+        : 'no footer stacking change observed at tested widths ' +
+          tested.join(', ') + ' px') + '.');
+    }
+    var mappings = (rc.elementor_mappings || []).filter(
+      function (m) { return m.section_id === section.id; });
+    if (mappings.length) {
+      lines.push('- Responsive controls for this section:');
+      mappings.slice(0, 20).forEach(function (mapping) {
+        lines.push('  - ' + mappingLine(mapping));
+      });
+    }
+    return lines;
+  }
+  function qaChecklistWidths(blueprint) {
+    var rc = responsiveOf(blueprint);
+    var widths = testedWidthsOf(rc).slice();
+    (rc.breakpoint_summary &&
+      rc.breakpoint_summary.authored_confirmed || [])
+      .forEach(function (t) {
+        [t.value_px - 1, t.value_px, t.value_px + 1].forEach(
+          function (w) {
+            if (w > 0 && widths.indexOf(w) === -1) widths.push(w);
+          });
+      });
+    return widths.sort(function (a, b) { return b - a; });
+  }
+
   /* ---------------------------------------------------------------- */
   /* Per device table for a section root (container)                   */
   /* ---------------------------------------------------------------- */
@@ -76,31 +385,74 @@
     });
     return chain;
   }
-  function deviceTable(rootComp) {
+  function deviceTable(rootComp, blueprint) {
     var chain = effectiveChain(rootComp);
     if (!chain.desktop) return [];
-    var modes = ['desktop'].concat(DEVICE_ORDER);
+    var rc = responsiveOf(blueprint || {});
+    var tested = testedWidthsOf(rc);
+    /* Widescreen is a min-width layer diffed against desktop. */
+    chain.widescreen = Object.assign({}, chain.desktop,
+      (rootComp.responsive || {}).widescreen || {});
+    var modes = ['widescreen', 'desktop'].concat(DEVICE_ORDER);
+    function modeWidth(mode) {
+      if (mode === 'desktop') {
+        var base = rc.base_viewport || {};
+        return base.desktop_reference_width || base.width || null;
+      }
+      return modeTestedWidth(rc, mode);
+    }
+    function modeTested(mode) {
+      if (mode === 'desktop') return true;
+      return modeWidth(mode) !== null;
+    }
     function rowDiffers(get) {
       var first = get(chain.desktop);
-      return modes.some(function (m) { return get(chain[m]) !== first; });
+      return modes.some(function (m) {
+        return modeTested(m) && get(chain[m]) !== first;
+      });
     }
-    function rowHas(get) { return modes.some(function (m) { return has(get(chain[m])) && !isZeroBox(get(chain[m])); }); }
+    function rowHas(get) {
+      return modes.some(function (m) {
+        return modeTested(m) && has(get(chain[m])) &&
+          !isZeroBox(get(chain[m]));
+      });
+    }
     var rows = [];
     function addRow(label, get, includeIf) {
       if (includeIf === 'differs' && !rowDiffers(get)) return;
-      if (includeIf === 'nonzero' && !rowHas(get) && !rowDiffers(get)) return;
-      rows.push('| ' + label + ' | ' + modes.map(function (m) { return str(get(chain[m])) || '-'; }).join(' | ') + ' |');
+      if (includeIf === 'nonzero' && !rowHas(get) &&
+          !rowDiffers(get)) return;
+      rows.push('| ' + label + ' | ' + modes.map(function (m) {
+        if (!modeTested(m)) return 'Not Detected';
+        return str(get(chain[m])) || '-';
+      }).join(' | ') + ' |');
     }
-    addRow('Width (px)', function (m) { return m.width ? String(m.width) : ''; }, 'always');
-    addRow('Padding', function (m) { return fmtBox(m, 'padding'); }, 'nonzero');
-    addRow('Margin', function (m) { return fmtBox(m, 'margin'); }, 'nonzero');
+    addRow('Width (px)', function (m) {
+      return m.width ? String(m.width) : '';
+    }, 'always');
+    addRow('Padding', function (m) { return fmtBox(m, 'padding'); },
+      'nonzero');
+    addRow('Margin', function (m) { return fmtBox(m, 'margin'); },
+      'nonzero');
     addRow('Gap', function (m) { return m.gap; }, 'differs');
-    addRow('Direction', function (m) { return m.flex_direction; }, 'differs');
-    addRow('Font Size', function (m) { return m.font_size; }, 'differs');
+    addRow('Direction', function (m) { return m.flex_direction; },
+      'differs');
+    addRow('Font Size', function (m) { return m.font_size; },
+      'differs');
     addRow('Display', function (m) { return m.display; }, 'differs');
     if (!rows.length) return [];
-    var lines = ['| Setting | Desktop | Laptop | Tablet Extra | Tablet | Mobile Extra | Mobile |',
-                 '| --- | --- | --- | --- | --- | --- | --- |'];
+    var header = '| Setting | ' + modes.map(function (m) {
+      var w = modeWidth(m);
+      return MODE_LABELS[m] + (w ? ' (tested ' + w + 'px)'
+        : ' (Not Detected)');
+    }).join(' | ') + ' |';
+    var lines = [header,
+      '| --- | --- | --- | --- | --- | --- | --- | --- |'];
+    if (!tested.length) {
+      lines.push('| Responsive pass | Not Detected: Responsive ' +
+        'Scan has not measured any test width; only the desktop ' +
+        'base column is measured |');
+    }
     return lines.concat(rows);
   }
 
@@ -166,13 +518,13 @@
     return lines;
   }
 
-  function containerBlock(mapped, headingLabel) {
+  function containerBlock(mapped, headingLabel, blueprint) {
     var lines = [];
     var rootComp = mapped.section.root || {};
     lines.push(headingLabel);
     lines.push('- Container: Flexbox Container (Layout > Container), added as a top level container.');
     nativeGroups(lines, mapped.container.native);
-    var table = deviceTable(rootComp);
+    var table = deviceTable(rootComp, blueprint);
     if (table.length) {
       lines.push('- Per device values for this container:');
       table.forEach(function (l) { lines.push(l); });
@@ -184,6 +536,10 @@
       lines.push(FENCE);
     });
     mapped.container.notes.forEach(function (n) { lines.push('- Note: ' + n); });
+    if (blueprint) {
+      sectionResponsiveLines(blueprint, mapped.section)
+        .forEach(function (l) { lines.push(l); });
+    }
     lines.push('');
     return lines;
   }
@@ -211,7 +567,7 @@
     return hints;
   }
 
-  function headerBlock(mapped, partNo) {
+  function headerBlock(mapped, partNo, blueprint) {
     var header = mapped.section;
     var rootComp = header.root || {};
     var s = rootComp.styles || {};
@@ -224,7 +580,7 @@
     lines.push('Build the header once as a Theme Builder template: WordPress dashboard, Templates, Theme Builder, Header, Add New. Set the display condition to Entire Site. Do not build it as a normal page section.');
     lines.push('');
     hierarchyLines(mapped).forEach(function (l) { lines.push(l); });
-    containerBlock(mapped, '**Header structure**').forEach(function (l) { lines.push(l); });
+    containerBlock(mapped, '**Header structure**', blueprint).forEach(function (l) { lines.push(l); });
 
     if (s.position === 'fixed' || s.position === 'sticky') {
       lines.push('- Sticky behaviour: the source header uses position: ' + s.position + '. In Elementor, select the header container, open Advanced, Motion Effects, and set Sticky: Top. Set the sticky background color to ' + (s['background-color'] || 'the captured header background') + ' so content scrolling under it stays hidden.');
@@ -286,7 +642,7 @@
       } else {
         lines.push('- Dropdowns: standard Nav Menu submenus are enough for this source. Set the Submenu Indicator and the Mobile Dropdown breakpoint (Tablet) in the Nav Menu widget.');
       }
-      lines.push('- Mobile menu: below the dropdown breakpoint the Nav Menu collapses behind the toggle button. Check the toggle color and the dropdown background against the source at 375 px.');
+      lines.push('- Mobile menu: below the dropdown breakpoint the Nav Menu collapses behind the toggle button. Check the toggle color and the dropdown background against the source at the narrowest tested width named in Part 1 (or run Responsive Scan first if none was tested).');
       lines.push('');
     });
     lines.push('</details>');
@@ -294,7 +650,7 @@
     return lines;
   }
 
-  function footerBlock(mapped, partNo) {
+  function footerBlock(mapped, partNo, blueprint) {
     var lines = [];
     lines.push('## Part ' + partNo + ': Footer (separate build)');
     lines.push('');
@@ -304,7 +660,7 @@
     lines.push('Build the footer once as a Theme Builder template: WordPress dashboard, Templates, Theme Builder, Footer, Add New. Set the display condition to Entire Site.');
     lines.push('');
     hierarchyLines(mapped).forEach(function (l) { lines.push(l); });
-    containerBlock(mapped, '**Footer structure**').forEach(function (l) { lines.push(l); });
+    containerBlock(mapped, '**Footer structure**', blueprint).forEach(function (l) { lines.push(l); });
     /* Group M structure record: columns, groups, social, newsletter. */
     var fStructure = mapped.section.structure;
     if (fStructure) {
@@ -448,17 +804,9 @@
       if (m.min_width) return m.min_width + ' px';
       return '';
     }
-    if (blueprint.responsive_capture) {
-      lines.push('3. Responsive breakpoints: this capture measured the page at widths ' + blueprint.responsive_capture.widths.join(', ') + ' px. ' +
-        'So the target site needs the same device modes. In the WordPress dashboard go to Elementor, Settings, Advanced and enable ' + (bp.feature_name || 'Additional Custom Breakpoints') +
-        ', then open Site Settings and set these breakpoint values: ' +
-        'Laptop ' + bpValue('laptop') + ', Tablet Extra ' + bpValue('tablet_extra') + ', Tablet ' + bpValue('tablet') +
-        ', Mobile Extra ' + bpValue('mobile_extra') + ', Mobile ' + bpValue('mobile') + ', Widescreen ' + bpValue('widescreen') + '. ' +
-        'Desktop, Tablet and Mobile are always on; the others only appear with that feature enabled. Per device values in this prompt name the setting key and its device suffix, for example typography_font_size_tablet.');
-    } else {
-      lines.push('3. Responsive breakpoints: this capture has no multi width data (the Chrome debugger could not attach), so only desktop values are exact. Enable ' +
-        (bp.feature_name || 'Additional Custom Breakpoints') + ' in Elementor Settings anyway and recheck the layout at 1024 px and 375 px by eye.');
-    }
+    responsiveSetupLines(blueprint, bpValue,
+      bp.feature_name || 'Additional Custom Breakpoints')
+      .forEach(function (l) { lines.push(l); });
     var tokens = blueprint.design_tokens || {};
     if (tokens.colors && tokens.colors.length) {
       lines.push('4. Site Settings, Global Colors: add these captured colors as global colors (most used first), then use the globals while building instead of pasting hex values each time:');
@@ -509,7 +857,7 @@
     /* ---------------- Header part ---------------- */
     if (plan.header) {
       partNo++;
-      headerBlock(plan.header, partNo).forEach(function (l) { lines.push(l); });
+      headerBlock(plan.header, partNo, blueprint).forEach(function (l) { lines.push(l); });
     }
 
     /* ---------------- Body sections part ---------------- */
@@ -529,7 +877,7 @@
           : '') + ')');
       lines.push('');
       hierarchyLines(mapped).forEach(function (l) { lines.push(l); });
-      containerBlock(mapped, '**Section container**').forEach(function (l) { lines.push(l); });
+      containerBlock(mapped, '**Section container**', blueprint).forEach(function (l) { lines.push(l); });
       sectionElements(mapped, String(si + 1)).forEach(function (l) { lines.push(l); });
     });
     formDetail(plan.forms).forEach(function (l) { lines.push(l); });
@@ -537,7 +885,7 @@
     /* ---------------- Footer part ---------------- */
     if (plan.footer) {
       partNo++;
-      footerBlock(plan.footer, partNo).forEach(function (l) { lines.push(l); });
+      footerBlock(plan.footer, partNo, blueprint).forEach(function (l) { lines.push(l); });
     }
 
     /* ---------------- Limitations and QA part ---------------- */
@@ -571,7 +919,7 @@
           return interactions.counts_by_kind[k] + ' ' + k;
         }).join(', ');
       lines.push('- Interaction inventory from capture: ' + kinds +
-        '. Open and activated states were not tested during capture, so verify dropdown, accordion, tab, carousel and modal behaviour against the source manually.');
+        '. Open states are captured only when the user opens them by hand (Capture Open State); verify any state listed as not captured in responsive_capture.open_states against the source manually.');
       (interactions.libraries || []).forEach(function (lib) {
         lines.push('- Animation library present on the source: ' +
           lib.name + ' (presence evidence only; recreate the motion with native Elementor entrance animations or Motion Effects where possible, do not assume identical choreography).');
@@ -622,7 +970,24 @@
     }
     lines.push('');
     lines.push('**QA checklist before calling it done**');
-    lines.push('- [ ] Compare the clone against the source at 1440 px, 1024 px and 375 px widths, section by section.');
+    var checklistWidths = qaChecklistWidths(blueprint);
+    if (checklistWidths.length) {
+      lines.push('- [ ] Compare the clone against the source at ' +
+        'the widths actually tested (' +
+        checklistWidths.join(', ') + ' px; confirmed authored ' +
+        'thresholds are checked one pixel either side as well), ' +
+        'section by section. No other width was tested, so do ' +
+        'not treat an untested width as verified.');
+    } else {
+      lines.push('- [ ] Responsive widths: Not Detected. No test ' +
+        'width was measured in this capture, so compare the clone ' +
+        'against the source by eye at widths you choose and run ' +
+        'Responsive Scan before calling responsive behaviour done.');
+    }
+    lines.push('- [ ] At each checked width, confirm the header ' +
+      'navigation mode, grid/flex stacking, typography, image ' +
+      'crop and footer stacking match the observed change records ' +
+      'in Part 1 and each section summary.');
     lines.push('- [ ] Check hover and focus states of buttons, links, cards and menu items against the source.');
     lines.push('- [ ] Check spacing: section padding, gaps and margins at every breakpoint in the per device tables.');
     lines.push('- [ ] Open every widget and confirm the content (text, image, link, form fields) is editable in its Content tab.');

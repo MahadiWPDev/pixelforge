@@ -328,8 +328,7 @@
     return checks;
   }
 
-  /* R2: measurement QA (v4 section 24.2). Responsive-difference
-   * checks stay Phase 2 and are not claimed here. */
+  /* R2: measurement QA (v4 section 24.2). */
   function qaMeasurementChecks(blueprint) {
     var checks = [];
     var geometry = blueprint.page_geometry || {};
@@ -485,9 +484,525 @@
     return checks;
   }
 
+
+  /* Phase 2 Group N: responsive-difference, ladder/conditions,
+   * partial-honesty, open-state and privacy checks (G11 remainder).
+   * Pure Blueprint checks: a check that cannot apply yet (pass not
+   * run) is not-applicable, never a soft pass; a corrupted record
+   * fails and mirrors into limitations/confidence via R3. */
+  function qaResponsiveChecks(blueprint) {
+    var checks = [];
+    var rc = blueprint.responsive_capture || null;
+    function add(id, status, detail) {
+      checks.push(qaCheck(id, 'responsive', status, detail));
+    }
+    if (!rc || typeof rc !== 'object' || Array.isArray(rc)) {
+      ['responsive-differences-recorded',
+       'responsive-threshold-classes',
+       'responsive-no-exact-from-bounded',
+       'responsive-identity-mismatches',
+       'responsive-width-screenshots',
+       'responsive-ladder-conditions',
+       'responsive-partial-honesty',
+       'responsive-open-states',
+       'responsive-privacy'].forEach(function (id) {
+        add(id, 'fail', 'responsive_capture is missing or not an ' +
+          'object; responsive state (including not-run) must be ' +
+          'recorded explicitly, never silently absent.');
+      });
+      return checks;
+    }
+    var status = rc.status || 'not-run';
+    var tested = Array.isArray(rc.tested_widths)
+      ? rc.tested_widths : (Array.isArray(rc.widths) ? rc.widths : []);
+    var requested = Array.isArray(rc.requested_widths)
+      ? rc.requested_widths : [];
+    var perWidth = Array.isArray(rc.per_width) ? rc.per_width : [];
+    var changes = Array.isArray(rc.observed_changes)
+      ? rc.observed_changes : null;
+    var thresholds = Array.isArray(rc.thresholds)
+      ? rc.thresholds : null;
+    var ran = tested.length > 0;
+
+    /* N1: differences recorded when the pass ran. */
+    if (!ran) {
+      if (changes && changes.length) {
+        add('responsive-differences-recorded', 'fail',
+          changes.length + ' observed change(s) are recorded but ' +
+          'no test width was measured; changes cannot exist ' +
+          'without measured widths.');
+      } else {
+        add('responsive-differences-recorded', 'not-applicable',
+          'Responsive pass status is ' + status + ' with no tested ' +
+          'widths, so no layout difference could be observed; ' +
+          'responsive differences are Not Detected, not absent.');
+      }
+    } else if (!changes || !rc.classification_summary ||
+        typeof rc.classification_summary.change_count !== 'number' ||
+        rc.classification_summary.change_count !== changes.length) {
+      add('responsive-differences-recorded', 'fail',
+        'Test widths were measured but observed_changes / ' +
+        'classification_summary are missing or disagree (' +
+        (changes ? changes.length : 'no list') + ' change(s) vs ' +
+        'summary count ' +
+        (rc.classification_summary
+          ? rc.classification_summary.change_count : 'missing') +
+        ').');
+    } else {
+      var sectionRefsMissing = qaAllSections(blueprint).filter(
+        function (section) {
+          return !section.responsive_changes ||
+            !Array.isArray(section.responsive_changes.change_refs);
+        }).length;
+      if (sectionRefsMissing) {
+        add('responsive-differences-recorded', 'fail',
+          sectionRefsMissing + ' section record(s) lack ' +
+          'responsive_changes.change_refs after a measured pass.');
+      } else {
+        add('responsive-differences-recorded', 'pass',
+          changes.length + ' classified observed change(s) ' +
+          'recorded across tested widths ' + tested.join(', ') +
+          'px (test samples, not breakpoints), with per-section ' +
+          'change references.');
+      }
+    }
+
+    /* N1: every threshold correctly classed. */
+    if (!thresholds) {
+      add('responsive-threshold-classes', ran ? 'fail'
+        : 'not-applicable',
+        ran ? 'Threshold list is missing after a measured pass.'
+          : 'No threshold analysis has run yet (status ' + status +
+            '); thresholds are Not Detected.');
+    } else {
+      var classProblems = [];
+      thresholds.forEach(function (t, i) {
+        var where = 'thresholds[' + i + '] (' + (t.id || '?') + ')';
+        if (['confirmed', 'bounded', 'inferred']
+            .indexOf(t.status) === -1) {
+          classProblems.push(where + ' status "' + t.status +
+            '" is not confirmed/bounded/inferred');
+          return;
+        }
+        if (t.status === 'confirmed') {
+          if (typeof t.exact_value !== 'number' ||
+              t.evidence !== 'Source' || !t.authored_ref) {
+            classProblems.push(where + ' confirmed without a ' +
+              'numeric Source exact_value and authored_ref');
+          }
+        } else if (t.exact_value !== null &&
+            t.exact_value !== undefined) {
+          classProblems.push(where + ' ' + t.status +
+            ' carries exact_value ' + t.exact_value);
+        }
+        if (t.status === 'inferred' &&
+            (t.evidence !== 'Inferred' || !t.derivation)) {
+          classProblems.push(where +
+            ' inferred without Inferred evidence/derivation');
+        }
+        if (t.status === 'bounded' && t.evidence !== 'Measured') {
+          classProblems.push(where +
+            ' bounded without Measured evidence');
+        }
+        if (!t.range ||
+            typeof t.range.last_width_before !== 'number' ||
+            typeof t.range.first_width_after !== 'number') {
+          classProblems.push(where + ' lacks its bounded range');
+        }
+      });
+      var summary = rc.breakpoint_summary || {};
+      var counts = summary.counts || {};
+      if (ran && (counts.authored_confirmed !== thresholds.filter(
+            function (t) { return t.status === 'confirmed'; }).length ||
+          counts.inferred_thresholds !== thresholds.filter(
+            function (t) { return t.status === 'inferred'; }).length)) {
+        classProblems.push('breakpoint_summary counts disagree ' +
+          'with the threshold list');
+      }
+      if (classProblems.length) {
+        add('responsive-threshold-classes', 'fail',
+          classProblems.slice(0, 5).join('; ') + '.');
+      } else if (!thresholds.length && !ran) {
+        add('responsive-threshold-classes', 'not-applicable',
+          'No widths measured and no authored threshold confirmed; ' +
+          'threshold classes are Not Detected for this capture.');
+      } else {
+        add('responsive-threshold-classes', 'pass',
+          thresholds.filter(function (t) {
+            return t.status === 'confirmed'; }).length +
+          ' confirmed, ' + thresholds.filter(function (t) {
+            return t.status === 'bounded'; }).length + ' bounded, ' +
+          thresholds.filter(function (t) {
+            return t.status === 'inferred'; }).length +
+          ' inferred threshold(s), each classed with matching ' +
+          'evidence; authored-unverified records stay separate.');
+      }
+    }
+
+    /* N1: no exact threshold claimed from bounded evidence,
+     * anywhere in changes, mappings or summary ranges. */
+    var exactProblems = [];
+    (changes || []).forEach(function (change, i) {
+      if ('exact_value' in change &&
+          change.exact_value !== null &&
+          change.exact_value !== undefined) {
+        exactProblems.push('observed_changes[' + i + '] carries ' +
+          'exact_value ' + change.exact_value);
+      }
+      if (change.threshold_status === 'confirmed' &&
+          !change.threshold_ref) {
+        exactProblems.push('observed_changes[' + i + '] claims a ' +
+          'confirmed threshold with no threshold reference');
+      }
+    });
+    (Array.isArray(rc.elementor_mappings)
+      ? rc.elementor_mappings : []).forEach(function (m, i) {
+      var ev = m.threshold_evidence;
+      if (ev && ev.status !== 'confirmed' &&
+          ev.exact_value !== null && ev.exact_value !== undefined) {
+        exactProblems.push('elementor_mappings[' + i + '] ' +
+          ev.status + ' evidence carries exact_value ' +
+          ev.exact_value);
+      }
+      if (m.recommendation === 'scoped-css-media-query' &&
+          !(ev && ev.status === 'confirmed' &&
+            typeof ev.exact_value === 'number')) {
+        exactProblems.push('elementor_mappings[' + i + '] ' +
+          'recommends a scoped media query without a confirmed ' +
+          'authored threshold');
+      }
+      if (m.css_generated) {
+        exactProblems.push('elementor_mappings[' + i + '] claims ' +
+          'CSS was generated in Phase 2');
+      }
+    });
+    if (exactProblems.length) {
+      add('responsive-no-exact-from-bounded', 'fail',
+        exactProblems.slice(0, 5).join('; ') + '.');
+    } else if (!ran && !(thresholds && thresholds.length)) {
+      add('responsive-no-exact-from-bounded', 'not-applicable',
+        'No measured widths or thresholds yet; nothing claims an ' +
+        'exact breakpoint.');
+    } else {
+      add('responsive-no-exact-from-bounded', 'pass',
+        'Exact values exist only on confirmed authored thresholds ' +
+        '(Source); bounded/inferred ranges and observed changes ' +
+        'claim no exact breakpoint.');
+    }
+
+    /* N1: identity mismatches counted and excluded. */
+    var mismatchTotal = typeof rc.identity_mismatches === 'number'
+      ? rc.identity_mismatches : null;
+    var perWidthMismatch = perWidth.reduce(function (sum, rec) {
+      return sum + (rec.identity_mismatches || 0);
+    }, 0);
+    var keyMismatch = rc.key_components &&
+      typeof rc.key_components.identity_mismatches === 'number'
+      ? rc.key_components.identity_mismatches : null;
+    if (!ran) {
+      add('responsive-identity-mismatches', 'not-applicable',
+        'No widths measured, so cross-width identity was not ' +
+        'exercised.');
+    } else if (mismatchTotal === null ||
+        mismatchTotal < perWidthMismatch ||
+        (keyMismatch !== null && mismatchTotal < keyMismatch)) {
+      add('responsive-identity-mismatches', 'fail',
+        'identity_mismatches total (' + mismatchTotal +
+        ') is missing or below the per-width/key-component counts ' +
+        '(' + perWidthMismatch + '/' + keyMismatch +
+        '); mismatches must be counted, never merged away.');
+    } else {
+      add('responsive-identity-mismatches', 'pass',
+        mismatchTotal + ' identity mismatch(es) counted across ' +
+        'widths and excluded from merging (per-width sum ' +
+        perWidthMismatch + ').');
+    }
+
+    /* N1: width screenshots referenced or explicitly absent. */
+    var plan = rc.screenshot_plan || null;
+    var refs = Array.isArray(rc.screenshot_refs)
+      ? rc.screenshot_refs : null;
+    var entries = (blueprint.screenshots &&
+      Array.isArray(blueprint.screenshots.entries))
+      ? blueprint.screenshots.entries : [];
+    var entryIds = {};
+    entries.forEach(function (e) { entryIds[e.id] = e; });
+    if (!ran) {
+      add('responsive-width-screenshots', 'not-applicable',
+        'No widths measured, so no width screenshot could be ' +
+        'taken; width shots are Not Detected.');
+    } else if (!plan || !Array.isArray(plan.shots) || !refs) {
+      add('responsive-width-screenshots', 'fail',
+        'Measured pass lacks screenshot_plan.shots or ' +
+        'screenshot_refs; width shots must be referenced or ' +
+        'explicitly absent.');
+    } else {
+      var shotProblems = [];
+      plan.shots.forEach(function (shot) {
+        if (tested.indexOf(shot.test_width) === -1) {
+          shotProblems.push('planned shot ' + shot.id +
+            ' at untested width ' + shot.test_width + 'px');
+        }
+        if (!entryIds[shot.id]) {
+          shotProblems.push('planned shot ' + shot.id +
+            ' has no screenshot entry (captured or Not Detected)');
+        }
+      });
+      refs.forEach(function (ref) {
+        if (!entryIds[ref.screenshot_id]) {
+          shotProblems.push('screenshot_ref ' + ref.screenshot_id +
+            ' does not resolve to an entry');
+        }
+      });
+      (changes || []).forEach(function (change, i) {
+        if (!change.screenshot_evidence ||
+            !change.screenshot_evidence.status) {
+          shotProblems.push('observed_changes[' + i + '] lacks ' +
+            'explicit screenshot_evidence');
+        }
+      });
+      if (shotProblems.length) {
+        add('responsive-width-screenshots', 'fail',
+          shotProblems.slice(0, 5).join('; ') + '.');
+      } else {
+        var capturedRefs = refs.filter(function (r) {
+          return r.status === 'captured' ||
+            r.status === 'captured-not-stored';
+        }).length;
+        add('responsive-width-screenshots', 'pass',
+          plan.shots.length + ' key-width shot(s) planned at ' +
+          'tested widths only; ' + capturedRefs +
+          ' captured reference(s), the rest explicit Not ' +
+          'Detected/absent records with reasons.');
+      }
+    }
+
+    /* N2: ladder, per-width conditions, mismatch labelling. */
+    var ladderWidths = rc.ladder && Array.isArray(rc.ladder.widths)
+      ? rc.ladder.widths : null;
+    if (!requested.length && !ladderWidths) {
+      add('responsive-ladder-conditions',
+        status === 'not-run' ? 'not-applicable' : 'fail',
+        status === 'not-run'
+          ? 'Responsive Scan has not run; no ladder or per-width ' +
+            'conditions exist yet.'
+          : 'Pass status is ' + status + ' but no ladder/requested ' +
+            'widths are recorded.');
+    } else {
+      var ladderProblems = [];
+      if (ladderWidths && requested.length &&
+          JSON.stringify(ladderWidths) !== JSON.stringify(requested)) {
+        ladderProblems.push('requested_widths ' +
+          requested.join(',') + ' disagree with ladder widths ' +
+          ladderWidths.join(','));
+      }
+      var ladderSet = {};
+      (ladderWidths || requested).forEach(function (w) {
+        ladderSet[w] = true;
+      });
+      perWidth.filter(function (rec) {
+        return rec.kind !== 'refinement-probe';
+      }).forEach(function (rec) {
+        if (!ladderSet[rec.requested_width]) {
+          ladderProblems.push('per-width record at ' +
+            rec.requested_width + 'px is not on the ladder');
+        }
+      });
+      tested.forEach(function (w) {
+        var rec = perWidth.filter(function (r) {
+          return r.requested_width === w &&
+            r.status === 'measured';
+        })[0];
+        if (!rec) {
+          ladderProblems.push('tested width ' + w +
+            'px has no measured per-width record');
+        }
+      });
+      perWidth.filter(function (rec) {
+        return rec.status === 'measured';
+      }).forEach(function (rec) {
+        if (typeof rec.actual_width !== 'number' ||
+            typeof rec.profile_height !== 'number' ||
+            typeof rec.device_scale_factor !== 'number' ||
+            !rec.scroll_state || !rec.settle) {
+          ladderProblems.push('measured width ' +
+            rec.requested_width + 'px lacks recorded conditions ' +
+            '(actual width, profile height, scale, scroll, settle)');
+        }
+        if (typeof rec.actual_width === 'number' &&
+            rec.actual_width !== rec.requested_width &&
+            !rec.width_mismatch) {
+          ladderProblems.push('width ' + rec.requested_width +
+            'px actual ' + rec.actual_width +
+            'px mismatch is not labelled width_mismatch');
+        }
+      });
+      if (ladderProblems.length) {
+        add('responsive-ladder-conditions', 'fail',
+          ladderProblems.slice(0, 5).join('; ') + '.');
+      } else {
+        add('responsive-ladder-conditions', 'pass',
+          'Tested widths match the recorded ladder (' +
+          (ladderWidths || requested).join(', ') +
+          'px test samples); every measured width carries its ' +
+          'conditions and any requested/actual mismatch is ' +
+          'labelled.');
+      }
+    }
+
+    /* N2: cancelled/partial/failed never represented complete. */
+    var notTested = Array.isArray(rc.not_tested_widths)
+      ? rc.not_tested_widths : [];
+    var failedWidths = Array.isArray(rc.failed_widths)
+      ? rc.failed_widths : [];
+    var partialProblems = [];
+    if (status === 'complete' &&
+        (notTested.length || failedWidths.length ||
+         (requested.length && tested.length < requested.length))) {
+      partialProblems.push('status complete but not-tested ' +
+        notTested.join(',') + ' / failed ' + failedWidths.join(',') +
+        ' / tested ' + tested.length + ' of requested ' +
+        requested.length);
+    }
+    if ((status === 'cancelled' || status === 'partial') &&
+        !rc.reason && !(blueprint.limitations || []).some(
+          function (line) {
+            return /Responsive pass (cancelled|partial)/.test(line);
+          })) {
+      partialProblems.push(status + ' pass carries no reason or ' +
+        'limitation naming it partial');
+    }
+    if (status === 'failed' && tested.length) {
+      partialProblems.push('status failed but widths are listed ' +
+        'as tested');
+    }
+    if (status === 'not-run' && tested.length) {
+      partialProblems.push('status not-run but widths are listed ' +
+        'as tested');
+    }
+    if (partialProblems.length) {
+      add('responsive-partial-honesty', 'fail',
+        partialProblems.join('; ') + '.');
+    } else {
+      add('responsive-partial-honesty', 'pass',
+        'Pass status "' + status + '" matches the recorded ' +
+        'widths (tested ' + (tested.join(', ') || 'none') +
+        '; not tested ' + (notTested.join(', ') || 'none') +
+        '; failed ' + (failedWidths.join(', ') || 'none') +
+        '); partial data is never presented as complete.');
+    }
+
+    /* Group J honesty: user-opened only, nothing clicked,
+     * not-captured inventory explicit. */
+    var openStates = rc.open_states || null;
+    if (!openStates || !Array.isArray(openStates.captures)) {
+      add('responsive-open-states', 'fail',
+        'open_states record is missing; uncaptured open states ' +
+        'must be explicit, not absent.');
+    } else if (openStates.extension_clicked) {
+      add('responsive-open-states', 'fail',
+        'open_states claims the extension clicked; open states ' +
+        'are user-opened only, nothing is ever clicked.');
+    } else if (!openStates.captures.length &&
+        !(openStates.not_captured || []).length) {
+      add('responsive-open-states', 'not-applicable',
+        'No user-opened state captured and no inventoried ' +
+        'interaction awaiting one; open states are Not Detected ' +
+        'until the user opens one by hand.');
+    } else {
+      var stateProblems = [];
+      if (openStates.extension_clicked) {
+        stateProblems.push('open_states claims the extension clicked');
+      }
+      openStates.captures.forEach(function (capture, i) {
+        if (capture.extension_clicked ||
+            capture.synthetic_events_dispatched ||
+            capture.opened_by !== 'user-by-hand') {
+          stateProblems.push('open-state capture ' + i +
+            ' is not recorded as user-opened with no clicks');
+        }
+        if (capture.status === 'captured' &&
+            !(capture.states && capture.states.length)) {
+          stateProblems.push('open-state capture ' + i +
+            ' claims captured with no states');
+        }
+      });
+      if (stateProblems.length) {
+        add('responsive-open-states', 'fail',
+          stateProblems.join('; ') + '.');
+      } else {
+        add('responsive-open-states', 'pass',
+          openStates.captures.length + ' user-opened state ' +
+          'capture(s) recorded with extension_clicked false; ' +
+          (openStates.not_captured || []).length +
+          ' inventoried interaction(s) explicitly not captured.');
+      }
+    }
+
+    /* N3: privacy across responsive data and screenshot metadata.
+     * Scans keys and URL-shaped strings only; visible design text
+     * is not scanned (D5). */
+    var privacyProblems = [];
+    var tokenPattern =
+      /[?&#](access[_-]?token|auth[_-]?token|token|secret|password|passwd|pwd|api[_-]?key|session[_-]?id|sid|signature|sig|jwt|csrf|nonce|otp)=/i;
+    var userinfoPattern = /^[a-z][a-z0-9+.-]*:\/\/[^/@\s]+@/i;
+    var secretKey = /(^|_)(form_value|input_value|password_value|hidden_value|secret|session_id|auth_token|access_token)($|_)/i;
+    function scanValue(value, where, depth) {
+      if (depth > 14 || value === null || value === undefined) return;
+      if (typeof value === 'string') {
+        if (/^https?:\/\//i.test(value) &&
+            (tokenPattern.test(value) ||
+             userinfoPattern.test(value))) {
+          privacyProblems.push(where +
+            ' carries a token-bearing URL');
+        }
+        return;
+      }
+      if (Array.isArray(value)) {
+        value.forEach(function (item, i) {
+          scanValue(item, where + '[' + i + ']', depth + 1);
+        });
+        return;
+      }
+      if (typeof value === 'object') {
+        Object.keys(value).forEach(function (key) {
+          if (secretKey.test(key) && value[key]) {
+            privacyProblems.push(where + '.' + key +
+              ' holds a secret-bearing value');
+          }
+          scanValue(value[key], where + '.' + key, depth + 1);
+        });
+      }
+    }
+    scanValue(rc, 'responsive_capture', 0);
+    entries.filter(function (e) {
+      return e.type === 'width-viewport' ||
+        e.type === 'width-header' || e.type === 'state';
+    }).forEach(function (entry, i) {
+      scanValue(entry, 'screenshots.width/state[' + i + ']', 0);
+    });
+    if (rc.authored_media && rc.authored_media.privacy &&
+        (rc.authored_media.privacy.declaration_values_read ||
+         rc.authored_media.privacy.stylesheet_urls_fetched)) {
+      privacyProblems.push('authored_media privacy record claims ' +
+        'declaration values were read or stylesheet URLs fetched');
+    }
+    if (privacyProblems.length) {
+      add('responsive-privacy', 'fail',
+        privacyProblems.slice(0, 5).join('; ') + '.');
+    } else {
+      add('responsive-privacy', 'pass',
+        'Per-width, change, threshold, mapping, state and ' +
+        'width/state screenshot metadata carry no form values, ' +
+        'hidden/password markers or token-bearing URLs.');
+    }
+    return checks;
+  }
+
   function buildCaptureQa(blueprint) {
     var checks = qaCaptureChecks(blueprint)
-      .concat(qaMeasurementChecks(blueprint));
+      .concat(qaMeasurementChecks(blueprint))
+      .concat(qaResponsiveChecks(blueprint));
     var counts = { pass: 0, fail: 0, 'not-applicable': 0 };
     checks.forEach(function (check) { counts[check.status]++; });
     return {
@@ -496,8 +1011,9 @@
       note: 'Capture and measurement QA self-checks (v4 sections ' +
         '24.1 and 24.2) computed from this Blueprint at the end of ' +
         'capture and refreshed after the screenshot, responsive ' +
-        'and high-fidelity merges. Responsive-difference checks ' +
-        'are Phase 2 and are not claimed here.',
+        'and high-fidelity merges. Responsive checks (Phase 2 ' +
+        'Group N) cover differences, threshold classes, ladder ' +
+        'conditions, partial honesty, open states and privacy.',
       counts: counts,
       checks: checks
     };

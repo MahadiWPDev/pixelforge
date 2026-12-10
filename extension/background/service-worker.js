@@ -24,8 +24,16 @@
  *   PF_CAPTURE_ERROR     {error} picker failure note
  *   PF_GET_CAPTURE       pill reads the stored Blueprint
  *   PF_CLEAR_CAPTURE     D8 clear: Blueprint, screenshots, compare
- *   PF_CANCEL_SCREENSHOTS / PF_CANCEL_BREAKPOINTS  D3 cancel flags
- *   PF_ENSURE_CAPTURE / PF_INJECT_PROMPT_STACK / PF_RUN_BREAKPOINTS
+ *   PF_CANCEL_SCREENSHOTS / PF_CANCEL_RESPONSIVE_SCAN  D3 cancel
+ *                        flags (PF_CANCEL_BREAKPOINTS kept as alias)
+ *   PF_ENSURE_CAPTURE / PF_INJECT_PROMPT_STACK /
+ *   PF_RUN_RESPONSIVE_SCAN  named Responsive Scan (Phase 2 O1/O4;
+ *                        PF_RUN_BREAKPOINTS kept as alias), optional
+ *                        ladder_override validated before the run;
+ *                        response carries widths, status and the
+ *                        plain-language completion_summary
+ *   PF_GET_RESPONSIVE_LADDER  saved ladder + pre-run summary lines
+ *                        for the pill bar (O1/O2)
  *
  * Storage keys (retention per D8: kept until overwritten by a newer
  * capture or deleted by Clear Stored Capture; no expiry, nothing
@@ -34,7 +42,8 @@
  *   chrome.storage.local: pf_last_capture (legacy fallback copy),
  *     pf_last_capture_meta (capture-landed bell for an open popup),
  *     pf_last_capture_error, pf_shot_source/pf_shot_clone (manual
- *     compare marks), pf_hifi, pf_wp_url/pf_wp_token (deferred
+ *     compare marks), pf_hifi, pf_responsive_ladder (Phase 2 C3 saved test-width
+ *     ladder), pf_wp_url/pf_wp_token (deferred
  *     WordPress settings, kept across clear).
  * Badge behaviour is deliberate: "1" means a picker/pill capture
  * was stored while the popup was closed; opening the popup and
@@ -136,6 +145,156 @@ function validateBlueprint(blueprint) {
       'entries' in blueprint.screenshots &&
       !Array.isArray(blueprint.screenshots.entries)) {
     errors.push('screenshots.entries present but not an array');
+  }
+  if ('responsive_capture' in blueprint &&
+      !isPlainObject(blueprint.responsive_capture)) {
+    errors.push('responsive_capture present but not an object');
+  }
+  if (isPlainObject(blueprint.responsive_capture) &&
+      'status' in blueprint.responsive_capture &&
+      ['not-run', 'failed', 'partial', 'cancelled', 'complete']
+        .indexOf(blueprint.responsive_capture.status) === -1) {
+    errors.push('responsive_capture.status is not a known pass state');
+  }
+  /* O4: Group B responsive inner shapes validated on store, so a
+   * corrupt responsive payload cannot overwrite a good capture.
+   * Legacy responsive records (widths/status only) still pass:
+   * every inner check applies only when the field is present. */
+  if (isPlainObject(blueprint.responsive_capture)) {
+    var rc = blueprint.responsive_capture;
+    ['widths', 'requested_widths', 'tested_widths',
+     'completed_widths', 'failed_widths', 'not_tested_widths',
+     'probe_widths', 'probe_tested_widths'].forEach(function (key) {
+      if (key in rc && (!Array.isArray(rc[key]) ||
+          !rc[key].every(function (w) {
+            return typeof w === 'number' && isFinite(w);
+          }))) {
+        errors.push('responsive_capture.' + key +
+          ' present but not an array of numbers');
+      }
+    });
+    ['per_width', 'authored_breakpoints', 'observed_changes',
+     'thresholds', 'elementor_mappings', 'nav_modes',
+     'screenshot_refs', 'modes_measured', 'modes_skipped',
+     'visibility_changes', 'base_comparisons', 'failures',
+     'root_presence'].forEach(function (key) {
+      if (key in rc && !Array.isArray(rc[key])) {
+        errors.push('responsive_capture.' + key +
+          ' present but not an array');
+      }
+    });
+    ['ladder', 'breakpoint_summary', 'authored_media',
+     'key_components', 'open_states', 'analysis_status',
+     'screenshot_plan', 'elementor_baseline', 'widescreen',
+     'refinement', 'emulation_profile', 'base_viewport',
+     'measurement_caps'].forEach(function (key) {
+      if (key in rc && rc[key] !== null &&
+          !isPlainObject(rc[key])) {
+        errors.push('responsive_capture.' + key +
+          ' present but not an object');
+      }
+    });
+    if ('classification_summary' in rc &&
+        rc.classification_summary !== null &&
+        !isPlainObject(rc.classification_summary)) {
+      errors.push('responsive_capture.classification_summary ' +
+        'present but not an object or null');
+    }
+    if ('identity_mismatches' in rc &&
+        typeof rc.identity_mismatches !== 'number') {
+      errors.push('responsive_capture.identity_mismatches ' +
+        'present but not a number');
+    }
+    (Array.isArray(rc.thresholds) ? rc.thresholds : [])
+      .forEach(function (t, i) {
+        if (!isPlainObject(t) ||
+            ['confirmed', 'bounded', 'inferred']
+              .indexOf(t.status) === -1) {
+          errors.push('responsive_capture.thresholds[' + i +
+            '] status is not confirmed/bounded/inferred');
+        } else if (t.status === 'confirmed' &&
+            typeof t.exact_value !== 'number') {
+          errors.push('responsive_capture.thresholds[' + i +
+            '] confirmed without a numeric exact_value');
+        } else if (t.status !== 'confirmed' &&
+            t.exact_value !== null && t.exact_value !== undefined) {
+          errors.push('responsive_capture.thresholds[' + i + '] ' +
+            t.status + ' carries an exact_value; exact values ' +
+            'exist only on confirmed authored thresholds');
+        }
+        if (isPlainObject(t) && 'evidence' in t &&
+            ['Source', 'Measured', 'Inferred', 'Not Detected']
+              .indexOf(t.evidence) === -1) {
+          errors.push('responsive_capture.thresholds[' + i +
+            '] evidence is not a known label');
+        }
+      });
+    (Array.isArray(rc.observed_changes) ? rc.observed_changes : [])
+      .forEach(function (change, i) {
+        if (!isPlainObject(change) ||
+            typeof change.last_width_before !== 'number' ||
+            typeof change.first_width_after !== 'number') {
+          errors.push('responsive_capture.observed_changes[' + i +
+            '] lacks numeric bounded widths');
+        } else if ('exact_value' in change &&
+            change.exact_value !== null &&
+            change.exact_value !== undefined) {
+          errors.push('responsive_capture.observed_changes[' + i +
+            '] carries an exact_value from bounded evidence');
+        }
+      });
+    (Array.isArray(rc.elementor_mappings)
+      ? rc.elementor_mappings : []).forEach(function (m, i) {
+      if (!isPlainObject(m) ||
+          ['native-device-override', 'scoped-css-media-query',
+           'flagged-straddling-device-boundary',
+           'fluid-value-no-device-override']
+            .indexOf(m.recommendation) === -1) {
+        errors.push('responsive_capture.elementor_mappings[' + i +
+          '] recommendation is not a known mapping outcome');
+      } else if (m.css_generated) {
+        errors.push('responsive_capture.elementor_mappings[' + i +
+          '] claims CSS was generated in Phase 2');
+      } else if (m.baseline_status !== undefined &&
+          m.baseline_status !== 'unverified-for-target') {
+        errors.push('responsive_capture.elementor_mappings[' + i +
+          '] baseline_status is not unverified-for-target');
+      }
+    });
+    (Array.isArray(rc.per_width) ? rc.per_width : [])
+      .forEach(function (rec, i) {
+        if (!isPlainObject(rec) ||
+            typeof rec.requested_width !== 'number' ||
+            ['measured', 'failed', 'not-tested']
+              .indexOf(rec.status) === -1) {
+          errors.push('responsive_capture.per_width[' + i +
+            '] lacks a numeric requested_width or known status');
+        }
+      });
+    if (isPlainObject(rc.open_states)) {
+      if ('captures' in rc.open_states &&
+          !Array.isArray(rc.open_states.captures)) {
+        errors.push('responsive_capture.open_states.captures ' +
+          'present but not an array');
+      }
+      if (rc.open_states.extension_clicked) {
+        errors.push('responsive_capture.open_states claims the ' +
+          'extension clicked; open states are user-opened only');
+      }
+      (Array.isArray(rc.open_states.captures)
+        ? rc.open_states.captures : []).forEach(function (c, i) {
+        if (isPlainObject(c) && (c.extension_clicked ||
+            c.synthetic_events_dispatched)) {
+          errors.push('responsive_capture.open_states.captures[' +
+            i + '] claims a click or synthetic event');
+        }
+      });
+    }
+    if (isPlainObject(rc.ladder) && 'widths' in rc.ladder &&
+        !Array.isArray(rc.ladder.widths)) {
+      errors.push('responsive_capture.ladder.widths present but ' +
+        'not an array');
+    }
   }
   if ('landmark_detection' in blueprint &&
       !(blueprint.landmark_detection === null ||
@@ -280,7 +439,12 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
         }
       } catch (err) {
         if (sendResponse) {
-          sendResponse({ ok: false, error: err.message });
+          sendResponse({
+            ok: false,
+            error: (typeof blueprint !== 'undefined' && blueprint &&
+              blueprint.responsive_capture &&
+              blueprint.responsive_capture.user_message) || err.message
+          });
         }
       }
     })();
@@ -385,12 +549,13 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
 /* chrome.scripting or chrome.debugger. It asks the worker instead:    */
 /*   PF_ENSURE_CAPTURE     inject content/capture.js into the tab      */
 /*   PF_INJECT_PROMPT_STACK inject knowledge + mapper + prompt files   */
-/*   PF_RUN_BREAKPOINTS    run the debugger breakpoint pass on the     */
+/*   PF_RUN_RESPONSIVE_SCAN run Responsive Scan (debugger emulation) */
 /*                         tab and merge it into the stored Blueprint  */
 /* ------------------------------------------------------------------ */
 var responsiveLoaded = false;
 var packLoaded = false;
-var breakpointsCancelled = false;
+var responsiveScanCancelled = false;
+var openStateCancelled = false;
 
 function ensureResponsive() {
   if (!responsiveLoaded && typeof PixelForgeResponsive === 'undefined') {
@@ -412,11 +577,11 @@ function breakpointsSource() {
   return (typeof PF_PACK !== 'undefined' && PF_PACK.breakpoints) ? PF_PACK.breakpoints : null;
 }
 
-function swRunInPage(tabId, mode) {
+function swRunInPage(tabId, mode, opts) {
   return chrome.scripting.executeScript({
     target: { tabId: tabId },
-    func: function (m) { return window.__pixelForgeCapture.run(m); },
-    args: [mode]
+    func: function (m, o) { return window.__pixelForgeCapture.run(m, o); },
+    args: [mode, opts || null]
   }).then(function (results) {
     if (!results || !results.length) throw new Error('No result came back from the page.');
     return results[0].result;
@@ -476,15 +641,130 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     return true;
   }
 
-  if (message.type === 'PF_CANCEL_BREAKPOINTS') {
+  if (message.type === 'PF_CANCEL_RESPONSIVE_SCAN' ||
+      message.type === 'PF_CANCEL_BREAKPOINTS') {
     /* D3: the responsive loop checks this between widths; emulation
      * clear + debugger detach run in its finally block regardless. */
-    breakpointsCancelled = true;
+    responsiveScanCancelled = true;
     sendResponse({ ok: true });
     return;
   }
 
-  if (message.type === 'PF_RUN_BREAKPOINTS') {
+  if (message.type === 'PF_CANCEL_OPEN_STATE') {
+    openStateCancelled = true;
+    sendResponse({ ok: true });
+    return;
+  }
+
+  /* Group J (owner decision D3): the user opens the state by
+   * hand during the delay; PixelForge never clicks. The delay
+   * lets the popup close and the user open the menu/modal. */
+  if (message.type === 'PF_CAPTURE_OPEN_STATE') {
+    var openTabId = tabId || message.tab_id;
+    if (!openTabId) {
+      sendResponse({ ok: false, error: 'No tab to capture the open state on.' });
+      return;
+    }
+    (async function () {
+      try {
+        ensureResponsive();
+        openStateCancelled = false;
+        var delay = Math.max(0, Math.min(30000,
+          message.delay_ms || 0));
+        if (delay) {
+          await new Promise(function (resolve) {
+            setTimeout(resolve, delay);
+          });
+        }
+        if (openStateCancelled) {
+          sendResponse({ ok: false, error: 'Open-state capture cancelled before it ran; nothing was clicked.' });
+          return;
+        }
+        var store = captureStore();
+        var blueprint = store
+          ? (await store.loadBlueprint()).blueprint
+          : (await chrome.storage.local.get([LAST_CAPTURE_KEY]))[LAST_CAPTURE_KEY];
+        if (!blueprint) {
+          sendResponse({ ok: false, error: 'No capture is stored yet. Run Capture Page first.' });
+          return;
+        }
+        await injectFiles(openTabId, ['content/capture.js']);
+        var tab = null;
+        try { tab = await chrome.tabs.get(openTabId); }
+        catch (e) { tab = null; }
+        var capture = await PixelForgeResponsive.captureOpenState(
+          openTabId, swRunInPage, blueprint, {
+            stateName: message.state_name || null,
+            captureStateScreenshot: message.with_screenshot === false ||
+                typeof PixelForgeScreenshots === 'undefined'
+              ? null
+              : function (stateCapture) {
+                  return PixelForgeScreenshots.captureStateShot({
+                    tab: { id: openTabId,
+                      windowId: tab ? tab.windowId : null },
+                    blueprint: blueprint,
+                    stateName: stateCapture.state_name,
+                    stateKind: stateCapture.states.length
+                      ? stateCapture.states[0].kind : null,
+                    width: stateCapture.viewport ? stateCapture.viewport.width : null,
+                    height: stateCapture.viewport ? stateCapture.viewport.height : null,
+                    scrollX: stateCapture.scroll
+                      ? stateCapture.scroll.x : 0,
+                    scrollY: stateCapture.scroll
+                      ? stateCapture.scroll.y : 0,
+                    runInPage: function (mode, pageOpts) {
+                      return swRunInPage(openTabId, mode, pageOpts);
+                    }
+                  });
+                }
+          });
+        var validation = validateBlueprint(blueprint);
+        if (!validation.ok) {
+          throw new Error('Blueprint with open state failed validation and was not stored: ' +
+            validation.errors.join('; '));
+        }
+        await storeBlueprintEverywhere(blueprint);
+        sendResponse({
+          ok: true,
+          status: capture.status,
+          state_count: capture.states.length,
+          kinds: capture.states.map(function (st) { return st.kind; }),
+          screenshot_ref: capture.screenshot_ref,
+          reason: capture.reason
+        });
+      } catch (err) {
+        sendResponse({ ok: false, error: err.message });
+      }
+    })();
+    return true;
+  }
+
+  if (message.type === 'PF_GET_RESPONSIVE_LADDER') {
+    (async function () {
+      try {
+        ensureResponsive();
+        var saved = await PixelForgeResponsive
+          .loadLadderSetting();
+        var config = saved || PixelForgeResponsive
+          .normalizeLadderConfig(null);
+        sendResponse({
+          ok: true,
+          ladder: {
+            name: config.name, preset: config.preset,
+            source: config.source, widths: config.widths
+          },
+          summary_lines: PixelForgeResponsive
+            .responsiveScanSummaryLines(config)
+        });
+      } catch (err) {
+        sendResponse({ ok: false, error: err.message });
+      }
+    })();
+    return true;
+  }
+
+  if (message.type === 'PF_RUN_RESPONSIVE_SCAN' ||
+      message.type === 'PF_RUN_BREAKPOINTS') {
     if (!tabId) { sendResponse({ ok: false, error: 'No tab to run the pass on.' }); return; }
     (async function () {
       try {
@@ -498,24 +778,83 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
           return;
         }
         await injectFiles(tabId, ['content/capture.js']);
-        breakpointsCancelled = false;
-        await PixelForgeResponsive.captureWidths(tabId, swRunInPage, blueprint, breakpointsSource(), {
-          isCancelled: function () { return breakpointsCancelled; },
+        responsiveScanCancelled = false;
+        /* Phase 2 C3: a per-run ladder override in the message wins
+         * without changing the saved setting; otherwise the saved
+         * setting (pf_responsive_ladder) or Standard default runs.
+         * captureWidths records the ladder actually used. */
+        var passOpts = {
+          isCancelled: function () { return responsiveScanCancelled; },
           onProgress: function (progress) {
             try { chrome.tabs.sendMessage(tabId, progress); } catch (e) { /* best effort */ }
           }
-        });
+        };
+        if (message.ladder_override !== undefined &&
+            message.ladder_override !== null) {
+          /* O4: an invalid override is rejected before the run;
+           * the stored Blueprint is left untouched. */
+          var ladderState = PixelForgeResponsive
+            .ladderSettingsState(message.ladder_override);
+          if (!ladderState.ok) {
+            sendResponse({ ok: false,
+              error: 'Responsive Scan ladder rejected: ' +
+                ladderState.messages.join(' ') });
+            return;
+          }
+          passOpts.ladderOverride = message.ladder_override;
+        }
+        /* Group L: key-width viewport+header shots under the
+         * same emulation attach (owner decision D4). */
+        if (typeof PixelForgeScreenshots !== 'undefined') {
+          passOpts.captureWidthScreenshots = function (width, shots, ctx) {
+            return PixelForgeScreenshots.captureWidthShots({
+              tabId: tabId,
+              debuggerApi: ctx.debuggerApi,
+              runInPage: function (mode, pageOpts) {
+                return swRunInPage(tabId, mode, pageOpts);
+              },
+              blueprint: blueprint,
+              width: width,
+              shots: shots,
+              roots: ctx.roots,
+              actualWidth: ctx.actualWidth,
+              actualHeight: ctx.actualHeight,
+              headerSectionId: blueprint.header
+                ? blueprint.header.id : null
+            });
+          };
+        }
+        try {
+          await PixelForgeResponsive.captureWidths(tabId, swRunInPage, blueprint, breakpointsSource(), passOpts);
+        } catch (passErr) {
+          /* Cancelled/failed passes already merged their honest
+           * partial or Not Detected record into this Blueprint;
+           * store it so the record is not lost, then rethrow. */
+          try { await storeBlueprintEverywhere(blueprint); } catch (e) { /* best effort */ }
+          throw passErr;
+        }
         var mergedValidation = validateBlueprint(blueprint);
         if (!mergedValidation.ok) {
           throw new Error('Merged Blueprint failed validation and was not stored: ' +
             mergedValidation.errors.join('; '));
         }
         await storeBlueprintEverywhere(blueprint);
-        sendResponse({ ok: true, widths: PixelForgeResponsive.WIDTHS.slice() });
+        sendResponse({
+          ok: true,
+          widths: (blueprint.responsive_capture &&
+            (blueprint.responsive_capture.tested_widths ||
+             blueprint.responsive_capture.widths)) || [],
+          status: blueprint.responsive_capture &&
+            blueprint.responsive_capture.status,
+          completion_summary: PixelForgeResponsive
+            .responsiveCompletionSummary(blueprint)
+        });
       } catch (err) {
         if (err.code === 'PF_CANCELLED') {
           try {
             var store2 = captureStore();
+            /* The partial responsive record was already merged and
+             * stored above; reload only to mark capture_status. */
             var bp2 = store2
               ? (await store2.loadBlueprint()).blueprint
               : (await chrome.storage.local.get([LAST_CAPTURE_KEY]))[LAST_CAPTURE_KEY];
@@ -527,13 +866,18 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
                 bp2.capture_record.cancelled_phase = 'debugger-responsive';
               }
               bp2.limitations = bp2.limitations || [];
-              bp2.limitations.push('Breakpoints pass was cancelled; responsive data is partial and this Blueprint is marked cancelled, not complete.');
+              bp2.limitations.push('Responsive Scan was cancelled; responsive data is partial and this Blueprint is marked cancelled, not complete.');
               await storeBlueprintEverywhere(bp2);
             }
           } catch (e) { /* best effort */ }
-          sendResponse({ ok: false, error: 'Breakpoints capture cancelled. The stored Blueprint is marked partial/cancelled.' });
+          sendResponse({ ok: false, error: 'Responsive Scan cancelled. The stored Blueprint is marked partial/cancelled.' });
         } else {
-          sendResponse({ ok: false, error: err.message });
+          sendResponse({
+            ok: false,
+            error: (typeof blueprint !== 'undefined' && blueprint &&
+              blueprint.responsive_capture &&
+              blueprint.responsive_capture.user_message) || err.message
+          });
         }
       }
     })();

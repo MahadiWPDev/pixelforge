@@ -109,15 +109,19 @@ function computedStyleFor(el, pseudo) {
 }
 
 /* Selector support: comma lists of simple selectors made of an optional
- * tag name plus [attr], [attr="value"] and :not([attr]) parts. That covers
- * every selector capture.js issues today; anything richer throws so a new
- * capture selector fails loudly here instead of silently matching nothing. */
+ * tag name plus [attr], [attr="value"] and :not([attr]) parts, plus
+ * (Phase 2 Groups E/F) selector-evidence paths: "body > section#id >
+ * div:nth-of-type(2)" segments with #id, .class and :nth-of-type(n),
+ * and the universal selector for the sticky/fixed scan. Anything
+ * richer throws so a new capture selector fails loudly here instead
+ * of silently matching nothing. */
 function parseSimpleSelector(text) {
   var rest = text.trim();
-  var parsed = { tag: null, attrs: [], notAttrs: [] };
-  var tagMatch = rest.match(/^[a-zA-Z][a-zA-Z0-9-]*/);
+  var parsed = { tag: null, attrs: [], notAttrs: [], id: null,
+    classes: [], nthOfType: null };
+  var tagMatch = rest.match(/^(\*|[a-zA-Z][a-zA-Z0-9-]*)/);
   if (tagMatch) {
-    parsed.tag = tagMatch[0].toUpperCase();
+    parsed.tag = tagMatch[1] === '*' ? '*' : tagMatch[1].toUpperCase();
     rest = rest.slice(tagMatch[0].length);
   }
   while (rest.length) {
@@ -128,6 +132,15 @@ function parseSimpleSelector(text) {
     } else if ((m = rest.match(/^:not\(\[([a-zA-Z-]+)\]\)/))) {
       parsed.notAttrs.push(m[1]);
       rest = rest.slice(m[0].length);
+    } else if ((m = rest.match(/^#([a-zA-Z0-9_-]+)/))) {
+      parsed.id = m[1];
+      rest = rest.slice(m[0].length);
+    } else if ((m = rest.match(/^\.([a-zA-Z0-9_-]+)/))) {
+      parsed.classes.push(m[1]);
+      rest = rest.slice(m[0].length);
+    } else if ((m = rest.match(/^:nth-of-type\((\d+)\)/))) {
+      parsed.nthOfType = Number(m[1]);
+      rest = rest.slice(m[0].length);
     } else {
       throw new Error('dom-stub: unsupported selector part "' + rest + '" in "' + text + '"');
     }
@@ -135,17 +148,47 @@ function parseSimpleSelector(text) {
   return parsed;
 }
 
+function matchesSimple(el, parsed) {
+  if (!el || !el.tagName) return false;
+  if (parsed.tag && parsed.tag !== '*' && el.tagName !== parsed.tag) return false;
+  if (parsed.id && el.getAttribute('id') !== parsed.id) return false;
+  var classAttr = el.getAttribute('class') || '';
+  var classes = classAttr.split(/\s+/).filter(Boolean);
+  for (var c = 0; c < parsed.classes.length; c++) {
+    if (classes.indexOf(parsed.classes[c]) === -1) return false;
+  }
+  for (var i = 0; i < parsed.attrs.length; i++) {
+    var actual = el.getAttribute(parsed.attrs[i].name);
+    if (actual === null) return false;
+    if (parsed.attrs[i].value !== undefined && actual !== parsed.attrs[i].value) return false;
+  }
+  for (var j = 0; j < parsed.notAttrs.length; j++) {
+    if (el.getAttribute(parsed.notAttrs[j]) !== null) return false;
+  }
+  if (parsed.nthOfType !== null) {
+    var parent = el.parentNode;
+    if (!parent || !parent.children) return false;
+    var same = parent.children.filter(function (kid) {
+      return kid.tagName === el.tagName;
+    });
+    if (same.indexOf(el) + 1 !== parsed.nthOfType) return false;
+  }
+  return true;
+}
+
 function matchesSelector(el, selector) {
   return selector.split(',').some(function (part) {
-    var parsed = parseSimpleSelector(part);
-    if (parsed.tag && el.tagName !== parsed.tag) return false;
-    for (var i = 0; i < parsed.attrs.length; i++) {
-      var actual = el.getAttribute(parsed.attrs[i].name);
-      if (actual === null) return false;
-      if (parsed.attrs[i].value !== undefined && actual !== parsed.attrs[i].value) return false;
-    }
-    for (var j = 0; j < parsed.notAttrs.length; j++) {
-      if (el.getAttribute(parsed.notAttrs[j]) !== null) return false;
+    var segments = part.split('>').map(function (s) {
+      return parseSimpleSelector(s);
+    });
+    if (!matchesSimple(el, segments[segments.length - 1])) return false;
+    var node = el.parentNode;
+    for (var i = segments.length - 2; i >= 0; i--) {
+      while (node && node.tagName && !matchesSimple(node, segments[i])) {
+        node = node.parentNode;
+      }
+      if (!node || !node.tagName) return false;
+      node = node.parentNode;
     }
     return true;
   });

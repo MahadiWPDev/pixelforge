@@ -1,6 +1,6 @@
 # PixelForge capture fixtures
 
-Plain local HTML pages used as dev-only capture targets for Phase 1.
+Plain local HTML pages used as dev-only capture targets for Phase 1 and Phase 2.
 They are never deployed to any client site and load no external
 resources (the one apparent exception, the cross-origin iframe
 placeholder, points at a reserved `.invalid` host and loads nothing).
@@ -41,6 +41,14 @@ Group T protocol; nothing here is Chrome-verified (CV) yet. See
 | `carousel.html` | 4-slide flex-track carousel, second slide active, prev/next buttons, dot indicators | O2, O3 |
 | `tabs.html` | `tablist`/`tab`/`tabpanel` roles, selected state, two `hidden` panels | O2, E2 |
 
+| `responsive-nav.html` | Phase 2 A1: authored max-width 900px nav hides / toggle appears; 640px sticky header becomes static; 520px header CTA hides | A, D, later G/H/I/J |
+| `responsive-grid-flex.html` | Phase 2 A1: authored max-width 900px card grid 3 to 2 columns; 700px flex row to column; 560px grid 2 to 1 column | A, D, later G/H/I |
+| `responsive-footer-type.html` | Phase 2 A1: authored max-width 900px footer 4 to 2 columns; 700px typography/padding step-down; 520px footer 2 to 1 column | A, D, later G/H/I |
+| `responsive-media-buttons.html` | Phase 2 A1: authored max-width 900px promo note hidden; 700px image height/crop (object-position) change; 520px buttons stack full-width | A, D, later G/H/I |
+| `responsive-overflow.html` | Phase 2 A1: authored max-width 700px strip gains 640px min-width, so horizontal overflow appears at narrow test widths | A, D, later F5/I5 |
+| `responsive-fluid.html` | Phase 2 A1: no media queries at all; fluid clamp/vw/auto-fit layout only, so discovery must report no authored threshold | A, later G/H/I4 |
+| `responsive-mobile-first.html` | Phase 2 A1: authored min-width 560px grid 1 to 2 columns and type step; 900px grid 2 to 3; 1100px padding/type step | A, later G/H |
+
 Rules that apply to every fixture:
 
 - Pre-filled and hidden form values in `form.html`, and the token-like
@@ -52,3 +60,11 @@ Rules that apply to every fixture:
 - When a later group needs a new case, add it to the closest fixture (or
   a new file), extend the table above, and extend the marker map in
   `tests/capture/fixtures.test.js` in the same change.
+
+Phase 2 responsive fixtures (A1): authored thresholds (520, 560,
+640, 700, 900, 1100px) deliberately differ from every Standard
+test-ladder width (1440, 1366, 1200, 1024, 880, 768, 600, 480, 375,
+360) and from Elementor device values, so a test can prove the
+engine reports the authored threshold or a bounded range, never a
+ladder width dressed up as a breakpoint. Visual rendering of these
+pages is pending the owner Chrome protocol: LV, not CV.
