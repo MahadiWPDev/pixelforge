@@ -31,11 +31,11 @@
  *                          the identified toggle is clicked, then
  *                          closed and verified). Ladder editing
  *                          lives in the popup (O2).
- *   Export Master Prompt-> generates the Master Build Prompt from the
+ *   Export Build Guides -> generates the export bundle from the
  *                          latest stored capture (mapper.js plus
  *                          prompt-generator.js plus the knowledge files,
  *                          injected on demand by the service worker) and
- *                          downloads pixelforge-master-prompt.md.
+ *                          downloads the export bundle zip.
  *   Target summary      -> Phase 3 Group N2 parity: the same
  *                          known/declared/unverified one-line target
  *                          summary as the popup (target-ui.js), read
@@ -48,6 +48,15 @@
  *                          submits, logs in or reads form values).
  *   Export uses the same stored target snapshot rules as the
  *   popup (target-ui.js exportOptions).
+ *   Asset summary       -> Phase 5 Group J2/L2 parity: the same
+ *                          recomputed asset line as the popup and
+ *                          the prompt; Export Master Prompt
+ *                          includes the Asset Mapping part via
+ *                          the shared injection stack
+ *                          (asset-library.js loaded before
+ *                          css-translation.js and mapper.js).
+ *                          Asset downloads and manifest export
+ *                          live in the popup panel.
  *
  * Privacy: the bar only ever triggers the same capture paths as the
  * popup. Form values, passwords, cookies and tokens are never read.
@@ -69,6 +78,101 @@
     return typeof version === 'string' && /^1\.\d+$/.test(version);
   }
 
+  /* Phase 4 Group K1: CSS translation completion summary, copied
+   * identically into popup.js and pill/pill.js; keep the copies
+   * identical. Counts are recomputed from the translation records,
+   * never from a stored summary. Before mapping runs the line says
+   * so honestly and claims no block count. */
+  function cssTranslationSummaryLine(blueprint) {
+    var field = blueprint && blueprint.css_translations;
+    if (!field || field.status !== 'recorded' ||
+        !Array.isArray(field.translations)) {
+      return 'CSS translation: not recorded yet (mapping has ' +
+        'not run); no CSS block count is claimed.';
+    }
+    var blocks = 0;
+    var unfillable = 0;
+    var drops = 0;
+    field.translations.forEach(function (record) {
+      if (record.css) blocks++;
+      if (record.status === 'unfillable') unfillable++;
+      drops += (record.sanitization && record.sanitization.counts &&
+        record.sanitization.counts.dropped) || 0;
+    });
+    return 'CSS translation: ' + blocks + ' CSS block(s), ' +
+      unfillable + ' unfillable gap(s), ' + drops +
+      ' sanitization drop(s).';
+  }
+
+  /* Identical asset summary line for prompt, popup and pill
+   * (Group J2). This function is copied verbatim into
+   * prompt-generator.js, popup.js and pill/pill.js because each
+   * runs in a separate context; keep the copies identical. Counts
+   * are recomputed from the records, never from a stored summary.
+   * Before mapping runs the line says so honestly and claims no
+   * download status. */
+  function assetSummaryLine(blueprint) {
+    var assets = blueprint && Array.isArray(blueprint.assets)
+      ? blueprint.assets : null;
+    if (!assets) {
+      return 'Assets: no asset records in this capture; no ' +
+        'download status is claimed.';
+    }
+    var records = assets.filter(function (a) {
+      return a && a.asset_id;
+    });
+    if (!records.length && assets.length) {
+      return 'Assets: library not recorded yet (mapping has ' +
+        'not run); ' + assets.length + ' discovered asset ' +
+        'reference(s) recorded, no download status is claimed ' +
+        'and nothing has been downloaded.';
+    }
+    var excluded = blueprint.asset_library &&
+      Array.isArray(blueprint.asset_library.excluded)
+      ? blueprint.asset_library.excluded.length : 0;
+    if (!records.length) {
+      return 'Assets: 0 in the asset library (no downloadable ' +
+        'or inline assets were discovered); ' + excluded +
+        ' excluded tracking/hidden; licence unknown - confirm ' +
+        'authorization for any file you add yourself.';
+    }
+    var kinds = ['image', 'video', 'svg', 'font', 'icon',
+      'background', 'poster', 'embed'];
+    var statuses = ['downloadable', 'downloaded', 'restricted',
+      'missing', 'generated_css', 'inline_vector',
+      'external_embed', 'not_verified'];
+    var byKind = {};
+    var byStatus = {};
+    var crossOrigin = 0;
+    var possiblyExpired = 0;
+    records.forEach(function (record) {
+      byKind[record.kind] = (byKind[record.kind] || 0) + 1;
+      byStatus[record.download_status] =
+        (byStatus[record.download_status] || 0) + 1;
+      if (record.provenance &&
+          record.provenance.origin_class === 'cross-origin') {
+        crossOrigin++;
+      }
+      if (record.possibly_expired) possiblyExpired++;
+    });
+    function counted(order, counts) {
+      return order.filter(function (key) {
+        return counts[key];
+      }).map(function (key) {
+        return key + ' ' + counts[key];
+      }).join(', ');
+    }
+    return 'Assets: ' + records.length + ' in library (' +
+      counted(kinds, byKind) + '; status: ' +
+      counted(statuses, byStatus) + '), ' + excluded +
+      ' excluded tracking/hidden, ' + crossOrigin +
+      ' cross-origin' +
+      (possiblyExpired
+        ? ', ' + possiblyExpired + ' possibly expired ' +
+          '(stripped URL parameters)' : '') +
+      ', licence unknown - confirm authorization.';
+  }
+
   /* Pure status shaping so Node tests can prove the pill summary does
    * not break on the Phase 1 additive keys (B3). */
   function pillCaptureSummary(blueprint) {
@@ -87,7 +191,9 @@
       text += ', ' + summary.not_detected.length +
         ' Not Detected item groups noted';
     }
-    return text + '. Run Responsive Scan for responsive data, then Export Master Prompt.';
+    text += '. ' + cssTranslationSummaryLine(blueprint) +
+      ' ' + assetSummaryLine(blueprint);
+    return text + ' Run Responsive Scan for responsive data, then Export Build Guides.';
   }
 
   /* Pre-capture controls summary lines (Group D1). Pure shaping,
@@ -381,10 +487,10 @@
   }
 
   async function ensurePromptStack() {
-    if (window.PixelForgeMasterPrompt && window.PF_PACK && window.PixelForgeMapper && window.PixelForgeTargetUi) return true;
+    if (window.PixelForgeMasterPrompt && window.PF_PACK && window.PixelForgeMapper && window.PixelForgeTargetUi && window.PixelForgeAssets) return true;
     await sendMessage({ type: 'PF_INJECT_PROMPT_STACK' });
     return waitFor(function () {
-      return !!(window.PixelForgeMasterPrompt && window.PF_PACK && window.PixelForgeMapper && window.PixelForgeTargetUi);
+      return !!(window.PixelForgeMasterPrompt && window.PF_PACK && window.PixelForgeMapper && window.PixelForgeTargetUi && window.PixelForgeAssets);
     }, 4000);
   }
 
@@ -685,34 +791,50 @@
     }
   }
 
+  /* Phase 6: Export Build Guides downloads the export bundle
+   * (Main Page guide, Header guide, Footer guide, asset
+   * manifest JSON/CSV). The pill runs in page context and
+   * cannot read the extension IndexedDB, so screenshot image
+   * bytes are metadata-only here and the guides say so; the
+   * popup bundle includes them. Summary line is the shared
+   * core line, identical to the popup. */
   async function onExportPrompt() {
     if (busy) return;
     setBusy(true);
-    setStatus('Building the Master Build Prompt...');
+    setStatus('Building the build guides...');
     try {
       var blueprint = await getStoredBlueprint();
       if (!blueprint) throw new Error('No capture is stored yet. Run Scan Full Page (or Scan Section) first.');
       if (!await ensurePromptStack()) throw new Error('The prompt generator could not be loaded on this page.');
-      var md = window.PixelForgeMasterPrompt.generate(
+      var set = window.PixelForgeMasterPrompt.generateExports(
         blueprint, window.PF_PACK,
         await targetExportOptions());
-      var blob = new Blob([md], { type: 'text/markdown' });
+      var zip = window.PixelForgeMasterPrompt.buildBundleZip(
+        window.PixelForgeMasterPrompt.bundleEntries(
+          set, blueprint, null),
+        new Date(set.generated_at));
+      var blob = new Blob([zip], { type: 'application/zip' });
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
-      a.download = 'pixelforge-master-prompt.md';
+      a.download = set.filenames.bundle;
       document.documentElement.appendChild(a);
       a.click();
       a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
-      setStatus('Master Build Prompt downloaded. Follow it inside Elementor, or hand it to an AI builder.', 'ok');
+      setStatus(set.filenames.bundle + ' downloaded. ' +
+        set.summary + ' ' +
+        cssTranslationSummaryLine(blueprint) + ' ' +
+        assetSummaryLine(blueprint) +
+        ' Screenshot images are metadata-only from the bar; ' +
+        'use the popup bundle to include them.',
+        set.qa_counts.fail ? 'error' : 'ok');
     } catch (err) {
       setStatus('Export failed: ' + err.message, 'error');
     } finally {
       setBusy(false);
     }
   }
-
   /* ---------------------------------------------------------------- */
   /* Bar construction and dragging                                     */
   /* ---------------------------------------------------------------- */
@@ -802,7 +924,7 @@
     buttons.armOpenState = makeButton('Arm Open State (5s)', function () { onOpenState(5000); }, false);
     buttons.clear = makeButton('Clear Capture', onClearCapture, false);
     buttons.targetSignals = makeButton('Read Target Signals', onReadTargetSignals, false);
-    buttons.export = makeButton('Export Master Prompt', onExportPrompt, true);
+    buttons.export = makeButton('Export Build Guides', onExportPrompt, true);
     btns.appendChild(buttons.section);
     btns.appendChild(buttons.page);
     btns.appendChild(buttons.header);
@@ -901,6 +1023,7 @@
     module.exports = {
       acceptsSchemaVersion: acceptsSchemaVersion,
       pillCaptureSummary: pillCaptureSummary,
+      cssTranslationSummaryLine: cssTranslationSummaryLine,
       captureControlsLines: captureControlsLines,
       progressText: progressText,
       responsiveScanSummaryLines: responsiveScanSummaryLines,

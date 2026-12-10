@@ -45,7 +45,11 @@ and nothing here ships inside the extension.
     Knowledge Pack integrity report.
   - `mapping-baseline.json`: Phase 3 A2 mapping/prompt baseline from
     fabricated hero/card-grid/form/nav/faq Blueprints; regenerate
-    deliberately only on an intended Phase 3 output change.
+    deliberately only on an intended output change. Regenerated
+    2026-12-10 for Phase 4 Batch 2 (Groups F, G, H): mapped units
+    gain hierarchy_path, responsive_inherited_skip_records and
+    unsupported_effects keys only; widget choices, gaps, native
+    lines, notes and prompt text are byte-identical.
   - `schema-validator.js`: hand-rolled minimal JSON Schema validator
     (subset used by `schemas/blueprint.schema.json`; throws on any
     unsupported keyword).

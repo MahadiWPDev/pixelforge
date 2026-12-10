@@ -9,11 +9,15 @@
  *                   the next time the popup opens (the popup closes as soon as
  *                   the user clicks on the page).
  *   btn-download -> saves the current Blueprint as a JSON file
- *   btn-prompt   -> generates the Master Build Prompt v2 (mapper.js plus
+ *   btn-prompt / btn-guide-header / btn-guide-footer /
+ *   btn-export-bundle
+ *                -> Phase 6 export set (mapper.js plus
  *                   prompt-generator.js, driven by the distilled Knowledge
- *                   Pack: knowledge/pack-knowledge.js loader plus its
- *                   pack-widgets-N.js chunks) from the current Blueprint
- *                   and downloads it as pixelforge-prompt.md
+ *                   Pack): Main Page guide (nineteen parts), standalone
+ *                   Header and Footer guides, asset manifest, and the
+ *                   bundle zip (popup bundle includes screenshot images
+ *                   from IndexedDB on the explicit click; asset files
+ *                   are never bundled)
  *   btn-pill     -> injects the in-page floating pill bar (pill/pill.js)
  *   chk-hifi     -> when on, Capture Page also runs the high-fidelity
  *                   CDP pass (hifi.js): matched author rules, pseudo
@@ -48,6 +52,13 @@
  * Profile storage goes through the service worker contract
  * (PF_GET/SAVE/CLEAR_TARGET_PROFILE, PF_SAVE_TARGET_DETECTION)
  * so popup and pill share one validated store (N2/N3).
+ * Phase 5 Groups I/L: the Asset Library panel lists grouped
+ * asset records with lazy no-referrer thumbnails, open-original
+ * links, per-asset download and status/reuse; manifest JSON/CSV
+ * export and same-origin bulk download with licence warning,
+ * progress and cancel. Files are requested only from explicit
+ * clicks, credentials omitted, outcomes recorded on the stored
+ * Blueprint; nothing is Chrome-verified yet (LV).
  */
 'use strict';
 
@@ -270,7 +281,8 @@ document.addEventListener('DOMContentLoaded', init);
 function init() {
   ['btn-scan', 'btn-capture', 'btn-section', 'btn-header', 'btn-footer',
    'btn-pick-header', 'btn-pick-footer', 'btn-cancel', 'controls',
-   'btn-download', 'btn-prompt', 'btn-send',
+   'btn-download', 'btn-prompt', 'btn-guide-header',
+   'btn-guide-footer', 'btn-export-bundle', 'btn-send',
    'btn-pill', 'chk-hifi', 'btn-open-state', 'open-state-name',
    'btn-responsive', 'responsive-summary', 'ladder-preset',
    'ladder-custom', 'btn-ladder-save', 'ladder-message',
@@ -282,7 +294,11 @@ function init() {
    'target-breakpoints', 'target-breakpoints-complete',
    'btn-target-save', 'btn-target-clear', 'btn-target-detect',
    'target-message',
-   'compare-result', 'wp-url', 'wp-token', 'status', 'summary'].forEach(function (id) {
+   'compare-result', 'wp-url', 'wp-token', 'status', 'summary',
+   'asset-panel', 'asset-summary', 'asset-list',
+   'asset-bulk-note', 'asset-progress',
+   'btn-asset-manifest-json', 'btn-asset-manifest-csv',
+   'btn-asset-bulk', 'btn-asset-bulk-cancel'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
 
@@ -318,7 +334,18 @@ function init() {
   }
   refreshControls();
   els['btn-download'].addEventListener('click', onDownload);
-  els['btn-prompt'].addEventListener('click', onDownloadPrompt);
+  els['btn-asset-manifest-json'].addEventListener('click',
+    function () { onAssetManifest('json'); });
+  els['btn-asset-manifest-csv'].addEventListener('click',
+    function () { onAssetManifest('csv'); });
+  els['btn-asset-bulk'].addEventListener('click',
+    onAssetBulkDownload);
+  els['btn-asset-bulk-cancel'].addEventListener('click',
+    onAssetBulkCancel);
+  els['btn-prompt'].addEventListener('click', function () { onDownloadGuide('main'); });
+  els['btn-guide-header'].addEventListener('click', function () { onDownloadGuide('header'); });
+  els['btn-guide-footer'].addEventListener('click', function () { onDownloadGuide('footer'); });
+  els['btn-export-bundle'].addEventListener('click', onDownloadBundle);
   els['btn-send'].addEventListener('click', onSend);
   els['btn-pill'].addEventListener('click', onShowPill);
   els['btn-open-state'].addEventListener('click', onCaptureOpenState);
@@ -568,6 +595,7 @@ async function onClearCapture() {
     shotSource = null;
     shotClone = null;
     showSummary(null);
+    renderAssetPanel();
     refreshCompareInfo();
     showCompareResult(null);
     updateActionButtons();
@@ -785,11 +813,119 @@ function updateActionButtons() {
   var has = !!lastBlueprint;
   els['btn-download'].disabled = busy || !has;
   els['btn-prompt'].disabled = busy || !has;
+  ['btn-guide-header', 'btn-guide-footer', 'btn-export-bundle']
+    .forEach(function (id) {
+      if (els[id]) els[id].disabled = busy || !has;
+    });
   els['btn-send'].disabled = busy || !has;
   if (els['btn-responsive']) {
     els['btn-responsive'].disabled = busy || !has;
   }
+  if (els['btn-asset-manifest-json']) {
+    els['btn-asset-manifest-json'].disabled =
+      busy || assetBulkRunning || !has;
+    els['btn-asset-manifest-csv'].disabled =
+      busy || assetBulkRunning || !has;
+    els['btn-asset-bulk'].disabled =
+      busy || assetBulkRunning || !has;
+    els['btn-asset-bulk-cancel'].disabled = !assetBulkRunning;
+  }
 }
+
+/* Phase 4 Group K1: CSS translation completion summary, copied
+ * identically into popup.js and pill/pill.js; keep the copies
+ * identical. Counts are recomputed from the translation records,
+ * never from a stored summary. Before mapping runs the line says
+ * so honestly and claims no block count. */
+function cssTranslationSummaryLine(blueprint) {
+  var field = blueprint && blueprint.css_translations;
+  if (!field || field.status !== 'recorded' ||
+      !Array.isArray(field.translations)) {
+    return 'CSS translation: not recorded yet (mapping has ' +
+      'not run); no CSS block count is claimed.';
+  }
+  var blocks = 0;
+  var unfillable = 0;
+  var drops = 0;
+  field.translations.forEach(function (record) {
+    if (record.css) blocks++;
+    if (record.status === 'unfillable') unfillable++;
+    drops += (record.sanitization && record.sanitization.counts &&
+      record.sanitization.counts.dropped) || 0;
+  });
+  return 'CSS translation: ' + blocks + ' CSS block(s), ' +
+    unfillable + ' unfillable gap(s), ' + drops +
+    ' sanitization drop(s).';
+}
+
+/* Identical asset summary line for prompt, popup and pill
+ * (Group J2). This function is copied verbatim into
+ * prompt-generator.js, popup.js and pill/pill.js because each
+ * runs in a separate context; keep the copies identical. Counts
+ * are recomputed from the records, never from a stored summary.
+ * Before mapping runs the line says so honestly and claims no
+ * download status. */
+  function assetSummaryLine(blueprint) {
+    var assets = blueprint && Array.isArray(blueprint.assets)
+      ? blueprint.assets : null;
+    if (!assets) {
+      return 'Assets: no asset records in this capture; no ' +
+        'download status is claimed.';
+    }
+    var records = assets.filter(function (a) {
+      return a && a.asset_id;
+    });
+    if (!records.length && assets.length) {
+      return 'Assets: library not recorded yet (mapping has ' +
+        'not run); ' + assets.length + ' discovered asset ' +
+        'reference(s) recorded, no download status is claimed ' +
+        'and nothing has been downloaded.';
+    }
+    var excluded = blueprint.asset_library &&
+      Array.isArray(blueprint.asset_library.excluded)
+      ? blueprint.asset_library.excluded.length : 0;
+    if (!records.length) {
+      return 'Assets: 0 in the asset library (no downloadable ' +
+        'or inline assets were discovered); ' + excluded +
+        ' excluded tracking/hidden; licence unknown - confirm ' +
+        'authorization for any file you add yourself.';
+    }
+    var kinds = ['image', 'video', 'svg', 'font', 'icon',
+      'background', 'poster', 'embed'];
+    var statuses = ['downloadable', 'downloaded', 'restricted',
+      'missing', 'generated_css', 'inline_vector',
+      'external_embed', 'not_verified'];
+    var byKind = {};
+    var byStatus = {};
+    var crossOrigin = 0;
+    var possiblyExpired = 0;
+    records.forEach(function (record) {
+      byKind[record.kind] = (byKind[record.kind] || 0) + 1;
+      byStatus[record.download_status] =
+        (byStatus[record.download_status] || 0) + 1;
+      if (record.provenance &&
+          record.provenance.origin_class === 'cross-origin') {
+        crossOrigin++;
+      }
+      if (record.possibly_expired) possiblyExpired++;
+    });
+    function counted(order, counts) {
+      return order.filter(function (key) {
+        return counts[key];
+      }).map(function (key) {
+        return key + ' ' + counts[key];
+      }).join(', ');
+    }
+    return 'Assets: ' + records.length + ' in library (' +
+      counted(kinds, byKind) + '; status: ' +
+      counted(statuses, byStatus) + '), ' + excluded +
+      ' excluded tracking/hidden, ' + crossOrigin +
+      ' cross-origin' +
+      (possiblyExpired
+        ? ', ' + possiblyExpired + ' possibly expired ' +
+          '(stripped URL parameters)' : '') +
+      ', licence unknown - confirm authorization.';
+  }
 
 /* Pure summary shaping, separated so Node tests can prove the popup
  * summary does not break on the Phase 1 additive keys (B3) or on an
@@ -806,7 +942,7 @@ function blueprintSummaryLines(blueprint) {
     'Sections: ' + sections.length +
       (blueprint.header ? ' + header' : '') + (blueprint.footer ? ' + footer' : ''),
     'Components: ' + components,
-    'Assets: ' + (blueprint.assets ? blueprint.assets.length : 0)
+    assetSummaryLine(blueprint)
   ];
   var summary = blueprint.confidence_summary;
   if (summary && summary.overall && summary.overall.by_label) {
@@ -825,6 +961,7 @@ function blueprintSummaryLines(blueprint) {
       lines.push(line);
     });
   }
+  lines.push(cssTranslationSummaryLine(blueprint));
   if (blueprint.capture_status && blueprint.capture_status !== 'complete') {
     lines.push('Capture status: ' + blueprint.capture_status +
       ' (partial, not a complete capture)');
@@ -862,9 +999,11 @@ function setBlueprint(blueprint) {
   updateActionButtons();
   if (!blueprint) {
     showSummary(null);
+    renderAssetPanel();
     return;
   }
   showSummary(blueprintSummaryLines(blueprint));
+  renderAssetPanel();
 }
 
 /* ------------------------------------------------------------------ */
@@ -1397,6 +1536,7 @@ var TARGET_STACK_FILES = [
   'knowledge/pack-widgets-11.js', 'knowledge/pack-widgets-12.js',
   'knowledge/pack-widgets-13.js', 'knowledge/pack-widgets-14.js',
   'knowledge/pack-widgets-15.js',
+  'privacy.js', 'asset-library.js', 'css-translation.js',
   'mapper.js', 'target-ui.js', 'prompt-generator.js'
 ];
 async function onReadTargetSignals() {
@@ -1452,33 +1592,107 @@ async function targetExportOptions() {
   return PixelForgeTargetUi.exportOptions(res.envelope);
 }
 
-async function onDownloadPrompt() {
-  if (!lastBlueprint) return;
-  if (typeof PixelForgeMasterPrompt === 'undefined' || typeof PixelForgeMapper === 'undefined' ||
-      typeof PF_PACK === 'undefined') {
-    setStatus('The Master Build Prompt generator is not loaded. Reload the extension.', 'error');
-    return;
-  }
-  var md;
-  try {
-    md = PixelForgeMasterPrompt.generate(lastBlueprint,
-      PF_PACK, await targetExportOptions());
-  } catch (err) {
-    setStatus('Master Build Prompt failed: ' + err.message, 'error');
-    return;
-  }
-  var blob = new Blob([md], { type: 'text/markdown' });
+function downloadBlob(blob, filename) {
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
   a.href = url;
-  a.download = 'pixelforge-prompt.md';
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
-  setStatus('Master Build Prompt downloaded. Follow it inside Elementor, or hand it to an AI builder.', 'ok');
 }
 
+function exportStackReady() {
+  return typeof PixelForgeMasterPrompt !== 'undefined' &&
+    typeof PixelForgeMapper !== 'undefined' &&
+    typeof PF_PACK !== 'undefined';
+}
+
+async function buildExportSet(screenshotBytes) {
+  var options = await targetExportOptions();
+  if (screenshotBytes) options.screenshot_bytes = screenshotBytes;
+  var set = PixelForgeMasterPrompt.generateExports(
+    lastBlueprint, PF_PACK, options);
+  lastBlueprint.exports = set.exports_record;
+  await PixelForgeCaptureStore.defaultStore()
+    .saveBlueprint(lastBlueprint);
+  showSummary(blueprintSummaryLines(lastBlueprint));
+  return set;
+}
+
+async function onDownloadGuide(kind) {
+  if (!lastBlueprint) return;
+  if (!exportStackReady()) {
+    setStatus('The build guide generator is not loaded. Reload the extension.', 'error');
+    return;
+  }
+  try {
+    var set = await buildExportSet(null);
+    var file = set.files.filter(function (f) {
+      return f.kind === kind;
+    })[0];
+    downloadBlob(new Blob([file.content],
+      { type: 'text/markdown' }), file.filename);
+    setStatus(file.filename + ' downloaded. ' + set.summary +
+      ' Follow it inside Elementor, or hand it to an AI builder.',
+      set.qa_counts.fail ? 'error' : 'ok');
+  } catch (err) {
+    setStatus('Guide export failed: ' + err.message, 'error');
+  }
+}
+
+function dataUrlToBytes(dataUrl) {
+  var comma = String(dataUrl).indexOf(',');
+  var base64 = comma === -1 ? '' : String(dataUrl).slice(comma + 1);
+  var binary = atob(base64);
+  var bytes = new Uint8Array(binary.length);
+  for (var i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+/* Phase 6 bundle: guides + manifest + screenshot images read
+ * from this device IndexedDB on this explicit click only.
+ * Screenshots can show visible page content; the popup note
+ * warns before sharing. Asset files are never bundled. */
+async function onDownloadBundle() {
+  if (!lastBlueprint) return;
+  if (!exportStackReady()) {
+    setStatus('The build guide generator is not loaded. Reload the extension.', 'error');
+    return;
+  }
+  try {
+    var store = PixelForgeCaptureStore.defaultStore();
+    var entries = (lastBlueprint.screenshots &&
+      lastBlueprint.screenshots.entries) || [];
+    var screenshotBytes = {};
+    for (var i = 0; i < entries.length; i++) {
+      var entry = entries[i];
+      if (entry.status !== 'captured' || !entry.storage ||
+          !entry.storage.ref) continue;
+      var record = await store.getScreenshot(entry.storage.ref);
+      if (record && record.data_url) {
+        screenshotBytes[entry.id] =
+          dataUrlToBytes(record.data_url);
+      }
+    }
+    var set = await buildExportSet(screenshotBytes);
+    var zip = PixelForgeMasterPrompt.buildBundleZip(
+      PixelForgeMasterPrompt.bundleEntries(
+        set, lastBlueprint, screenshotBytes),
+      new Date(set.generated_at));
+    downloadBlob(new Blob([zip], { type: 'application/zip' }),
+      set.filenames.bundle);
+    setStatus(set.filenames.bundle + ' downloaded. ' +
+      set.summary + ' Screenshot images inside can show ' +
+      'visible page content; check before sharing.',
+      set.qa_counts.fail ? 'error' : 'ok');
+  } catch (err) {
+    setStatus('Bundle export failed: ' + err.message, 'error');
+  }
+}
 async function onSend() {
   if (!lastBlueprint || busy) return;
   var base = wpBaseUrl();
@@ -1654,6 +1868,582 @@ async function onCompare() {
   }
 }
 
+
+/* ------------------------------------------------------------------ */
+/* Phase 5 Groups I2/I3/L1: Asset Library panel and user-triggered   */
+/* downloads. The panel renders grouped records with lazy            */
+/* no-referrer thumbnails (preview loads only, gated like downloads: */
+/* no private/token URLs), open-original links, per-asset download,  */
+/* status and reuse. A file is requested only from an explicit       */
+/* Download or Bulk Download click, with credentials omitted, and    */
+/* the real outcome is recorded on the stored Blueprint. Manifest    */
+/* JSON/CSV export never requests an asset file.                     */
+/* ------------------------------------------------------------------ */
+var assetBulkRunning = false;
+var assetBulkCancelRequested = false;
+
+function assetCore() {
+  if (typeof PixelForgeAssets !== 'undefined') {
+    return PixelForgeAssets;
+  }
+  if (typeof require === 'function' &&
+      typeof module !== 'undefined' && module && module.exports) {
+    try { return require('./asset-library.js'); }
+    catch (e) { return null; }
+  }
+  return null;
+}
+
+/* Panel model, pure shaping over the Blueprint so Node tests can
+ * prove grouping, reuse and bulk counts without a DOM. Records
+ * already on the Blueprint are used as-is; a pre-mapping
+ * Blueprint is derived without mutating it (the library is
+ * applied and persisted only on an explicit manifest/download
+ * click, see ensureAssetLibraryApplied). */
+function assetPanelModel(blueprint) {
+  var core = assetCore();
+  var model = { summary_line: assetSummaryLine(blueprint),
+    groups: [], records: [], excluded_count: 0,
+    bulk_eligible: 0, bulk_skipped: [], derived: false,
+    has_capture: !!blueprint };
+  if (!blueprint || !core) return model;
+  var records = (blueprint.assets || []).filter(function (a) {
+    return a && a.asset_id;
+  });
+  var excluded = blueprint.asset_library &&
+    Array.isArray(blueprint.asset_library.excluded)
+    ? blueprint.asset_library.excluded : [];
+  if (!records.length && (blueprint.assets || []).length) {
+    var library = core.buildAssetLibrary(blueprint);
+    records = library.records;
+    excluded = library.excluded;
+    model.derived = true;
+    model.summary_line = assetSummaryLine({
+      assets: records,
+      asset_library: { excluded: excluded } });
+  }
+  model.records = records;
+  model.excluded_count = excluded.length;
+  var sourceUrl = blueprint.source && blueprint.source.url;
+  var plan = core.planBulkDownload(records,
+    { source_url: sourceUrl });
+  model.bulk_eligible = plan.eligible.length;
+  model.bulk_skipped = plan.skipped;
+  var rank = { header: 0, section: 1, footer: 2, page: 3,
+    unknown: 4 };
+  var groups = {};
+  var order = [];
+  records.forEach(function (record) {
+    var usages = Array.isArray(record.used_in) &&
+      record.used_in.length ? record.used_in
+      : [{ location: 'unknown' }];
+    var seen = {};
+    usages.forEach(function (usage) {
+      var key;
+      var title;
+      if (usage.location === 'section') {
+        var name = usage.section_name || usage.section_id ||
+          'Unnamed section';
+        key = 'section:' + name;
+        title = 'Section: ' + name;
+      } else if (usage.location === 'header') {
+        key = 'header'; title = 'Header';
+      } else if (usage.location === 'footer') {
+        key = 'footer'; title = 'Footer';
+      } else if (usage.location === 'page') {
+        key = 'page'; title = 'Page (head and metadata)';
+      } else {
+        key = 'unknown'; title = 'Unknown location';
+      }
+      if (!groups[key]) {
+        groups[key] = { key: key, title: title, entries: [] };
+        order.push(key);
+      }
+      if (!seen[key]) {
+        seen[key] = true;
+        groups[key].entries.push({ record: record,
+          usage: usage, reuse: false, first_group: null });
+      }
+    });
+  });
+  order.sort(function (a, b) {
+    var ra = rank[a.split(':')[0]];
+    var rb = rank[b.split(':')[0]];
+    if (ra !== rb) return ra - rb;
+    return order.indexOf(a) - order.indexOf(b);
+  });
+  var detailed = {};
+  model.groups = order.map(function (key) {
+    var group = groups[key];
+    group.entries.forEach(function (entry) {
+      if (detailed[entry.record.asset_id]) {
+        entry.reuse = true;
+        entry.first_group = detailed[entry.record.asset_id];
+      } else {
+        detailed[entry.record.asset_id] = group.title;
+      }
+    });
+    return group;
+  });
+  return model;
+}
+
+function assetThumbnailUrl(record, sourceUrl) {
+  var core = assetCore();
+  if (!core || !record) return null;
+  if (['image', 'poster', 'icon', 'background', 'svg']
+      .indexOf(record.kind) === -1) return null;
+  var gate = core.validateDownloadUrl(
+    record.resolved_url || record.source_url,
+    { base_url: sourceUrl });
+  return gate.ok ? gate.url : null;
+}
+
+function renderAssetPanel() {
+  if (!els['asset-panel']) return;
+  var core = assetCore();
+  var model = assetPanelModel(lastBlueprint);
+  els['asset-summary'].textContent = lastBlueprint
+    ? model.summary_line +
+      (model.derived
+        ? ' Panel shows the derived library; downloading an ' +
+          'asset or exporting the manifest applies and stores ' +
+          'these records on the Blueprint first.'
+        : '')
+    : 'No capture stored yet. Capture a page first; the ' +
+      'asset library, manifest export and downloads stay ' +
+      'disabled until then.';
+  if (core && els['asset-bulk-note']) {
+    els['asset-bulk-note'].textContent =
+      core.BULK_LICENCE_WARNING +
+      (lastBlueprint
+        ? ' Bulk plan for this capture: ' +
+          model.bulk_eligible + ' same-origin asset(s) ' +
+          'eligible, ' + model.bulk_skipped.length +
+          ' skipped with reasons listed after the run.'
+        : '');
+  }
+  var list = els['asset-list'];
+  list.textContent = '';
+  if (!lastBlueprint) return;
+  if (!model.records.length) {
+    var empty = document.createElement('div');
+    empty.className = 'asset-empty';
+    empty.textContent = 'No assets were discovered on this ' +
+      'page; nothing to download or map.';
+    list.appendChild(empty);
+    return;
+  }
+  var sourceUrl = lastBlueprint.source &&
+    lastBlueprint.source.url;
+  model.groups.forEach(function (group) {
+    var title = document.createElement('div');
+    title.className = 'asset-group-title';
+    title.textContent = group.title + ' (' +
+      group.entries.length + ')';
+    list.appendChild(title);
+    group.entries.forEach(function (entry) {
+      var record = entry.record;
+      var row = document.createElement('div');
+      row.className = 'asset-row';
+      var thumbUrl = assetThumbnailUrl(record, sourceUrl);
+      if (thumbUrl && !entry.reuse) {
+        var img = document.createElement('img');
+        img.className = 'asset-thumb';
+        img.src = thumbUrl;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.referrerPolicy = 'no-referrer';
+        row.appendChild(img);
+      }
+      var meta = document.createElement('div');
+      meta.className = 'asset-meta';
+      var classification = record.classification &&
+        record.classification.value;
+      var head = document.createElement('div');
+      head.className = 'asset-head';
+      head.textContent = record.asset_id + ' - ' + record.kind +
+        (classification ? ' / ' + classification : '') +
+        ' - ' + record.download_status +
+        (entry.reuse
+          ? ' (reused here; full entry under ' +
+            entry.first_group + ')' : '') +
+        ((record.used_in || []).length > 1
+          ? ' - used in ' + record.used_in.length +
+            ' place(s)' : '');
+      meta.appendChild(head);
+      var urlLine = document.createElement('div');
+      urlLine.className = 'asset-url';
+      urlLine.textContent = record.resolved_url ||
+        record.source_url ||
+        '(inline or generated; no file URL)';
+      meta.appendChild(urlLine);
+      var notes = [];
+      if (record.provenance &&
+          record.provenance.origin_class === 'cross-origin') {
+        notes.push('cross-origin, hotlink risk');
+      }
+      if (record.possibly_expired) {
+        notes.push('possibly expired (stripped URL parameters)');
+      }
+      if (record.download && record.download.error) {
+        notes.push(record.download.error);
+      }
+      if (typeof record.file_size === 'number') {
+        notes.push(record.file_size + ' bytes measured');
+      }
+      notes.push('licence unknown - confirm authorization');
+      var noteLine = document.createElement('div');
+      noteLine.className = 'asset-note';
+      noteLine.textContent = notes.join('; ');
+      meta.appendChild(noteLine);
+      row.appendChild(meta);
+      if (!entry.reuse) {
+        var actions = document.createElement('div');
+        actions.className = 'asset-actions';
+        var eligibility = core.downloadEligibility(record,
+          { source_url: sourceUrl });
+        if (eligibility.url) {
+          var open = document.createElement('a');
+          open.className = 'asset-open';
+          open.href = eligibility.url;
+          open.target = '_blank';
+          open.rel = 'noopener noreferrer';
+          open.referrerPolicy = 'no-referrer';
+          open.textContent = 'Open original';
+          actions.appendChild(open);
+        }
+        var download = document.createElement('button');
+        download.type = 'button';
+        download.className = 'asset-download';
+        download.textContent = 'Download';
+        download.disabled = busy || assetBulkRunning ||
+          !eligibility.eligible;
+        download.title = eligibility.eligible
+          ? 'Download this asset file (explicit click; ' +
+            'credentials omitted; outcome recorded)'
+          : eligibility.reason;
+        (function (assetId) {
+          download.addEventListener('click', function () {
+            onAssetDownload(assetId);
+          });
+        })(record.asset_id);
+        actions.appendChild(download);
+        row.appendChild(actions);
+      }
+      list.appendChild(row);
+    });
+  });
+}
+
+/* Apply the library to the stored Blueprint on an explicit
+ * manifest/download click, refresh asset QA, and persist.
+ * Returns true when records are ready. */
+async function ensureAssetLibraryApplied() {
+  var core = assetCore();
+  if (!lastBlueprint || !core) return false;
+  var hasRecords = (lastBlueprint.assets || []).some(
+    function (a) { return a && a.asset_id; });
+  if (hasRecords && lastBlueprint.asset_library) return true;
+  core.applyAssetLibrary(lastBlueprint, {
+    widget_whitelist: typeof PF_PACK !== 'undefined' &&
+      PF_PACK.widgets ? Object.keys(PF_PACK.widgets) : [] });
+  if (typeof PixelForgeCaptureQa !== 'undefined' &&
+      PixelForgeCaptureQa.refreshAssetQa) {
+    PixelForgeCaptureQa.refreshAssetQa(lastBlueprint);
+  }
+  var result = await PixelForgeCaptureStore.defaultStore()
+    .saveBlueprint(lastBlueprint);
+  if (result.stored === 'none') {
+    setStatus('Asset library applied in memory but could not ' +
+      'be stored: ' + result.error, 'error');
+  }
+  showSummary(blueprintSummaryLines(lastBlueprint));
+  renderAssetPanel();
+  updateActionButtons();
+  return true;
+}
+
+/* Persist recorded download outcomes on the stored Blueprint:
+ * summary counts refreshed from the records, asset QA refreshed,
+ * downloaded bytes themselves never stored in the Blueprint. */
+async function persistAssetOutcomes() {
+  var core = assetCore();
+  if (core && lastBlueprint.asset_library) {
+    var counts = core.summarizeAssets(lastBlueprint.assets,
+      lastBlueprint.asset_library.excluded);
+    lastBlueprint.asset_library.total = counts.total;
+    lastBlueprint.asset_library.excluded_count =
+      counts.excluded_count;
+    lastBlueprint.asset_library.cross_origin_count =
+      counts.cross_origin_count;
+    lastBlueprint.asset_library.unknown_origin_count =
+      counts.unknown_origin_count;
+    lastBlueprint.asset_library.possibly_expired_count =
+      counts.possibly_expired_count;
+    lastBlueprint.asset_library.counts_by_kind =
+      counts.counts_by_kind;
+    lastBlueprint.asset_library.counts_by_status =
+      counts.counts_by_status;
+  }
+  if (typeof PixelForgeCaptureQa !== 'undefined' &&
+      PixelForgeCaptureQa.refreshAssetQa) {
+    PixelForgeCaptureQa.refreshAssetQa(lastBlueprint);
+  }
+  var result = await PixelForgeCaptureStore.defaultStore()
+    .saveBlueprint(lastBlueprint);
+  showSummary(blueprintSummaryLines(lastBlueprint));
+  renderAssetPanel();
+  updateActionButtons();
+  return result;
+}
+
+function replaceAssetRecord(updated) {
+  if (!updated || !updated.asset_id) return;
+  lastBlueprint.assets = (lastBlueprint.assets || []).map(
+    function (record) {
+      return record.asset_id === updated.asset_id
+        ? updated : record;
+    });
+}
+
+/* Real request seam: credentials omitted, no referrer forged,
+ * redirects followed but the final URL is re-gated by the core,
+ * body read with the size cap enforced while streaming. */
+async function requestAssetBytes(url) {
+  var core = assetCore();
+  var response = await fetch(url, {
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer',
+    redirect: 'follow'
+  });
+  var contentType = response.headers &&
+    response.headers.get
+    ? response.headers.get('content-type') : null;
+  if (!response.ok) {
+    return { status: response.status,
+      content_type: contentType, bytes: null,
+      final_url: response.url || url };
+  }
+  var declaredLength = response.headers && response.headers.get
+    ? Number(response.headers.get('content-length')) : NaN;
+  if (isFinite(declaredLength) &&
+      declaredLength > core.MAX_DOWNLOAD_BYTES) {
+    if (response.body && response.body.cancel) {
+      try { await response.body.cancel(); } catch (e) { /* */ }
+    }
+    throw new Error('declared content-length ' +
+      declaredLength + ' bytes is over the ' +
+      core.MAX_DOWNLOAD_BYTES + ' byte download cap; the ' +
+      'request was aborted and nothing was saved');
+  }
+  var bytes;
+  if (response.body && response.body.getReader) {
+    var reader = response.body.getReader();
+    var chunks = [];
+    var total = 0;
+    for (;;) {
+      var part = await reader.read();
+      if (part.done) break;
+      total += part.value.length;
+      if (total > core.MAX_DOWNLOAD_BYTES) {
+        try { await reader.cancel(); } catch (e) { /* */ }
+        throw new Error('the file grew over the ' +
+          core.MAX_DOWNLOAD_BYTES + ' byte download cap ' +
+          'while reading; the request was aborted and ' +
+          'nothing was saved');
+      }
+      chunks.push(part.value);
+    }
+    bytes = new Uint8Array(total);
+    var offset = 0;
+    chunks.forEach(function (chunk) {
+      bytes.set(chunk, offset);
+      offset += chunk.length;
+    });
+  } else {
+    bytes = new Uint8Array(await response.arrayBuffer());
+  }
+  return { status: response.status,
+    content_type: contentType, bytes: bytes,
+    final_url: response.url || url };
+}
+
+function saveAssetFile(file) {
+  var blob = new Blob([file.bytes], { type: file.mime_type });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = file.filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+}
+
+async function onAssetDownload(assetId) {
+  var core = assetCore();
+  if (!lastBlueprint || !core || busy || assetBulkRunning) {
+    return;
+  }
+  if (!await ensureAssetLibraryApplied()) return;
+  var record = (lastBlueprint.assets || []).filter(
+    function (a) { return a.asset_id === assetId; })[0];
+  if (!record) return;
+  var needsConfirm = record.possibly_expired ||
+    (record.provenance &&
+      record.provenance.origin_class === 'cross-origin') ||
+    (record.provenance && record.provenance.third_party_host);
+  var acknowledged = false;
+  if (needsConfirm) {
+    acknowledged = window.confirm(
+      'Download ' + record.asset_id + '?\n\n' +
+      core.downloadWarnings(record).join('\n'));
+    if (!acknowledged) {
+      setStatus('Download cancelled; nothing was requested ' +
+        'and no outcome was recorded.', 'ok');
+      return;
+    }
+  }
+  setStatus('Downloading ' + record.asset_id +
+    ' (credentials omitted)...');
+  var result = await core.downloadAsset(record, {
+    user_triggered: true,
+    possibly_expired_acknowledged: acknowledged,
+    source_url: lastBlueprint.source &&
+      lastBlueprint.source.url,
+    requestBytes: requestAssetBytes,
+    saveFile: saveAssetFile,
+    now: function () { return new Date().toISOString(); }
+  });
+  if (result.recorded) {
+    replaceAssetRecord(result.record);
+    var stored = await persistAssetOutcomes();
+    setStatus('Asset ' + assetId + ': ' + result.outcome +
+      (result.filename ? ' as ' + result.filename : '') +
+      (result.bytes !== null && result.bytes !== undefined
+        ? ' (' + result.bytes + ' bytes measured)' : '') +
+      (result.error ? ' - ' + result.error : '') +
+      (stored.stored === 'none'
+        ? ' Outcome recorded in memory only; storing failed: ' +
+          stored.error
+        : ' Outcome recorded on the stored Blueprint.'),
+      result.ok ? 'ok' : 'error');
+  } else {
+    setStatus('Asset ' + assetId + ' not downloaded: ' +
+      result.error, 'error');
+    renderAssetPanel();
+  }
+}
+
+async function onAssetBulkDownload() {
+  var core = assetCore();
+  if (!lastBlueprint || !core || busy || assetBulkRunning) {
+    return;
+  }
+  if (!await ensureAssetLibraryApplied()) return;
+  var model = assetPanelModel(lastBlueprint);
+  var acknowledged = window.confirm(
+    core.BULK_LICENCE_WARNING + '\n\nEligible same-origin ' +
+    'assets: ' + model.bulk_eligible + '. Skipped: ' +
+    model.bulk_skipped.length + ' (listed with reasons ' +
+    'after the run). Continue?');
+  if (!acknowledged) {
+    setStatus('Bulk download cancelled; nothing was ' +
+      'requested.', 'ok');
+    return;
+  }
+  assetBulkRunning = true;
+  assetBulkCancelRequested = false;
+  updateActionButtons();
+  renderAssetPanel();
+  els['asset-progress'].textContent = 'Bulk download ' +
+    'started: 0 of ' + model.bulk_eligible + '...';
+  var result = await core.bulkDownloadAssets(
+    lastBlueprint.assets, {
+      user_triggered: true,
+      licence_acknowledged: true,
+      source_url: lastBlueprint.source &&
+        lastBlueprint.source.url,
+      requestBytes: requestAssetBytes,
+      saveFile: saveAssetFile,
+      now: function () { return new Date().toISOString(); },
+      isCancelled: function () {
+        return assetBulkCancelRequested;
+      },
+      onProgress: function (progress) {
+        els['asset-progress'].textContent =
+          'Bulk download: ' + progress.index + ' of ' +
+          progress.total + ' (' + progress.asset_id + ': ' +
+          progress.outcome + ')...';
+      }
+    });
+  result.results.forEach(function (entry) {
+    replaceAssetRecord(entry.record);
+  });
+  assetBulkRunning = false;
+  var stored = await persistAssetOutcomes();
+  var downloaded = result.results.filter(function (entry) {
+    return entry.outcome === 'downloaded';
+  }).length;
+  var failed = result.results.length - downloaded;
+  els['asset-progress'].textContent =
+    'Bulk download ' + (result.cancelled ? 'cancelled' :
+      'finished') + ': ' + downloaded + ' downloaded, ' +
+    failed + ' restricted/missing with recorded errors, ' +
+    result.skipped.length + ' skipped.' +
+    (result.skipped.length
+      ? ' Skipped: ' + result.skipped.map(function (skip) {
+          return skip.asset_id + ' (' + skip.reason + ')';
+        }).join('; ') + '.'
+      : '') +
+    (stored.stored === 'none'
+      ? ' Outcomes recorded in memory only; storing failed: ' +
+        stored.error
+      : ' Outcomes recorded on the stored Blueprint.');
+  setStatus('Bulk download ' +
+    (result.cancelled ? 'cancelled' : 'finished') + ': ' +
+    downloaded + ' downloaded, ' + failed + ' failed with ' +
+    'recorded errors, ' + result.skipped.length +
+    ' skipped.', failed ? 'error' : 'ok');
+  updateActionButtons();
+  renderAssetPanel();
+}
+
+function onAssetBulkCancel() {
+  if (!assetBulkRunning) return;
+  assetBulkCancelRequested = true;
+  els['asset-progress'].textContent = 'Cancelling after the ' +
+    'file in flight finishes and records its outcome...';
+}
+
+async function onAssetManifest(format) {
+  var core = assetCore();
+  if (!lastBlueprint || !core || busy || assetBulkRunning) {
+    return;
+  }
+  if (!await ensureAssetLibraryApplied()) return;
+  var isCsv = format === 'csv';
+  var text = isCsv
+    ? core.buildManifestCsv(lastBlueprint)
+    : JSON.stringify(core.buildManifest(lastBlueprint),
+        null, 2);
+  var blob = new Blob([text], {
+    type: isCsv ? 'text/csv' : 'application/json' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'pixelforge-asset-manifest.' +
+    (isCsv ? 'csv' : 'json');
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  setStatus('Asset manifest (' + (isCsv ? 'CSV' : 'JSON') +
+    ') downloaded. ' + assetSummaryLine(lastBlueprint) +
+    ' No asset file was requested for the manifest.', 'ok');
+}
+
 /* Node test export (Phase 1 B3/B5): inert in the popup, which has no
  * Node process or CommonJS module. */
 if (typeof module !== 'undefined' && module && module.exports &&
@@ -1661,6 +2451,9 @@ if (typeof module !== 'undefined' && module && module.exports &&
   module.exports = {
     acceptsSchemaVersion: acceptsSchemaVersion,
     blueprintSummaryLines: blueprintSummaryLines,
+    cssTranslationSummaryLine: cssTranslationSummaryLine,
+    assetSummaryLine: assetSummaryLine,
+    assetPanelModel: assetPanelModel,
     captureControlsLines: captureControlsLines,
     progressText: progressText,
     responsiveScanSummaryLines: responsiveScanSummaryLines,

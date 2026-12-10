@@ -680,8 +680,12 @@ test('C3 prompt device table and lines mention auto-captured menu', async functi
     });
   } finally { restore(); }
   var md = promptGen.generate(bp, globalThis.PF_PACK);
-  assert.match(md, /\| Menu state \|/);
-  assert.match(md, /auto-opened menu captured, close verified/);
+  /* Phase 6 (G1): the header device table lives in the
+   * standalone Header Builder Guide, not the main guide. */
+  var headerMd = promptGen.generateHeaderGuide(bp,
+    globalThis.PF_PACK);
+  assert.match(headerMd, /\| Menu state \|/);
+  assert.match(headerMd, /auto-opened menu captured, close verified/);
   assert.match(md, /Mobile\/tablet menu \(auto-captured\)/);
   assert.ok(!md.includes('Open states are captured only when'));
   assert.ok(!/—|–/.test(md), 'no em/en dashes in prompt');

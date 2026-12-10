@@ -32,6 +32,30 @@
 (function (root) {
   'use strict';
 
+  /* Phase 4 Groups D/E: the CSS translation core (sanitizer,
+   * selector construction and validation) loads before this file
+   * in popup.html and the prompt-stack injection lists. In Node
+   * tests that require mapper.js directly, fall back to requiring
+   * the sibling module so the safety contract can never be
+   * silently absent. */
+  var cssTranslation = root.PixelForgeCssTranslation || null;
+  if (!cssTranslation && typeof require === 'function' &&
+      typeof module !== 'undefined' && module && module.exports) {
+    try { cssTranslation = require('./css-translation.js'); }
+    catch (e) { cssTranslation = null; }
+  }
+
+  /* Phase 5 Groups B/D: the asset-library core normalizes capture
+   * discovery into deduplicated records at mapping time. It loads
+   * before this file in popup.html and the prompt-stack injection
+   * lists; in Node, fall back to requiring the sibling module. */
+  var assetLibrary = root.PixelForgeAssets || null;
+  if (!assetLibrary && typeof require === 'function' &&
+      typeof module !== 'undefined' && module && module.exports) {
+    try { assetLibrary = require('./asset-library.js'); }
+    catch (e) { assetLibrary = null; }
+  }
+
   var DEVICE_ORDER = ['laptop', 'tablet_extra', 'tablet', 'mobile_extra', 'mobile'];
   var DEVICE_LABEL = {
     desktop: 'Desktop', laptop: 'Laptop', tablet_extra: 'Tablet Extra',
@@ -100,6 +124,7 @@
   /* Helpers                                                           */
   /* ---------------------------------------------------------------- */
   function str(v) { return v === undefined || v === null ? '' : String(v); }
+  function trim(v) { return str(v).replace(/^\s+|\s+$/g, ''); }
   function has(v) { return v !== undefined && v !== null && String(v) !== ''; }
   function isTransparent(v) {
     if (!has(v)) return false;
@@ -196,9 +221,10 @@
       }
     }
     if (!Object.keys(targets).length) {
-      var base = entry &&
-        entry.advanced_selector_target === 'widget-container'
-        ? 'selector > .elementor-widget-container' : 'selector';
+      var base = cssTranslation
+        ? cssTranslation.flavourBase(entry &&
+            entry.advanced_selector_target)
+        : 'selector';
       ['root', 'main', 'shadow'].forEach(function (slot) {
         targets[slot] = { target: base, verification: {
           status: entry ? 'pack-note-supported' : 'Not Detected',
@@ -4104,9 +4130,31 @@
           entry.advanced_selector_target + '" for widget "' +
           rec.widget + '"');
       }
-      if (rec.gap.css &&
-          !/^\s*selector(\s|\.|#|:|\[|>|\{)/.test(rec.gap.css) &&
-          rec.gap.css.indexOf('selector') === -1) {
+      /* Phase 4 J2: scope is checked over the final translated
+       * CSS, rule by rule, media wrappers included; a selector
+       * keyword merely present somewhere in the text no longer
+       * passes a block whose rules leak. */
+      if (rec.gap.css && cssTranslation) {
+        var parsedFinal = cssTranslation.parseCss(rec.gap.css);
+        if (!parsedFinal.rules.length) {
+          scopeProblems.push((rec.decision_id || 'gap') +
+            ' gap CSS holds no rule in its final form');
+        }
+        parsedFinal.rules.forEach(function (rule) {
+          cssTranslation.selectorGrammarProblems(rule.selector)
+            .forEach(function (problem) {
+              scopeProblems.push((rec.decision_id || 'gap') +
+                ' final CSS rule "' + rule.selector +
+                '" is not selector-scoped: ' + problem);
+            });
+        });
+        parsedFinal.at_rules.forEach(function (at) {
+          scopeProblems.push((rec.decision_id || 'gap') +
+            ' final CSS carries a ' + at.name +
+            ' at-rule; only generated @media is allowed');
+        });
+      } else if (rec.gap.css &&
+          !/^\s*selector(\s|\.|#|:|\[|>|\{)/.test(rec.gap.css)) {
         scopeProblems.push((rec.decision_id || 'gap') +
           ' gap CSS does not start from the selector keyword');
       }
@@ -4140,17 +4188,19 @@
       var css = rec.gap.css || '';
       var m = css.match(/content\s*:\s*["']([^"']+)["']/);
       if (m && m[1].trim()) {
+        /* L1: never echo the content text itself into QA
+         * detail, limitations or the prompt. */
         contentProblems.push((rec.decision_id || 'gap') +
-          ' gap CSS carries visible content text ("' +
-          m[1].slice(0, 40) + '") instead of a native ' +
-          'editable field');
+          ' gap CSS carries visible content text (value ' +
+          'withheld) instead of a native editable field');
       }
       var c = rec.gap.classification || {};
       if (c.property === 'content' && c.value &&
+          String(c.value).indexOf('[redacted:') !== 0 &&
           String(c.value).replace(/["'\s]/g, '')) {
         contentProblems.push((rec.decision_id || 'gap') +
-          ' gap classification carries content value ' +
-          c.value + ' in CSS');
+          ' gap classification carries a content value ' +
+          '(withheld) in CSS');
       }
     });
     checks.push(check('mapping-content-editable',
@@ -4306,6 +4356,287 @@
           'untraceable or Low classification force Low).'));
     return checks;
   }
+  /* ---------------------------------------------------------------- */
+  /* Phase 4 Group J1: CSS QA check family (v4 24.3 and 24.4 CSS   */
+  /* parts, audit G11 CSS remainder). Pure over the translation    */
+  /* records and decisions; runs at mapping time beside mapping    */
+  /* QA, group "css" in capture_qa. A Blueprint with no recorded   */
+  /* translations is not-applicable, never a soft pass.            */
+  /* ---------------------------------------------------------------- */
+  var CSS_QA_IDS = [
+    'css-scoped-with-selector',
+    'css-flavour-match',
+    'css-unsafe-filtered',
+    'css-placement-complete',
+    'css-limitation-labelled',
+    'css-duplicate-documented',
+    'css-media-labelled',
+    'css-content-not-in-css',
+    'css-url-labelled',
+    'css-syntax-valid'
+  ];
+  function cssQaRecords(blueprint, plan) {
+    if (plan && Array.isArray(plan.translations)) {
+      return plan.translations;
+    }
+    if (plan && plan.css_translations &&
+        Array.isArray(plan.css_translations.translations)) {
+      return plan.css_translations.translations;
+    }
+    var field = blueprint && blueprint.css_translations;
+    if (field && field.status === 'recorded' &&
+        Array.isArray(field.translations)) {
+      return field.translations;
+    }
+    return null;
+  }
+  function cssQaChecks(blueprint, pack, plan) {
+    pack = pack || {};
+    function check(id, status, detail) {
+      return { id: id, group: 'css', status: status,
+        detail: detail };
+    }
+    var records = cssQaRecords(blueprint, plan);
+    if (!records) {
+      return CSS_QA_IDS.map(function (id) {
+        return check(id, 'not-applicable',
+          'CSS translation has not run for this Blueprint, so ' +
+          'no translation record exists to check; CSS QA is ' +
+          'Not Detected, not passed.');
+      });
+    }
+    var decisions = mappingQaDecisions(blueprint, plan) || [];
+    var byDecision = {};
+    decisions.forEach(function (d) { byDecision[d.id] = d; });
+    var widgets = pack.widgets || {};
+    var problems = {};
+    CSS_QA_IDS.forEach(function (id) { problems[id] = []; });
+    function bad(id, record, message) {
+      problems[id].push((record.id || 'record') + ' ' + message);
+    }
+    records.forEach(function (record) {
+      var css = record.css || null;
+      var parsed = css && cssTranslation
+        ? cssTranslation.parseCss(css) : null;
+      /* Scoped with selector: every final rule, media included. */
+      if (css) {
+        if (!parsed || !parsed.rules.length) {
+          bad('css-scoped-with-selector', record,
+            'carries CSS with no parseable rule');
+        } else {
+          parsed.rules.forEach(function (rule) {
+            cssTranslation.selectorGrammarProblems(rule.selector)
+              .forEach(function (problem) {
+                bad('css-scoped-with-selector', record,
+                  'rule "' + rule.selector + '": ' + problem);
+              });
+          });
+          parsed.at_rules.forEach(function (at) {
+            bad('css-scoped-with-selector', record,
+              'carries a ' + at.name + ' at-rule; only ' +
+              'generated @media is allowed');
+          });
+        }
+      }
+      if (!record.selector || !record.selector.text ||
+          (cssTranslation && cssTranslation
+            .selectorGrammarProblems(record.selector.text)
+            .length)) {
+        bad('css-scoped-with-selector', record,
+          'selector text is missing or not selector-scoped');
+      }
+      /* Flavour match against the pack record for the decision. */
+      var decision = byDecision[record.decision_ref];
+      var widget = decision && decision.chosen &&
+        decision.chosen.widget;
+      var entry = widget && widgets[widget];
+      var flavour = record.selector && record.selector.flavour;
+      if (!flavour) {
+        bad('css-flavour-match', record,
+          'records no selector flavour');
+      } else if (entry && widget !== 'container' &&
+          entry.advanced_selector_target &&
+          flavour !== entry.advanced_selector_target) {
+        bad('css-flavour-match', record,
+          'flavour "' + flavour + '" does not match the pack ' +
+          'flavour "' + entry.advanced_selector_target +
+          '" for widget "' + widget + '"');
+      } else if (record.placement &&
+          record.placement.target_kind === 'container' &&
+          flavour !== 'wrapper') {
+        bad('css-flavour-match', record,
+          'container block flavour "' + flavour +
+          '" is not the wrapper flavour');
+      }
+      /* Unsafe filtered: stored CSS is a sanitizer fixed point. */
+      if (css && cssTranslation) {
+        cssTranslation.findUnsafeCss(css, record)
+          .forEach(function (problem) {
+            bad('css-unsafe-filtered', record, problem);
+          });
+      }
+      /* Placement complete (v4 9.4). */
+      var placement = record.placement || {};
+      ['target_name', 'hierarchy_path', 'paste_location',
+       'selector_statement', 'responsive_behaviour']
+        .forEach(function (key) {
+          if (!placement[key]) {
+            bad('css-placement-complete', record,
+              'placement lacks ' + key);
+          }
+        });
+      if (placement.uses_selector !== true) {
+        bad('css-placement-complete', record,
+          'placement does not state selector use');
+      }
+      if (!Array.isArray(placement.left_to_native)) {
+        bad('css-placement-complete', record,
+          'placement lacks the left-to-native list');
+      }
+      var classAssignment = placement.class_assignment;
+      if (!classAssignment ||
+          typeof classAssignment.required !== 'boolean' ||
+          (classAssignment.required &&
+            !classAssignment.instruction)) {
+        bad('css-placement-complete', record,
+          'placement lacks a complete class assignment ' +
+          'instruction');
+      }
+      /* Limitation labelled. */
+      if (!record.limitation || !record.gap_kind) {
+        bad('css-limitation-labelled', record,
+          'does not name the limitation and gap kind it covers');
+      }
+      /* Duplicate documented: decision duplicate check plus any
+       * undocumented overlap recorded on the record itself. */
+      if (decision && decision.duplicate_css_check &&
+          decision.duplicate_css_check.status === 'fail' &&
+          (decision.css_translation_ids || [])
+            .indexOf(record.id) !== -1) {
+        bad('css-duplicate-documented', record,
+          'decision carries undocumented native and CSS ' +
+          'duplicate(s)');
+      }
+      ((record.validation &&
+        record.validation.duplicate_overlap) || [])
+        .forEach(function (overlap) {
+          if (!overlap.reason && !overlap.documented) {
+            bad('css-duplicate-documented', record,
+              'overlap on "' + overlap.property +
+              '" has no documented reason');
+          }
+        });
+      /* Media labelled: a media-scoped block states it, and a
+       * record claiming media scope actually carries @media. */
+      var hasMedia = !!(css && css.indexOf('@media') !== -1);
+      var behaviour = record.responsive_behaviour || '';
+      if (hasMedia && behaviour.indexOf('media-scoped') !== 0) {
+        bad('css-media-labelled', record,
+          'carries @media CSS but its responsive behaviour ' +
+          'does not label it media-scoped');
+      }
+      if (!hasMedia && behaviour.indexOf('media-scoped') === 0 &&
+          record.status !== 'unfillable') {
+        bad('css-media-labelled', record,
+          'claims media-scoped behaviour but carries no ' +
+          '@media block');
+      }
+      /* Content not in CSS; the named exception is pseudo-element
+       * decoration content, recorded as decoration only. */
+      if (parsed) {
+        parsed.rules.forEach(function (rule) {
+          var isPseudo = /::(before|after)$/.test(rule.selector);
+          rule.declarations.forEach(function (decl) {
+            if (decl.property !== 'content') return;
+            var value = String(decl.value || '')
+              .replace(/^["']|["']$/g, '');
+            if (!isPseudo && value.trim()) {
+              bad('css-content-not-in-css', record,
+                'carries content text on the element itself; ' +
+                'content stays in native editable fields (the ' +
+                'only exception is pseudo-element decoration ' +
+                'content, recorded as decoration)');
+            }
+          });
+        });
+      }
+      /* URL labelled: every url() in final CSS has a record label
+       * with an asset reference; unknown origin stays explicit. */
+      if (css && cssTranslation) {
+        var labels = (record.sanitization &&
+          record.sanitization.url_labels) || [];
+        var found = cssTranslation.sanitizeCss(css, {
+          justified_important: (record.sanitization &&
+            record.sanitization.justified_important) || []
+        });
+        found.url_labels.forEach(function (label) {
+          var covered = labels.some(function (r) {
+            return r.url === label.url &&
+              r.origin_class === label.origin_class &&
+              r.asset_reference;
+          });
+          if (!covered) {
+            bad('css-url-labelled', record,
+              'url() "' + label.url + '" (' +
+              label.origin_class + ') has no recorded label ' +
+              'with an asset reference');
+          }
+        });
+      }
+      /* Syntax valid. */
+      if (css && cssTranslation) {
+        var syntax = cssTranslation.validateCssSyntax(css);
+        if (!syntax.valid) {
+          bad('css-syntax-valid', record,
+            'CSS is not syntactically valid: ' +
+            syntax.problems.join('; '));
+        }
+      }
+      if (record.status === 'emitted' && !css) {
+        bad('css-syntax-valid', record,
+          'is emitted but carries no CSS block');
+      }
+    });
+    var passDetail = {
+      'css-scoped-with-selector': records.length +
+        ' translation record(s); every final CSS rule starts ' +
+        'from the selector keyword, media wrappers included, ' +
+        'with no global, source or brittle selector.',
+      'css-flavour-match': 'Every block flavour matches the ' +
+        'pack advanced_selector_target for its widget (wrapper ' +
+        'for containers).',
+      'css-unsafe-filtered': 'Stored CSS is a sanitizer fixed ' +
+        'point: no expression(), behaviour binding, @import, ' +
+        'script URL, content-hiding rule or unjustified ' +
+        '!important survives.',
+      'css-placement-complete': 'Every block names hierarchy ' +
+        'path, paste location, class instruction, selector ' +
+        'statement, responsive behaviour and left-to-native ' +
+        'properties.',
+      'css-limitation-labelled': 'Every block names the ' +
+        'limitation and gap kind it covers.',
+      'css-duplicate-documented': 'No undocumented native and ' +
+        'CSS overlap; documented overlaps carry their reason.',
+      'css-media-labelled': 'Media-scoped blocks are labelled ' +
+        'media-scoped with their range; no block claims media ' +
+        'scope it does not carry.',
+      'css-content-not-in-css': 'No page content is locked in ' +
+        'CSS; the only content declaration allowed is ' +
+        'pseudo-element decoration content, recorded as ' +
+        'decoration only.',
+      'css-url-labelled': 'Every url() carries a recorded ' +
+        'origin label and a Phase 5 asset reference; unknown ' +
+        'origin stays explicit.',
+      'css-syntax-valid': 'Every emitted block parses clean: ' +
+        'balanced braces, known properties, sane values.'
+    };
+    return CSS_QA_IDS.map(function (id) {
+      return check(id, problems[id].length ? 'fail' : 'pass',
+        problems[id].length
+          ? problems[id].slice(0, 5).join('; ') + '.'
+          : passDetail[id]);
+    });
+  }
   /* L1/L2: merge the mapping family into capture_qa, recompute
    * counts, and mirror failures into limitations (Mapping QA:
    * prefix) and confidence_summary.not_detected (kind
@@ -4313,18 +4644,40 @@
    * after fixing the input prunes stale failures. */
   function applyMappingQa(blueprint, pack, plan) {
     var mappingChecks = mappingQaChecks(blueprint, pack, plan);
+    /* Phase 4 J1/J2: the CSS family runs beside mapping QA and
+     * replaces any earlier CSS checks, so a re-map prunes stale
+     * CSS failures exactly like stale mapping failures. */
+    var cssChecks = cssQaChecks(blueprint, pack, plan);
+    /* Phase 5 Group K1: the assets family runs beside mapping
+     * and CSS QA over the library records applied above, and
+     * replaces any earlier asset checks so a re-map or a
+     * recorded download outcome prunes stale failures. */
+    var assetChecks = assetLibrary && assetLibrary.assetQaChecks
+      ? assetLibrary.assetQaChecks(blueprint) : [];
     var existing = blueprint.capture_qa &&
       Array.isArray(blueprint.capture_qa.checks)
       ? blueprint.capture_qa.checks.filter(function (c) {
-          return c.group !== 'mapping';
+          return c.group !== 'mapping' && c.group !== 'css' &&
+            c.group !== 'assets';
         }) : [];
-    var checks = existing.concat(mappingChecks);
+    var checks = existing.concat(mappingChecks).concat(cssChecks)
+      .concat(assetChecks);
     var counts = { pass: 0, fail: 0, 'not-applicable': 0 };
     checks.forEach(function (c) { counts[c.status]++; });
     var mappingCounts = { pass: 0, fail: 0,
       'not-applicable': 0 };
     mappingChecks.forEach(function (c) {
       mappingCounts[c.status]++;
+    });
+    var cssCounts = { pass: 0, fail: 0,
+      'not-applicable': 0 };
+    cssChecks.forEach(function (c) {
+      cssCounts[c.status]++;
+    });
+    var assetCounts = { pass: 0, fail: 0,
+      'not-applicable': 0 };
+    assetChecks.forEach(function (c) {
+      assetCounts[c.status]++;
     });
     blueprint.capture_qa = {
       status: counts.fail ? 'fail' : 'pass',
@@ -4334,40 +4687,60 @@
       note: 'Capture, measurement and responsive QA (v4 24.1, ' +
         '24.2, Phase 2 Group N) plus Elementor mapping QA ' +
         '(v4 24.3, Phase 3 Group L) computed at mapping time ' +
-        'and refreshed when target facts change. Mapping ' +
+        'and refreshed when target facts change, plus CSS ' +
+        'translation QA (v4 24.3 and 24.4 CSS parts, Phase 4 ' +
+        'Group J), plus asset library QA (v4 24.4 asset ' +
+        'parts, Phase 5 Group K1). Mapping, CSS and asset ' +
         'failures mirror into limitations and the confidence ' +
         'summary.',
       counts: counts,
       mapping_counts: mappingCounts,
+      css_counts: cssCounts,
+      asset_counts: assetCounts,
       checks: checks
     };
     blueprint.limitations = (blueprint.limitations || [])
       .filter(function (line) {
-        return line.indexOf('Mapping QA:') !== 0;
+        return line.indexOf('Mapping QA:') !== 0 &&
+          line.indexOf('CSS QA:') !== 0 &&
+          line.indexOf('Asset QA:') !== 0;
       });
-    mappingChecks.filter(function (c) {
-      return c.status === 'fail';
-    }).forEach(function (c) {
-      blueprint.limitations.push('Mapping QA: ' + c.id +
-        ' failed - ' + c.detail);
-    });
+    mappingChecks.concat(cssChecks).concat(assetChecks)
+      .filter(function (c) {
+        return c.status === 'fail';
+      }).forEach(function (c) {
+        blueprint.limitations.push(
+          (c.group === 'css' ? 'CSS QA: '
+            : c.group === 'assets' ? 'Asset QA: '
+            : 'Mapping QA: ') +
+          c.id + ' failed - ' + c.detail);
+      });
     var summary = blueprint.confidence_summary;
     if (summary && Array.isArray(summary.not_detected)) {
       summary.not_detected = summary.not_detected.filter(
-        function (rec) { return rec.kind !== 'mapping-qa'; });
-      mappingChecks.filter(function (c) {
-        return c.status === 'fail';
-      }).forEach(function (c) {
-        summary.not_detected.push({
-          kind: 'mapping-qa',
-          label: 'Not Detected',
-          reason: 'Mapping QA check ' + c.id + ' failed: ' +
-            c.detail,
-          count: 1,
-          affects_reconstruction: true,
-          examples: [{ check_id: c.id, group: c.group }]
+        function (rec) {
+          return rec.kind !== 'mapping-qa' &&
+            rec.kind !== 'css-qa' &&
+            rec.kind !== 'asset-qa';
         });
-      });
+      mappingChecks.concat(cssChecks).concat(assetChecks)
+        .filter(function (c) {
+          return c.status === 'fail';
+        }).forEach(function (c) {
+          summary.not_detected.push({
+            kind: c.group === 'css' ? 'css-qa'
+              : c.group === 'assets' ? 'asset-qa'
+              : 'mapping-qa',
+            label: 'Not Detected',
+            reason: (c.group === 'css' ? 'CSS QA check '
+              : c.group === 'assets' ? 'Asset QA check '
+              : 'Mapping QA check ') + c.id + ' failed: ' +
+              c.detail,
+            count: 1,
+            affects_reconstruction: true,
+            examples: [{ check_id: c.id, group: c.group }]
+          });
+        });
     }
     return blueprint.capture_qa;
   }
@@ -4909,6 +5282,8 @@
       gap_classifications: gaps.map(function (g) {
         return g.classification || null;
       }).filter(Boolean),
+      css_translation_ids: (mapped.css_translations || []).map(
+        function (r) { return r.id; }),
       duplicate_css_check: mapped.duplicate_css_check || null,
       advanced_matching: mapped.advanced_matching || null,
       responsive_decisions: mapped.responsive_decisions || [],
@@ -5572,7 +5947,11 @@
         values.push({
           selector: r.selector, value: r.declarations[prop],
           origin: r.origin || 'author',
-          important: !!(r.important && r.important.indexOf(prop) !== -1)
+          important: !!(r.important && r.important.indexOf(prop) !== -1),
+          media_queries: r.media_queries || [],
+          cascade_index: r.cascade_index === undefined
+            ? null : r.cascade_index,
+          conditional_context: r.conditional_context || null
         });
       }
     });
@@ -5583,9 +5962,34 @@
         selector: 'inline style', value: inline.declarations[prop],
         origin: 'inline',
         important: !!(inline.important &&
-          inline.important.indexOf(prop) !== -1)
+          inline.important.indexOf(prop) !== -1),
+        media_queries: inline.media_queries || [],
+        cascade_index: null,
+        conditional_context: null
       });
     }
+    return values;
+  }
+  /* Phase 4 C1: authored declarations for one property on a
+   * pseudo-element layer, same evidence shape as authoredValues. */
+  function pseudoAuthoredValues(comp, which, prop) {
+    var values = [];
+    var rules = (comp.hifi && comp.hifi.pseudo &&
+      comp.hifi.pseudo[which]) || [];
+    rules.forEach(function (r) {
+      if (r.declarations && r.declarations[prop] !== undefined) {
+        values.push({
+          selector: r.selector, value: r.declarations[prop],
+          origin: r.origin || 'author',
+          important: !!(r.important &&
+            r.important.indexOf(prop) !== -1),
+          media_queries: r.media_queries || [],
+          cascade_index: r.cascade_index === undefined
+            ? null : r.cascade_index,
+          conditional_context: r.conditional_context || null
+        });
+      }
+    });
     return values;
   }
   function authoredValue(comp, prop) {
@@ -5618,6 +6022,603 @@
     });
     if (inlineNormal.length) return inlineNormal[inlineNormal.length - 1].value;
     return v[v.length - 1].value;
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Phase 4 Group F: gap coverage completion plans                    */
+  /*                                                                   */
+  /* Each plan splits native versus gap by pack control existence and  */
+  /* captured value shape, never by assumption. styleLines,            */
+  /* containerNativeLines and gapCss all read the same plan, so a      */
+  /* property is native-assigned or gap CSS, never both and never      */
+  /* silently dropped. Values are exact as authored (Source) or        */
+  /* computed (Measured); a value that was not captured is absent.     */
+  /* ---------------------------------------------------------------- */
+  function capturedValue(comp, prop) {
+    var authored = authoredValue(comp, prop);
+    if (authored) return authored;
+    var s = comp.styles || {};
+    return has(s[prop]) ? s[prop] : '';
+  }
+  function planSets(key, entry, pack) {
+    var flavour = key === 'container' ? 'wrapper'
+      : selectorFlavourOf(entry);
+    return {
+      set: controlSet(key === 'container'
+        ? (pack && pack.container) || entry : entry),
+      advSet: advancedSet(pack || {}),
+      flavour: flavour,
+      advancedApplies: key !== 'container' &&
+        advancedApplies(flavour)
+    };
+  }
+  function planControl(sets, key, baseId) {
+    if (sets.set[baseId]) {
+      return { control_id: baseId,
+        source: key === 'container' ? 'container' : 'widget' };
+    }
+    if (sets.advancedApplies && sets.advSet['_' + baseId]) {
+      return { control_id: '_' + baseId, source: 'advanced' };
+    }
+    return null;
+  }
+  var BG_DEFAULTS = {
+    'background-size': /^(auto|auto auto)$/i,
+    'background-position': /^(0% 0%|0px 0px|left top)$/i,
+    'background-repeat': /^repeat$/i,
+    'background-attachment': /^scroll$/i,
+    'background-blend-mode': /^normal(,\s*normal)*$/i,
+    'background-clip': /^border-box$/i,
+    'background-origin': /^padding-box$/i
+  };
+  function backgroundPlan(comp, key, entry, pack) {
+    var sets = planSets(key, entry, pack);
+    var s = comp.styles || {};
+    var bgImg = capturedValue(comp, 'background-image');
+    var gradientText = (key === 'heading' ||
+      key === 'text-editor') && bgImg.indexOf('gradient') !== -1 &&
+      (isTransparent(s.color) ||
+        /transparent/i.test(capturedValue(comp,
+          '-webkit-text-fill-color')));
+    if (!bgImg || bgImg === 'none' || gradientText) {
+      return { mode: gradientText ? 'gradient-text' : 'none',
+        declarations: [], layers: [] };
+    }
+    var layers = cssTranslation
+      ? cssTranslation.splitLayers(bgImg)
+      : splitTopLevel(bgImg, ',');
+    var extraProps = ['background-size', 'background-position',
+      'background-repeat', 'background-attachment',
+      'background-blend-mode', 'background-clip',
+      'background-origin'];
+    var extras = [];
+    extraProps.forEach(function (prop) {
+      var value = capturedValue(comp, prop);
+      if (value && !BG_DEFAULTS[prop].test(trim(value))) {
+        extras.push({ property: prop, value: value });
+      }
+    });
+    var declarations = [{ property: 'background-image',
+      value: bgImg }].concat(extras);
+    var blend = extras.some(function (d) {
+      return d.property === 'background-blend-mode';
+    });
+    var clipOrOrigin = extras.some(function (d) {
+      return d.property === 'background-clip' ||
+        d.property === 'background-origin';
+    });
+    var imageControl = planControl(sets, key, 'background_image');
+    var gradientControl = planControl(sets, key,
+      'background_background') && planControl(sets, key,
+      'background_gradient_type')
+      ? planControl(sets, key, 'background_background') : null;
+    var controls = {
+      image: imageControl,
+      gradient: gradientControl,
+      size: planControl(sets, key, 'background_size'),
+      position: planControl(sets, key, 'background_position'),
+      repeat: planControl(sets, key, 'background_repeat'),
+      attachment: planControl(sets, key, 'background_attachment')
+    };
+    var pattern = layers.some(function (layer) {
+      return cssTranslation &&
+        cssTranslation.isPatternGradient(layer);
+    });
+    function gap(name, reason, fidelity) {
+      return { mode: 'gap', name: name, reason: reason,
+        declarations: declarations, layers: layers,
+        controls: controls, fidelity: fidelity || {
+          label: 'exact',
+          alternative: null,
+          reason: 'the captured declarations are emitted ' +
+            'exactly, scoped with the selector keyword' } };
+    }
+    if (layers.length > 1) {
+      return gap(pattern
+        ? 'Background pattern (multiple layers)'
+        : 'Multiple background layers',
+        'The native background controls hold a single background ' +
+        'layer; this element carries ' + layers.length +
+        ' captured layers with their size, position and repeat ' +
+        'values, which cannot be entered as one native setting. ' +
+        'Padding, radius and background colour stay native.');
+    }
+    if (pattern) {
+      return gap('Background pattern',
+        'The native gradient controls hold a smooth two-stop ' +
+        'gradient and cannot tile this pattern (repeating, conic ' +
+        'or hard-stop radial shape with its captured ' +
+        'background-size); only the pattern declarations are ' +
+        'Custom CSS, padding and radius stay native (v4 9.5).');
+    }
+    if (bgImg.indexOf('gradient') !== -1) {
+      if (gradientControl && !blend && !clipOrOrigin) {
+        return { mode: 'native', native_kind: 'gradient',
+          declarations: declarations, layers: layers,
+          controls: controls };
+      }
+      return gap(key === 'form' ? 'Gradient submit button'
+          : key === 'button' ? 'Gradient button background'
+          : 'Gradient background',
+        blend || clipOrOrigin
+          ? 'The captured gradient carries a blend mode or clip/' +
+            'origin value the native gradient controls cannot ' +
+            'represent, so the exact declarations stay a gap.'
+          : 'This pack record carries no verified gradient ' +
+            'background controls for this element, so the exact ' +
+            'gradient stays a gap.');
+    }
+    if (/^url\(/i.test(trim(bgImg))) {
+      if (imageControl && !blend && !clipOrOrigin) {
+        return { mode: 'native', native_kind: 'image',
+          declarations: declarations, layers: layers,
+          controls: controls };
+      }
+      return gap('Background image layer',
+        blend || clipOrOrigin
+          ? 'The captured background image carries a blend mode ' +
+            'or clip/origin value with no verified native ' +
+            'control, so the exact declarations stay a gap.'
+          : 'No verified native background image control exists ' +
+            'for this element in the pack record, so the exact ' +
+            'captured layer stays a gap.');
+    }
+    return gap('Background layer',
+      'This captured background value shape (for example ' +
+      'image-set or cross-fade) has no verified native control ' +
+      'that can represent it exactly.');
+  }
+  function maskPlan(comp, key, entry, pack) {
+    var sets = planSets(key, entry, pack);
+    var image = capturedValue(comp, 'mask-image');
+    var webkitImage = capturedValue(comp, '-webkit-mask-image');
+    var value = image || webkitImage;
+    if (!value || value === 'none') return { mode: 'none' };
+    var longhands = ['mask-size', 'mask-position', 'mask-repeat',
+      'mask-mode', 'mask-composite', 'mask-clip', 'mask-origin',
+      'mask-type', '-webkit-mask-size', '-webkit-mask-position',
+      '-webkit-mask-repeat'];
+    var defaults = {
+      'mask-size': /^auto$/i, 'mask-position': /^(0% 0%|center)$/i,
+      'mask-repeat': /^repeat$/i, 'mask-mode': /^match-source$/i,
+      'mask-composite': /^add$/i, 'mask-clip': /^border-box$/i,
+      'mask-origin': /^border-box$/i, 'mask-type': /^luminance$/i
+    };
+    var extras = [];
+    longhands.forEach(function (prop) {
+      var v = capturedValue(comp, prop);
+      var base = prop.replace(/^-webkit-/, '');
+      if (v && !(defaults[base] && defaults[base].test(trim(v)))) {
+        extras.push({ property: prop, value: v });
+      }
+    });
+    var declarations = [{ property: image ? 'mask-image'
+      : '-webkit-mask-image', value: value }].concat(extras);
+    var layers = cssTranslation
+      ? cssTranslation.splitLayers(value) : splitTopLevel(value, ',');
+    var complex = layers.length > 1 ||
+      value.indexOf('gradient') !== -1 ||
+      extras.some(function (d) {
+        return /composite|mode|clip|origin|type/.test(d.property);
+      });
+    var maskControl = sets.advancedApplies &&
+      sets.advSet._mask_image && sets.advSet._mask_switch
+      ? { control_id: '_mask_image', source: 'advanced' } : null;
+    if (!complex && /^url\(/i.test(trim(value)) && maskControl) {
+      return { mode: 'native', declarations: declarations,
+        controls: { image: maskControl,
+          size: sets.advSet._mask_size
+            ? { control_id: '_mask_size', source: 'advanced' }
+            : null,
+          position: sets.advSet._mask_position
+            ? { control_id: '_mask_position', source: 'advanced' }
+            : null,
+          repeat: sets.advSet._mask_repeat
+            ? { control_id: '_mask_repeat', source: 'advanced' }
+            : null } };
+    }
+    return { mode: 'gap', name: 'Mask layer',
+      reason: complex
+        ? 'The native Advanced mask controls hold a single image ' +
+          'mask with size, position and repeat; this captured ' +
+          'mask (multiple layers, a gradient mask, or ' +
+          'composite/mode/clip values) cannot be entered there ' +
+          'exactly.'
+        : 'No verified native mask control applies to this ' +
+          'element in the pack record, so the exact captured ' +
+          'mask stays a gap.',
+      declarations: declarations,
+      fidelity: { label: 'exact', alternative: null,
+        reason: 'the captured mask declarations are emitted ' +
+          'exactly, scoped with the selector keyword' } };
+  }
+  function blendPlan(comp, key, entry, pack) {
+    var sets = planSets(key, entry, pack);
+    var value = capturedValue(comp, 'mix-blend-mode');
+    if (!value || value === 'normal') return { mode: 'none' };
+    var controlId = sets.set.blend_mode ? 'blend_mode'
+      : sets.set.image_blend_mode ? 'image_blend_mode' : null;
+    if (controlId) {
+      return { mode: 'native', value: value,
+        control: { control_id: controlId, source: 'widget' } };
+    }
+    return { mode: 'gap', name: 'Blend mode',
+      reason: 'No verified native blend mode control exists for ' +
+        'this element in the pack record; the captured ' +
+        'mix-blend-mode stays a gap and its result depends on ' +
+        'what is painted beneath the element.',
+      declarations: [{ property: 'mix-blend-mode', value: value }],
+      fidelity: { label: 'exact with stacking dependence',
+        alternative: 'bake the blended colour into a native ' +
+          'background or text colour and accept the difference ' +
+          'over other backdrops',
+        reason: 'the declaration is exact, but the rendered ' +
+          'result depends on the backdrop stacking context' } };
+  }
+  function textStrokePlan(comp, key, entry, pack) {
+    var sets = planSets(key, entry, pack);
+    var shorthand = capturedValue(comp, '-webkit-text-stroke') ||
+      capturedValue(comp, 'text-stroke');
+    var width = capturedValue(comp, '-webkit-text-stroke-width') ||
+      capturedValue(comp, 'text-stroke-width');
+    var color = capturedValue(comp, '-webkit-text-stroke-color') ||
+      capturedValue(comp, 'text-stroke-color');
+    if (!shorthand && !width && !color) return { mode: 'none' };
+    if (shorthand && /^(0|0px|none)/i.test(trim(shorthand)) &&
+        !width) {
+      return { mode: 'none' };
+    }
+    var declarations = [];
+    if (shorthand) {
+      declarations.push({ property: '-webkit-text-stroke',
+        value: shorthand });
+    }
+    if (width) {
+      declarations.push({ property: '-webkit-text-stroke-width',
+        value: width });
+    }
+    if (color) {
+      declarations.push({ property: '-webkit-text-stroke-color',
+        value: color });
+    }
+    var strokeId = Object.keys(sets.set).filter(function (id) {
+      return /text_stroke_text_stroke$/.test(id);
+    })[0];
+    if (strokeId) {
+      return { mode: 'native', declarations: declarations,
+        value: shorthand || ((width || '') + ' ' + (color || '')),
+        control: { control_id: strokeId, source: 'widget' } };
+    }
+    return { mode: 'gap', name: 'Text stroke',
+      reason: 'No verified native text stroke control exists ' +
+        'for this element in the pack record; the captured ' +
+        'stroke stays a gap.',
+      declarations: declarations,
+      fidelity: { label: 'high, vendor-prefixed property',
+        alternative: 'use a native text shadow outline ' +
+          'approximation, or move the text to a Heading widget ' +
+          'where the pack carries text stroke controls',
+        reason: '-webkit-text-stroke is supported in current ' +
+          'browsers but is not a standard property everywhere' } };
+  }
+  function borderImagePlan(comp, key, entry, pack) {
+    var sets = planSets(key, entry, pack);
+    var shorthand = capturedValue(comp, 'border-image');
+    var longhands = ['border-image-source', 'border-image-slice',
+      'border-image-width', 'border-image-outset',
+      'border-image-repeat'];
+    var declarations = [];
+    if (shorthand && shorthand !== 'none') {
+      declarations.push({ property: 'border-image',
+        value: shorthand });
+    }
+    longhands.forEach(function (prop) {
+      var v = capturedValue(comp, prop);
+      if (v && v !== 'none') {
+        declarations.push({ property: prop, value: v });
+      }
+    });
+    if (!declarations.length) return { mode: 'none' };
+    var controlId = Object.keys(sets.set).concat(
+      Object.keys(sets.advSet)).filter(function (id) {
+        return /border_image/.test(id);
+      })[0];
+    if (controlId) {
+      return { mode: 'native', declarations: declarations,
+        control: { control_id: controlId,
+          source: sets.set[controlId] ? 'widget' : 'advanced' } };
+    }
+    return { mode: 'gap', name: 'Border image',
+      reason: 'No native border-image control exists in this ' +
+        'element, container or shared Advanced pack record; ' +
+        'the captured border image stays a gap and the plain ' +
+        'border width, style and colour stay native.',
+      declarations: declarations,
+      fidelity: { label: 'exact', alternative:
+        'approximate with a native solid or dashed border and ' +
+        'accept the missing image frame',
+        reason: 'the captured declarations are emitted exactly' } };
+  }
+  function transformPlan(comp, key, entry, pack) {
+    var sets = planSets(key, entry, pack);
+    var authored = authoredValue(comp, 'transform');
+    var value = authored || (comp.styles || {}).transform || '';
+    if (!value || value === 'none') return { mode: 'none' };
+    var origin = authoredValue(comp, 'transform-origin');
+    var originComplex = origin &&
+      !/^(50% 50%|center|center center)$/i.test(trim(origin));
+    var single = trim(value).match(
+      /^(rotate|scale|scaleX|scaleY|translate|translateX|translateY|skew|skewX|skewY)\(([^)]+)\)$/);
+    var controlFor = {
+      rotate: ['_transform_rotateZ_effect'],
+      scale: ['_transform_scale_effect'],
+      scaleX: ['_transform_scaleX_effect'],
+      scaleY: ['_transform_scaleY_effect'],
+      translateX: ['_transform_translateX_effect'],
+      translateY: ['_transform_translateY_effect'],
+      skewX: ['_transform_skewX_effect'],
+      skewY: ['_transform_skewY_effect']
+    };
+    if (authored && single && !originComplex &&
+        sets.advancedApplies &&
+        (controlFor[single[1]] || []).every(function (id) {
+          return sets.advSet[id];
+        }) && single[1] !== 'translate' && single[1] !== 'skew') {
+      return { mode: 'native', value: value,
+        assignments: [{ property: 'transform', value: value,
+          label: 'Transform ' + single[1],
+          control_id: controlFor[single[1]][0],
+          source: 'advanced' }] };
+    }
+    if (authored && single && !originComplex &&
+        sets.advancedApplies &&
+        (single[1] === 'translate' || single[1] === 'skew')) {
+      var parts = single[2].split(',').map(trim);
+      var ids = single[1] === 'translate'
+        ? ['_transform_translateX_effect',
+           '_transform_translateY_effect']
+        : ['_transform_skewX_effect', '_transform_skewY_effect'];
+      if (ids.every(function (id) { return sets.advSet[id]; })) {
+        return { mode: 'native', value: value,
+          assignments: parts.map(function (part, i) {
+            return { property: 'transform', value: part,
+              label: 'Transform ' + single[1] +
+                (i === 0 ? ' X' : ' Y'),
+              control_id: ids[i], source: 'advanced' };
+          }) };
+      }
+    }
+    var declarations = [{ property: 'transform', value: value }];
+    if (originComplex) {
+      declarations.push({ property: 'transform-origin',
+        value: origin });
+    }
+    return { mode: 'gap', name: 'Transform',
+      reason: authored
+        ? 'The captured transform cannot be entered into the ' +
+          'decomposed native Transform controls exactly (matrix, ' +
+          'multiple functions, a 3D function, or a non-centre ' +
+          'transform origin), so the exact value stays a gap.'
+        : 'The captured transform is a computed matrix/value; ' +
+          'the native Transform controls are decomposed rotate, ' +
+          'scale, translate and skew settings (Pro Advanced, ' +
+          'unverified for the target) and the matrix cannot be ' +
+          'entered into them directly without decomposing it ' +
+          'by hand.',
+      declarations: declarations,
+      fidelity: { label: 'exact', alternative:
+        'decompose the transform by hand into the native ' +
+        'Transform controls and check the result visually',
+        reason: 'the captured value is emitted exactly' } };
+  }
+  function positioningPlan(comp, key, entry, pack) {
+    var sets = planSets(key, entry, pack);
+    var s = comp.styles || {};
+    var position = s.position || '';
+    var offsets = ['top', 'right', 'bottom', 'left'].filter(
+      function (p) { return has(s[p]) && s[p] !== 'auto'; });
+    var zIndex = has(s['z-index']) && s['z-index'] !== 'auto'
+      ? s['z-index'] : '';
+    var stickySet = key === 'container' ? sets.set : sets.advSet;
+    var positionControl = key === 'container'
+      ? (sets.set.position
+        ? { control_id: 'position', source: 'container' } : null)
+      : (sets.advancedApplies && sets.advSet._position
+        ? { control_id: '_position', source: 'advanced' } : null);
+    var zControl = key === 'container'
+      ? (sets.set.z_index
+        ? { control_id: 'z_index', source: 'container' } : null)
+      : (sets.advancedApplies && sets.advSet._z_index
+        ? { control_id: '_z_index', source: 'advanced' } : null);
+    var offsetX = key === 'container'
+      ? (sets.set._offset_x ? '_offset_x' : null)
+      : (sets.advancedApplies && sets.advSet._offset_x
+        ? '_offset_x' : null);
+    var offsetY = key === 'container'
+      ? (sets.set._offset_y ? '_offset_y' : null)
+      : (sets.advancedApplies && sets.advSet._offset_y
+        ? '_offset_y' : null);
+    var assignments = [];
+    function assignZ() {
+      if (zIndex && zControl) {
+        assignments.push({ property: 'z-index', value: zIndex,
+          label: 'Z-Index', control_id: zControl.control_id,
+          source: zControl.source });
+        return true;
+      }
+      return false;
+    }
+    var overlap = ' Overlap risk: positioned elements can cover ' +
+      'neighbouring content and depend on the parent stacking ' +
+      'context and overflow; check the result against the ' +
+      'sections above and below.';
+    if (position === 'sticky') {
+      if (stickySet.sticky && (key === 'container' ||
+          sets.advancedApplies)) {
+        var edge = offsets.indexOf('bottom') !== -1 &&
+          offsets.indexOf('top') === -1 ? 'bottom' : 'top';
+        assignments.push({ property: 'sticky', value: edge,
+          label: 'Sticky', control_id: 'sticky',
+          source: key === 'container' ? 'container' : 'advanced',
+          note: '(Pro Advanced control, unverified for the ' +
+            'target until Pro is declared or detected)' });
+        var offsetValue = s[edge];
+        if (has(offsetValue) && offsetValue !== 'auto' &&
+            offsetValue !== '0px' && stickySet.sticky_offset) {
+          assignments.push({ property: 'sticky-offset',
+            value: offsetValue, label: 'Sticky Offset',
+            control_id: 'sticky_offset',
+            source: key === 'container' ? 'container'
+              : 'advanced' });
+        }
+        assignZ();
+        return { mode: 'native', assignments: assignments,
+          gap: null };
+      }
+      var zNativeSticky = assignZ();
+      return { mode: 'gap', assignments: assignments,
+        gap: { name: 'Sticky positioning',
+          reason: 'No verified native sticky control applies ' +
+            'to this element in the pack record, so the exact ' +
+            'sticky position and offset stay a gap.' + overlap,
+          declarations: [{ property: 'position',
+            value: 'sticky' }].concat(offsets.map(function (p) {
+              return { property: p, value: s[p] };
+            })).concat(zIndex && !zNativeSticky
+              ? [{ property: 'z-index', value: zIndex }] : []),
+          fidelity: { label: 'exact with overlap risk',
+            alternative: 'use the native Sticky control where ' +
+              'the target provides it (Pro Advanced)',
+            reason: 'the declarations are exact; sticking ' +
+              'depends on the scrolling ancestor' } } };
+    }
+    if (position === 'fixed' || position === 'absolute') {
+      var bothH = offsets.indexOf('left') !== -1 &&
+        offsets.indexOf('right') !== -1;
+      var bothV = offsets.indexOf('top') !== -1 &&
+        offsets.indexOf('bottom') !== -1;
+      if (positionControl && !bothH && !bothV &&
+          (!offsets.length || (offsetX && offsetY))) {
+        assignments.push({ property: 'position', value: position,
+          label: 'Position',
+          control_id: positionControl.control_id,
+          source: positionControl.source });
+        offsets.forEach(function (p) {
+          assignments.push({ property: p, value: s[p],
+            label: 'Offset ' + p,
+            control_id: (p === 'left' || p === 'right')
+              ? offsetX : offsetY,
+            source: positionControl.source,
+            note: '(set the offset orientation to ' + p + ')' });
+        });
+        assignZ();
+        return { mode: 'native', assignments: assignments,
+          gap: null };
+      }
+      var zNativeFixed = assignZ();
+      return { mode: 'gap', assignments: assignments,
+        gap: { name: position === 'fixed'
+            ? 'Fixed positioning' : 'Absolute positioning',
+          reason: (bothH || bothV
+            ? 'The native offset controls hold one orientation ' +
+              'per axis; this element is offset from both sides ' +
+              'of an axis, which stretches it and cannot be ' +
+              'entered there exactly.'
+            : 'No verified native position and offset controls ' +
+              'apply to this element in the pack record, so the ' +
+              'exact position and offsets stay a gap.') + overlap,
+          declarations: [{ property: 'position',
+            value: position }].concat(offsets.map(function (p) {
+              return { property: p, value: s[p] };
+            })).concat(zIndex && !zNativeFixed
+              ? [{ property: 'z-index', value: zIndex }] : []),
+          fidelity: { label: 'exact with overlap risk',
+            alternative: 'use the native Position and offset ' +
+              'controls for the dominant edge and set an ' +
+              'explicit width or height',
+            reason: 'the declarations are exact; layering ' +
+              'depends on the parent stacking context' } } };
+    }
+    assignZ();
+    return { mode: position === 'relative' ? 'relative' : 'none',
+      assignments: assignments, gap: null };
+  }
+  /* F5: unsupported effects. Keyframe bodies and GSAP choreography
+   * are never generated; each becomes an unfillable gap record with
+   * an expected-fidelity label and a practical alternative. AOS
+   * keeps its Motion Effects approximation note in animationNotes. */
+  function unsupportedEffectGaps(comp) {
+    var gaps = [];
+    var anim = (comp.hifi && comp.hifi.animation) || null;
+    if (!anim) return gaps;
+    if (anim['animation-name'] && anim['animation-name'] !== 'none') {
+      gaps.push({
+        name: 'Unsupported keyframe animation (' +
+          anim['animation-name'] + ')',
+        reason: 'The source runs keyframe animation "' +
+          anim['animation-name'] + '"' +
+          (anim['animation-duration']
+            ? ' (' + anim['animation-duration'] + ')' : '') +
+          '. Elementor Motion Effects cannot reproduce custom ' +
+          'keyframes and the keyframe body was not captured, so ' +
+          'no keyframe CSS is generated.',
+        css: null, property: 'animation-name',
+        value: anim['animation-name'], evidence: 'Measured',
+        unsupported: true,
+        fidelity: { label: 'not reproducible natively',
+          alternative: 'approximate with a Motion Effects ' +
+            'entrance animation, or hand-write the keyframes in ' +
+            'Custom CSS after checking the source design',
+          reason: 'custom keyframe timing and intermediate ' +
+            'states have no native equivalent' },
+        unfillable_reason: 'This effect is unfillable by ' +
+          'translated CSS: PixelForge never generates keyframe ' +
+          'CSS from a captured animation name. Use the named ' +
+          'alternative instead.'
+      });
+    }
+    if (anim.gsap_present_on_page) {
+      gaps.push({
+        name: 'Unsupported GSAP choreography',
+        reason: 'GSAP is loaded on the source page. Any GSAP ' +
+          'driven choreography on this element cannot be cloned ' +
+          'with native settings; only its resting styles are ' +
+          'rebuilt.',
+        css: null, property: 'gsap-choreography',
+        value: 'GSAP present on page', evidence: 'Measured',
+        unsupported: true,
+        fidelity: { label: 'not reproducible natively',
+          alternative: 'approximate the resting state plus a ' +
+            'Motion Effects entrance, or rebuild the ' +
+            'choreography by hand outside PixelForge',
+          reason: 'scroll-driven timelines and easing curves ' +
+            'have no native equivalent' },
+        unfillable_reason: 'This effect is unfillable by ' +
+          'translated CSS: no GSAP choreography is generated. ' +
+          'Use the named alternative instead.'
+      });
+    }
+    return gaps;
   }
 
   function styleLines(comp, key, entry, advSet, pack) {
@@ -5693,7 +6694,9 @@
       s['background-image'] || '';
     var gradientText = (key === 'heading' ||
       key === 'text-editor') && bgImg.indexOf('gradient') !== -1 &&
-      isTransparent(s.color);
+      (isTransparent(s.color) ||
+        /transparent/i.test(capturedValue(comp,
+          '-webkit-text-fill-color')));
     var multiShadow = has(s['box-shadow']) &&
       s['box-shadow'] !== 'none' &&
       splitTopLevel(s['box-shadow'], ',').length > 1;
@@ -5776,26 +6779,42 @@
         labels['background-color'],
         nativeRouteFor('background-color', key, entry, pack));
     }
-    if (!gradientText && has(bgImg) && bgImg !== 'none') {
-      if (bgImg.indexOf('gradient') !== -1 &&
-          set.background_background &&
-          set.background_gradient_type) {
-        /* Verified native gradient controls (button/container):
-         * the old gradient gap for these was wrong against the
-         * pack. Stops are entered from the captured value. */
+    /* Phase 4 F1: one background plan decides native versus gap.
+     * A pattern, multi-layer, blend or clip/origin background is
+     * gap CSS only; a single native-representable layer assigns
+     * here with its size, position, repeat and attachment
+     * controls, and gapCss emits nothing for it. */
+    var bgPlan = backgroundPlan(comp, key, entry, pack);
+    if (bgPlan.mode === 'native') {
+      function bgRoute(control) {
+        return control ? { control_id: control.control_id,
+          source: control.source,
+          selector_flavour: selectorFlavourOf(entry),
+          target_dependence: null } : null;
+      }
+      if (bgPlan.native_kind === 'gradient') {
         assign('background-image', bgImg,
           'Background: Gradient (set Background Type to ' +
           'Gradient and enter the captured stops)',
-          { control_id: 'background_background', source: 'widget',
-            selector_flavour: selectorFlavourOf(entry),
-            target_dependence: null });
-      } else if (bgImg.indexOf('gradient') === -1) {
+          bgRoute(bgPlan.controls.gradient));
+      } else {
         assign('background-image', bgImg,
           labels['background-image'],
-          nativeRouteFor('background-image', key, entry, pack));
+          bgRoute(bgPlan.controls.image));
       }
-      /* Gradient without verified gradient controls (form submit
-       * and friends) stays a classified gap in gapCss. */
+      [['background-size', 'Background Size', 'size'],
+       ['background-position', 'Background Position', 'position'],
+       ['background-repeat', 'Background Repeat', 'repeat'],
+       ['background-attachment', 'Background Attachment',
+        'attachment']].forEach(function (row) {
+        var decl = bgPlan.declarations.filter(function (d) {
+          return d.property === row[0];
+        })[0];
+        if (decl && bgPlan.controls[row[2]]) {
+          assign(row[0], decl.value, row[1],
+            bgRoute(bgPlan.controls[row[2]]));
+        }
+      });
     }
     /* Single-function filter values map to the decomposed native
      * filter group where the pack carries it; compound filters
@@ -5826,28 +6845,77 @@
       assign('padding', s.padding, labels.padding,
         nativeRouteFor('padding', key, entry, pack));
     }
-    if (s.position === 'absolute' || s.position === 'fixed') {
-      assign('position', s.position, labels.position,
-        nativeRouteFor('position', key, entry, pack));
+    /* Phase 4 F4: positioning plan (sticky/fixed/absolute native
+     * controls first, genuine remainder as a gap in gapCss). */
+    var posPlan = positioningPlan(comp, key, entry, pack);
+    posPlan.assignments.forEach(function (a) {
+      assign(a.property, a.value, a.label,
+        { control_id: a.control_id, source: a.source,
+          selector_flavour: selectorFlavourOf(entry),
+          target_dependence: a.source === 'advanced' &&
+            isProOnlyAdvancedControl(a.control_id)
+            ? 'pro-advanced' : null },
+        a.note || null);
+    });
+    /* Phase 4 F2/F3 native sides: single image mask, blend mode,
+     * text stroke and authored single-function transform assign
+     * to their verified controls; gapCss covers the rest. */
+    var maskNative = maskPlan(comp, key, entry, pack);
+    if (maskNative.mode === 'native') {
+      maskNative.declarations.forEach(function (decl) {
+        var slot = decl.property === 'mask-image' ||
+            decl.property === '-webkit-mask-image' ? 'image'
+          : decl.property.replace(/^-webkit-mask-|^mask-/, '');
+        var control = maskNative.controls[slot];
+        if (control) {
+          assign(decl.property, decl.value,
+            'Mask ' + slot, { control_id: control.control_id,
+              source: control.source,
+              selector_flavour: selectorFlavourOf(entry),
+              target_dependence: null });
+        }
+      });
     }
-    if (s.position === 'sticky') {
-      if (advSet.sticky) {
-        /* Sticky is a Pro Advanced control: flag it, never assume
-         * it. The assignment records the dependence. */
-        advancedLines.push('Sticky (sticky): top ' +
-          '(Pro Advanced control, unverified for the target ' +
-          'until Pro is declared or detected)');
-        assignments.push({ property: 'sticky', value: 'top',
-          control_id: 'sticky', source: 'advanced',
-          evidence: 'Measured',
+    var blendNative = blendPlan(comp, key, entry, pack);
+    if (blendNative.mode === 'native') {
+      assign('mix-blend-mode', blendNative.value, 'Blend Mode',
+        { control_id: blendNative.control.control_id,
+          source: blendNative.control.source,
+          selector_flavour: selectorFlavourOf(entry),
+          target_dependence: null });
+    }
+    var strokeNative = textStrokePlan(comp, key, entry, pack);
+    if (strokeNative.mode === 'native') {
+      assign('-webkit-text-stroke', trim(strokeNative.value),
+        'Text Stroke',
+        { control_id: strokeNative.control.control_id,
+          source: strokeNative.control.source,
+          selector_flavour: selectorFlavourOf(entry),
+          target_dependence: null },
+        '(enter the captured stroke width and colour)');
+    }
+    var borderImageNative = borderImagePlan(comp, key, entry, pack);
+    if (borderImageNative.mode === 'native') {
+      assign('border-image',
+        borderImageNative.declarations[0].value, 'Border Image',
+        { control_id: borderImageNative.control.control_id,
+          source: borderImageNative.control.source,
+          selector_flavour: selectorFlavourOf(entry),
+          target_dependence: null });
+    }
+    var transformNative = transformPlan(comp, key, entry, pack);
+    if (transformNative.mode === 'native') {
+      transformNative.assignments.forEach(function (a) {
+        advancedLines.push(a.label + ' (' + a.control_id + '): ' +
+          a.value + ' (authored single-function transform; Pro ' +
+          'Advanced control, unverified for the target)');
+        assignments.push({ property: 'transform',
+          value: a.value, control_id: a.control_id,
+          source: 'advanced', evidence: 'Source',
           selector_flavour: selectorFlavourOf(entry),
           target_dependence: 'pro-advanced' });
-        covered.push('sticky');
-      }
-    }
-    if (!skipValue('z-index', s['z-index'])) {
-      assign('z-index', s['z-index'], labels['z-index'],
-        nativeRouteFor('z-index', key, entry, pack));
+      });
+      covered.push('transform');
     }
     if (!skipValue('visibility', s.visibility)) {
       assign('visibility', s.visibility, labels.visibility,
@@ -6003,14 +7071,47 @@
    * Returns { lines: [{text, bucket}], gaps: [gapRecord],
    *           inherited_skips: n }
    * Gap record: { name, reason, css: null, property, device_mode,
-   *   value, evidence, confidence_level } — Phase 4 decides the
-   * scoped CSS; Phase 2 generates none.
+   *   value, evidence, confidence_level } with css null here;
+   * Phase 4 Group G generates the scoped media CSS from the
+   * record in translateGap (authored threshold first, baseline
+   * device query labelled unverified otherwise).
    */
-  function responsiveMapping(comp, key, entry, pack, advSet, target) {
+  function responsiveMapping(comp, key, entry, pack, advSet, target,
+      options) {
     var lines = [];
     var gaps = [];
     var decisions = [];
     var inheritedSkips = 0;
+    var inheritedSkipRecords = [];
+    /* Phase 4 G2: a confirmed non-aligned authored threshold for
+     * this component and property routes to scoped CSS at the
+     * exact threshold, even where a native device control
+     * exists, because the device value would apply at the wrong
+     * widths. Bounded or inferred thresholds never match here. */
+    var scopedMappings = (options &&
+      options.responsive_mappings) || [];
+    function scopedMappingFor(prop) {
+      var normalized = String(prop).replace(/-/g, '_');
+      return scopedMappings.filter(function (m) {
+        return m.recommendation === 'scoped-css-media-query' &&
+          m.component_id === comp.id &&
+          String(m.property || '').replace(/-/g, '_') ===
+            normalized &&
+          m.threshold_evidence &&
+          m.threshold_evidence.status === 'confirmed' &&
+          typeof m.threshold_evidence.exact_value === 'number';
+      })[0] || null;
+    }
+    function recordSkip(prop, mode, value) {
+      inheritedSkips++;
+      inheritedSkipRecords.push({ property: prop,
+        device_mode: mode, value: value,
+        outcome: 'inherited-equal-skip',
+        reason: 'value equals the effective wider-device ' +
+          'value; inheritance already applies it, so no line ' +
+          'and no CSS block are emitted (Phase 4 G3)',
+        evidence: 'Measured' });
+    }
     var resp = comp.responsive || {};
     /* G3: device mode status. Baseline enablement comes from the
      * pack breakpoint model; a declared target state overrides the
@@ -6059,8 +7160,8 @@
             'disabled on the target: either enable it yourself ' +
             'in the target Site Settings if you want these ' +
             'per-device values, or use the Phase 2 ' +
-            'scoped-media-query recommendation, which stays ' +
-            'valid regardless of device enablement. ' +
+            'generated scoped CSS, which stays valid ' +
+            'regardless of device enablement. ' +
             'PixelForge never changes target settings.',
           detail: label + ' declared disabled; no native ' +
             'per-device setting instructed' };
@@ -6071,8 +7172,8 @@
           user_task: 'Confirm breakpoint "' + mode + '" is ' +
             'enabled on the target (generated-CSS media ' +
             'width only suggests it) before setting per-device ' +
-            'values; the Phase 2 scoped-media-query ' +
-            'recommendation stays valid regardless of device ' +
+            'values; the generated scoped CSS stays valid ' +
+            'regardless of device ' +
             'enablement.',
           detail: label + ' suggested by generated-CSS media ' +
             'width; enablement not proven' };
@@ -6082,8 +7183,8 @@
           '" on the target yourself before setting these ' +
           'per-device values: the mode state above is ' +
           'baseline-only and unverified for the target. The ' +
-          'Phase 2 scoped-media-query recommendation stays ' +
-          'valid regardless of device enablement. PixelForge ' +
+          'generated scoped CSS stays valid regardless of ' +
+          'device enablement. PixelForge ' +
           'never changes target settings.',
         detail: label + ' is ' + status + ' in the baseline ' +
           'model only, unverified for the target' };
@@ -6094,15 +7195,15 @@
         return ' (conditional: this device is disabled in the ' +
           'baseline model and unverified for the target; set it ' +
           'only if the device is enabled on the target. ' +
-          'Enable-or-confirm is a user task; the Phase 2 ' +
-          'scoped-media-query recommendation stays valid ' +
-          'regardless of device enablement)';
+          'Enable-or-confirm is a user task; the generated ' +
+          'scoped CSS stays valid regardless of device ' +
+          'enablement)';
       }
       if (status === 'baseline-enabled') {
         return ' (baseline-enabled device, unverified for the ' +
           'target; confirm or enable it on the target first. ' +
-          'The Phase 2 scoped-media-query recommendation ' +
-          'stays valid regardless of device enablement)';
+          'The generated scoped CSS stays valid regardless ' +
+          'of device enablement)';
       }
       if (status === 'target-detected-suggested') {
         return ' (conditional: generated-CSS media width ' +
@@ -6134,7 +7235,7 @@
           effective[prop] = base[prop];
         }
         if (String(value) === String(effective[prop])) {
-          inheritedSkips++;
+          recordSkip(prop, mode, value);
           return;
         }
         var candidates = box === 'padding' && key === 'button'
@@ -6161,10 +7262,14 @@
             reason: 'Measured ' + box + ' changes to ' + value +
               ' on ' + label + ' but that device is declared ' +
               'disabled on the target, so no native responsive ' +
-              'setting is instructed for it; Phase 4 scoped CSS ' +
-              'or enabling the device decides.',
+              'setting is instructed for it; scoped Custom CSS is ' +
+              'generated in this element block, or enable the ' +
+              'device as a user task.',
             css: null, property: prop, device_mode: mode,
-            value: value, evidence: 'Measured',
+            value: value, base_value: base[prop],
+            effective_wider_value: effective[prop],
+            returns_to_base: returnsToBase,
+            evidence: 'Measured',
             confidence_level: 'Medium',
             mode_status: modeStatus(mode)
           });
@@ -6196,10 +7301,14 @@
             name: 'Responsive ' + box + ' on ' + label,
             reason: 'Measured ' + box + ' changes to ' + value +
               ' on ' + label + ' but no pack-verified responsive ' +
-              box + ' control exists for this element; Phase 4 ' +
-              'scoped CSS decides. No control was invented.',
+              box + ' control exists for this element; scoped ' +
+              'Custom CSS is generated in this element block. ' +
+              'No control was invented.',
             css: null, property: prop, device_mode: mode,
-            value: value, evidence: 'Measured',
+            value: value, base_value: base[prop],
+            effective_wider_value: effective[prop],
+            returns_to_base: returnsToBase,
+            evidence: 'Measured',
             confidence_level: 'Medium'
           });
         }
@@ -6214,7 +7323,7 @@
           effective[prop] = base[prop];
         }
         if (String(value) === String(effective[prop])) {
-          inheritedSkips++;
+          recordSkip(prop, mode, value);
           return;
         }
         var returnsToBase = base[prop] !== undefined &&
@@ -6261,18 +7370,51 @@
           var b = verifiedResponsiveControl(inSet, id, suffix);
           if (b) { chosen = id; chosenBasis = b; }
         });
-        if (chosen && modeStatus(mode) ===
+        var scoped = scopedMappingFor(prop);
+        if (scoped) {
+          gaps.push({
+            name: 'Responsive ' + prop + ' on ' + label,
+            reason: 'Measured ' + prop + ' changes to ' + value +
+              ' at the confirmed authored threshold ' +
+              scoped.threshold_evidence.exact_value + 'px (' +
+              (scoped.threshold_evidence.direction ||
+                'max-width') + ', Source), which matches no ' +
+              'baseline Elementor device value; scoped Custom ' +
+              'CSS at exactly that threshold is generated in ' +
+              'this element block instead of a native device ' +
+              'setting, which would apply at the wrong widths.',
+            css: null, property: prop, device_mode: mode,
+            value: value, base_value: base[prop],
+            effective_wider_value: effective[prop],
+            returns_to_base: returnsToBase,
+            evidence: 'Measured', confidence_level: 'High',
+            mode_status: modeStatus(mode),
+            threshold_evidence: scoped.threshold_evidence,
+            responsive_mapping_ref: scoped.id || null
+          });
+          decisions.push({ property: prop, device_mode: mode,
+            control_id: chosen, outcome: 'gap',
+            control_responsive_evidence: chosenBasis,
+            mode_status: modeStatus(mode),
+            baseline_status: 'unverified-for-target',
+            value: value,
+            threshold_evidence: scoped.threshold_evidence });
+        } else if (chosen && modeStatus(mode) ===
             'target-declared-disabled') {
           gaps.push({
             name: 'Responsive ' + prop + ' on ' + label,
             reason: 'Measured ' + prop + ' changes to ' + value +
               ' on ' + label + ' but that device is declared ' +
               'disabled on the target, so no native responsive ' +
-              'setting is instructed for it; Phase 4 scoped CSS ' +
-              'or enabling the device decides. No control was ' +
+              'setting is instructed for it; scoped Custom CSS is ' +
+              'generated in this element block, or enable the ' +
+              'device as a user task. No control was ' +
               'invented and the HTML widget is never used.',
             css: null, property: prop, device_mode: mode,
-            value: value, evidence: 'Measured',
+            value: value, base_value: base[prop],
+            effective_wider_value: effective[prop],
+            returns_to_base: returnsToBase,
+            evidence: 'Measured',
             confidence_level: 'Medium',
             mode_status: modeStatus(mode)
           });
@@ -6305,11 +7447,15 @@
             name: 'Responsive ' + prop + ' on ' + label,
             reason: 'Measured ' + prop + ' changes to ' + value +
               ' on ' + label + ' but no pack-verified responsive ' +
-              'control for it exists on this element; Phase 4 ' +
-              'scoped CSS decides. No control was invented and ' +
+              'control for it exists on this element; scoped ' +
+              'Custom CSS is generated in this element block. ' +
+              'No control was invented and ' +
               'the HTML widget is never used.',
             css: null, property: prop, device_mode: mode,
-            value: value, evidence: 'Measured',
+            value: value, base_value: base[prop],
+            effective_wider_value: effective[prop],
+            returns_to_base: returnsToBase,
+            evidence: 'Measured',
             confidence_level: 'Medium'
           });
         }
@@ -6323,9 +7469,27 @@
       if (!g.mode_status) g.mode_status = modeStatus(g.device_mode);
       if (g.device_mode) g.gate = modeGate(g.device_mode);
       g.baseline_status = 'unverified-for-target';
+      /* Bounded or inferred threshold evidence rides along so
+       * generation records that it never became an exact media
+       * query (owner decision D3). */
+      if (!g.threshold_evidence && g.property) {
+        var bounded = scopedMappings.filter(function (m) {
+          return m.component_id === comp.id &&
+            String(m.property || '').replace(/-/g, '_') ===
+              String(g.property).replace(/-/g, '_') &&
+            m.threshold_evidence &&
+            (m.threshold_evidence.status === 'bounded' ||
+              m.threshold_evidence.status === 'inferred');
+        })[0];
+        if (bounded) {
+          g.threshold_evidence = bounded.threshold_evidence;
+          g.responsive_mapping_ref = bounded.id || null;
+        }
+      }
     });
     return { lines: lines, gaps: gaps, decisions: decisions,
-      inherited_skips: inheritedSkips };
+      inherited_skips: inheritedSkips,
+      inherited_skip_records: inheritedSkipRecords };
   }
 
   function responsiveLines(comp, key, entry, pack, advSet) {
@@ -6337,8 +7501,19 @@
    * classification is attached beside it. Phase 4 generates and
    * validates CSS from these records. */
   var GAP_KIND_RULES = [
+    [/unsupported (keyframe|gsap)/i, 'unsupported-effect'],
+    [/background pattern/i, 'background-pattern'],
+    [/multiple background layers|background (image )?layer/i,
+      'multi-layer-background'],
+    [/mask/i, 'mask-layer'],
+    [/blend mode/i, 'blend-mode'],
+    [/text stroke/i, 'text-stroke'],
+    [/border image/i, 'border-image'],
+    [/sticky|fixed positioning|absolute positioning/i,
+      'positioning'],
     [/gradient text/i, 'gradient-text'],
     [/multiple .*shadow|shadow layers/i, 'multi-layer-shadow'],
+    [/box shadow|text shadow/i, 'single-shadow'],
     [/elliptical/i, 'elliptical-radius'],
     [/backdrop/i, 'backdrop-filter'],
     [/clip-path/i, 'clip-path'],
@@ -6346,6 +7521,9 @@
     [/clamp/i, 'clamp-typography'],
     [/hover|focus/i, 'hover-focus-state'],
     [/^responsive/i, 'responsive-property'],
+    [/filter/i, 'css-filter'],
+    [/^transform$/i, 'transform'],
+    [/^opacity$/i, 'opacity'],
     [/gradient/i, 'gradient-background']
   ];
   function gapKind(gap) {
@@ -6360,6 +7538,18 @@
     var props = [];
     if (gap.property) {
       props.push(String(gap.property).replace(/_/g, '-'));
+    }
+    if (cssTranslation && gap.css) {
+      /* Phase 4 E4: properties of the final translated CSS,
+       * media-wrapped rules included, from the real parser. */
+      cssTranslation.parseCss(gap.css).rules.forEach(function (rule) {
+        rule.declarations.forEach(function (decl) {
+          if (decl.property && props.indexOf(decl.property) === -1) {
+            props.push(decl.property);
+          }
+        });
+      });
+      return props;
     }
     String(gap.css || '').split(';').forEach(function (segment) {
       var decl = segment.slice(segment.lastIndexOf('{') + 1);
@@ -6379,8 +7569,20 @@
     'pseudo-decoration': 'rebuild the decoration as a Divider, Icon or small container widget',
     'clamp-typography': 'set native font sizes per device mode instead of one fluid clamp() value',
     'hover-focus-state': 'use native hover controls where the widget has them and accept the resting state elsewhere',
-    'responsive-property': 'use the Phase 2 scoped-media-query recommendation, which stays valid regardless of device enablement, or enable the device as a user task',
+    'responsive-property': 'use the generated scoped CSS, which stays valid regardless of device enablement, or enable the device as a user task',
     'gradient-background': 'use the closest solid native background colour or native gradient controls where verified',
+    'background-pattern': 'use a native background colour or single gradient and accept the missing pattern, or upload a pattern image through the Media Library',
+    'multi-layer-background': 'use the strongest single native background layer and accept the missing layers',
+    'mask-layer': 'approximate with native border radius and container sizing, or pre-mask the image before upload',
+    'blend-mode': 'bake the blended colour into native background or text colours',
+    'text-stroke': 'use a native text shadow outline approximation, or a Heading widget with text stroke controls',
+    'border-image': 'approximate with a native solid or dashed border',
+    positioning: 'use the native Position, offset and Sticky controls for the dominant edge',
+    'css-filter': 'enter the closest decomposed values in the native CSS Filters group where it exists',
+    transform: 'decompose the transform by hand into the native Transform controls',
+    opacity: 'bake the transparency into native background and text colours',
+    'single-shadow': 'use the closest native shadow group on a container wrapper',
+    'unsupported-effect': 'approximate with a Motion Effects entrance animation and accept the missing choreography',
     other: 'use the closest verified native settings and accept the remaining visual difference'
   };
   function customCssGateFor(kind, target) {
@@ -6432,11 +7634,26 @@
       var decl = gap.css.match(/([a-z-]+):\s*([^;]+);/);
       value = decl ? decl[2] : null;
     }
+    /* L1: classification values are recorded evidence; redact
+     * text-bearing content and token-bearing URLs before the
+     * value can reach a decision record or QA detail. */
+    if (value && cssTranslation) {
+      value = cssTranslation.redactValueForRecord(primary,
+        value);
+    }
     /* Limitation reference where a profile limitation actually
      * speaks to this gap; otherwise null and the native check
      * below is the record, never an invented limitation. */
     var limitationRef = null;
     var keywords = {
+      'background-pattern': /pattern|background/i,
+      'multi-layer-background': /background|layer/i,
+      'mask-layer': /mask/i,
+      'blend-mode': /blend/i,
+      'text-stroke': /stroke|outline/i,
+      'border-image': /border/i,
+      positioning: /sticky|fixed|position/i,
+      'unsupported-effect': /animation|keyframe|motion/i,
       'gradient-text': /gradient|flat color/i,
       'multi-layer-shadow': /shadow/i,
       'elliptical-radius': /radius/i,
@@ -6479,6 +7696,20 @@
     } else if (kind === 'gradient-text') {
       duplicateReason = 'gradient fill for the letters; no native ' +
         'background assignment is made for this element';
+    } else if (/relative position/i.test(gap.name || '')) {
+      duplicateReason = 'the native Position control carries ' +
+        'absolute and fixed only; the gap carries the relative ' +
+        'offset the native control cannot represent (documented, ' +
+        'v4 9.2)';
+    } else if (/^transform$/i.test(gap.name || '')) {
+      duplicateReason = 'native Transform controls are decomposed ' +
+        'settings; the gap carries the captured transform value ' +
+        'that cannot be entered into them directly (documented, ' +
+        'v4 9.2)';
+    } else if (/^overflow$/i.test(gap.name || '')) {
+      duplicateReason = 'no verified native overflow control ' +
+        'exists for this widget; the gap carries the captured ' +
+        'overflow (documented, v4 9.2)';
     }
     return {
       kind: kind,
@@ -6512,7 +7743,13 @@
       },
       target_dependence: 'custom-css',
       custom_css_gate: customCssGateFor(kind, target),
-      duplicate_reason: duplicateReason
+      duplicate_reason: duplicateReason,
+      fidelity: gap.fidelity || {
+        label: 'exact',
+        alternative: GAP_NATIVE_APPROXIMATIONS[kind] ||
+          GAP_NATIVE_APPROXIMATIONS.other,
+        reason: 'the captured declarations are emitted ' +
+          'exactly, scoped with the selector keyword' }
     };
   }
   /* G5: duplicate CSS prevention. A property native-assigned and
@@ -6566,20 +7803,718 @@
   }
 
   /* ---------------------------------------------------------------- */
+  /* Phase 4 Groups B/C/D/E: CSS translation records                   */
+  /*                                                                   */
+  /* Every classified gap becomes exactly one translation record:     */
+  /* authored/computed pairing per property (C1-C4), sanitization     */
+  /* verdicts from the css-translation core (D1-D5), selector         */
+  /* validation against the widget record (E1-E3), placement fields   */
+  /* (B1, Group H fields) and the Custom CSS gate from Phase 3. The   */
+  /* gap CSS the prompt prints is the sanitized final CSS; a block    */
+  /* emptied by filtering becomes an unfillable record, never an      */
+  /* empty paste block. Responsive css:null gaps record honestly as   */
+  /* no-css-yet until Group G generates their scoped CSS.             */
+  /* ---------------------------------------------------------------- */
+  function pseudoWhichOf(gap) {
+    var m = String(gap.name || '').match(/::(before|after)/);
+    return m ? m[1] : null;
+  }
+  function stateOfGap(gap) {
+    if (/^hover/i.test(gap.name || '')) return 'hover';
+    if (/^focus/i.test(gap.name || '')) return 'focus';
+    return null;
+  }
+  function stripImportant(value) {
+    return trim(String(value || '').replace(/!\s*important\s*$/i, ''));
+  }
+  function pairingForProperty(comp, gap, prop, chosenDecl) {
+    var which = pseudoWhichOf(gap);
+    var authored = which
+      ? pseudoAuthoredValues(comp, which, prop)
+      : authoredValues(comp, prop);
+    if (which && !authored.length) {
+      authored = authoredValues(comp, prop);
+    }
+    var computed = null;
+    if (which && comp.pseudo && comp.pseudo[which] &&
+        comp.pseudo[which].styles &&
+        comp.pseudo[which].styles[prop] !== undefined) {
+      computed = comp.pseudo[which].styles[prop];
+    } else if (comp.styles && comp.styles[prop] !== undefined) {
+      computed = comp.styles[prop];
+    }
+    var state = stateOfGap(gap);
+    var stateValue = state && comp.hifi && comp.hifi[state] &&
+      comp.hifi[state][prop] !== undefined
+      ? comp.hifi[state][prop] : null;
+    var chosen = chosenDecl ? chosenDecl.value
+      : (gap.css ? null : (gap.value || null));
+    var chosenImportant = chosenDecl ? !!chosenDecl.important : false;
+    var conflicts = (comp.hifi && comp.hifi.conflicts) || [];
+    var conflict = null;
+    conflicts.forEach(function (c) {
+      if (c.property === prop) conflict = c;
+    });
+    var basis;
+    var evidence;
+    var confidence = 'Medium';
+    var conflictRecord = null;
+    var justifiedImportant = false;
+    var authoredMatch = authored.filter(function (a) {
+      return stripImportant(a.value) === stripImportant(chosen);
+    });
+    if (conflict && !conflict.determinable) {
+      confidence = 'Low';
+      var why = chosen !== null &&
+          stripImportant(chosen) === stripImportant(computed)
+        ? 'the measured computed value is used in CSS because ' +
+          'the authored winner cannot be determined from origin, ' +
+          'importance, specificity and cascade order'
+        : 'the cascade-order value is used in CSS because the ' +
+          'authored winner cannot be determined from origin, ' +
+          'importance, specificity and cascade order';
+      conflictRecord = {
+        determinable: false,
+        values: conflict.declarations.map(function (d) {
+          return { value: cssTranslation
+              ? cssTranslation.redactValueForRecord(prop, d.value)
+              : d.value,
+            selector: d.selector,
+            origin: d.origin, important: !!d.important,
+            media_queries: d.media_queries || [],
+            cascade_index: d.cascade_index === undefined
+              ? null : d.cascade_index };
+        }),
+        chosen_value: chosen,
+        why: why,
+        evidence: 'Inferred'
+      };
+      basis = chosen !== null &&
+          stripImportant(chosen) === stripImportant(computed)
+        ? 'computed-measured-value'
+        : 'indeterminable-conflict-cascade-order';
+      evidence = basis === 'computed-measured-value'
+        ? 'Measured' : 'Inferred';
+    } else if (conflict && conflict.determinable &&
+        conflict.winner_index !== null &&
+        conflict.declarations[conflict.winner_index] &&
+        stripImportant(
+          conflict.declarations[conflict.winner_index].value) ===
+          stripImportant(chosen)) {
+      var winner = conflict.declarations[conflict.winner_index];
+      basis = 'determinable-conflict-winner';
+      evidence = 'Inferred';
+      justifiedImportant = !!winner.important;
+      conflictRecord = {
+        determinable: true,
+        values: conflict.declarations.map(function (d) {
+          return { value: cssTranslation
+              ? cssTranslation.redactValueForRecord(prop, d.value)
+              : d.value,
+            selector: d.selector,
+            origin: d.origin, important: !!d.important,
+            media_queries: d.media_queries || [],
+            cascade_index: d.cascade_index === undefined
+              ? null : d.cascade_index };
+        }),
+        chosen_value: chosen,
+        why: 'the determinable conflict winner (origin, ' +
+          'importance, specificity and cascade order) is used',
+        evidence: 'Inferred'
+      };
+    } else if (chosen !== null && authoredMatch.length) {
+      basis = /clamp\(|calc\(|var\(|vw|vh|%/.test(String(chosen))
+        ? 'authored-exact-expression' : 'authored-declaration';
+      evidence = 'Source';
+      confidence = 'High';
+    } else if (chosen !== null && stateValue !== null &&
+        stripImportant(chosen) === stripImportant(stateValue)) {
+      basis = 'captured-state-value';
+      evidence = 'Measured';
+    } else if (chosen !== null && computed !== null &&
+        stripImportant(chosen) === stripImportant(computed)) {
+      basis = 'computed-measured-value';
+      evidence = 'Measured';
+    } else if (chosen !== null) {
+      basis = 'generated-translation-value';
+      evidence = 'Inferred';
+    } else {
+      basis = 'not-detected';
+      evidence = 'Not Detected';
+      confidence = 'Low';
+    }
+    var mediaContexts = [];
+    authored.forEach(function (a) {
+      (a.media_queries || []).forEach(function (q) {
+        if (mediaContexts.indexOf(q) === -1) mediaContexts.push(q);
+      });
+    });
+    return {
+      property: prop,
+      authored: authored.map(function (a) {
+        return { value: cssTranslation
+            ? cssTranslation.redactValueForRecord(prop, a.value)
+            : a.value,
+          selector: a.selector,
+          origin: a.origin, important: !!a.important,
+          media_queries: a.media_queries || [],
+          cascade_index: a.cascade_index,
+          conditional_context: a.conditional_context || null,
+          evidence: 'Source' };
+      }),
+      authored_evidence: authored.length ? 'Source' : 'Not Detected',
+      computed: cssTranslation
+        ? cssTranslation.redactValueForRecord(prop, computed)
+        : computed,
+      computed_evidence: computed !== null ? 'Measured'
+        : 'Not Detected',
+      state_value: cssTranslation
+        ? cssTranslation.redactValueForRecord(prop, stateValue)
+        : stateValue,
+      chosen_value: cssTranslation
+        ? cssTranslation.redactValueForRecord(prop, chosen)
+        : chosen,
+      chosen_important: chosenImportant,
+      basis: basis,
+      evidence: evidence,
+      confidence: confidence,
+      conflict: conflictRecord,
+      justified_important: justifiedImportant,
+      media_contexts: mediaContexts
+    };
+  }
+  function pairingFor(comp, gap, declarations) {
+    var props = [];
+    (declarations || []).forEach(function (d) {
+      if (d.property && props.indexOf(d.property) === -1) {
+        props.push(d.property);
+      }
+    });
+    if (!props.length && gap.property) {
+      props.push(String(gap.property).replace(/_/g, '-'));
+    }
+    if (!props.length && gap.classification &&
+        gap.classification.properties) {
+      gap.classification.properties.forEach(function (p) {
+        if (props.indexOf(p) === -1) props.push(p);
+      });
+    }
+    return props.map(function (prop) {
+      var decls = (declarations || []).filter(function (d) {
+        return d.property === prop;
+      });
+      return pairingForProperty(comp, gap, prop,
+        decls.length ? decls[decls.length - 1] : null);
+    });
+  }
+  /* C4: a value authored only inside a media query must never be
+   * emitted as an unconditional rule. Matching declarations move
+   * into a generated @media wrapper carrying the captured query. */
+  function mediaWrapDeclarations(comp, gap, parsed) {
+    var rules = [];
+    var wrapped = [];
+    parsed.rules.forEach(function (rule) {
+      if (rule.media) { rules.push(rule); return; }
+      var plain = [];
+      var byMedia = {};
+      rule.declarations.forEach(function (decl) {
+        var pairing = pairingForProperty(comp, gap, decl.property,
+          decl);
+        var matching = pairing.authored.filter(function (a) {
+          return stripImportant(a.value) ===
+            stripImportant(decl.value);
+        });
+        var unconditional = matching.some(function (a) {
+          return !(a.media_queries || []).length;
+        });
+        var mediaOnly = matching.length && !unconditional &&
+          matching.every(function (a) {
+            return (a.media_queries || []).length;
+          });
+        if (mediaOnly) {
+          var query = matching[0].media_queries.join(' and ');
+          byMedia[query] = byMedia[query] || [];
+          byMedia[query].push(decl);
+          wrapped.push({ property: decl.property, media: query });
+        } else {
+          plain.push(decl);
+        }
+      });
+      if (plain.length) {
+        rules.push({ selector: rule.selector, media: null,
+          declarations: plain });
+      }
+      Object.keys(byMedia).forEach(function (query) {
+        rules.push({ selector: rule.selector, media: query,
+          declarations: byMedia[query] });
+      });
+    });
+    return { rules: rules, wrapped: wrapped };
+  }
+  function translateGap(comp, gap, index, context) {
+    var classification = gap.classification || {};
+    var kind = classification.kind || gapKind(gap);
+    var decisionRef = 'dec-' + (comp.id || 'component');
+    var id = 'css-' + (comp.id || 'component') + '-' +
+      (index + 1) + '-' + kind;
+    var flavour = classification.css_scope
+      ? classification.css_scope.selector_flavour
+      : context.flavour;
+    var knownTargets = Object.keys(context.knowledge.css_targets || {})
+      .map(function (slot) {
+        var t = context.knowledge.css_targets[slot];
+        var verification = t.verification;
+        if (context.kind === 'container' && t.target === 'selector') {
+          verification = { status: 'selector-keyword-only',
+            evidence: 'Source',
+            note: 'Container Custom CSS targets the selector ' +
+              'keyword itself.' };
+        }
+        return { slot: slot, target: t.target,
+          verification: verification };
+      });
+    var rawCss = gap.css || null;
+    /* Phase 4 Group G: responsive property gap CSS generation.
+     * Exact measured device value, wrapped per owner decision
+     * D3: confirmed authored threshold first (Source), otherwise
+     * the baseline device media query labelled unverified for
+     * the target. Bounded or inferred thresholds never become
+     * exact media queries. The generated block then passes the
+     * same sanitizer and validation as every other block. */
+    var responsiveGeneration = null;
+    var generationFailure = null;
+    if (!rawCss && gap.device_mode && gap.property &&
+        gap.value !== undefined && gap.value !== null &&
+        cssTranslation) {
+      var thresholdEvidence = gap.threshold_evidence ||
+        (gap.recommendation &&
+          gap.recommendation.threshold_evidence
+          ? Object.assign({}, gap.recommendation
+              .threshold_evidence,
+              { recommendation: gap.recommendation
+                  .recommendation })
+          : null);
+      var media = cssTranslation.mediaQueryForThreshold(
+        thresholdEvidence);
+      var boundedThreshold = thresholdEvidence &&
+        (thresholdEvidence.status === 'bounded' ||
+          thresholdEvidence.status === 'inferred');
+      if (!media) {
+        var modes = (context.pack && context.pack.breakpoints &&
+          context.pack.breakpoints.modes) || {};
+        media = cssTranslation.mediaQueryForDeviceMode(
+          gap.device_mode, modes,
+          context.target && context.target.breakpoints);
+      }
+      if (media) {
+        var cssProp = String(gap.property).replace(/_/g, '-');
+        var textProps = { 'font-size': 1, 'line-height': 1,
+          'letter-spacing': 1, 'text-align': 1, color: 1 };
+        var respTarget = textProps[cssProp] &&
+            classification.css_scope &&
+            classification.css_scope.target
+          ? classification.css_scope.target
+          : cssTranslation.flavourBase(flavour);
+        rawCss = '@media ' + media.query + ' {\n  ' +
+          respTarget + ' {\n    ' + cssProp + ': ' +
+          gap.value + ';\n  }\n}';
+        responsiveGeneration = {
+          generated: true,
+          media_query: media.query,
+          basis: media.basis,
+          label: media.label,
+          evidence: media.evidence,
+          device_mode: gap.device_mode,
+          property: cssProp,
+          value: gap.value,
+          base_value: gap.base_value === undefined
+            ? null : gap.base_value,
+          returns_to_base: !!gap.returns_to_base,
+          bounded_threshold_never_exact: !!boundedThreshold,
+          responsive_mapping_ref:
+            gap.responsive_mapping_ref || null
+        };
+        gap.css_generated = true;
+      } else {
+        generationFailure = boundedThreshold
+          ? 'The authored threshold for this change is only ' +
+            'bounded or inferred, so no exact media query is ' +
+            'generated from it, and no baseline device value ' +
+            'exists for this mode either; the gap is ' +
+            'unfillable by translated CSS until an authored ' +
+            'threshold is confirmed.'
+          : 'No baseline device value exists for device mode "' +
+            gap.device_mode + '" in the pack breakpoint model, ' +
+            'so no media query is invented; the gap is ' +
+            'unfillable by translated CSS.';
+        responsiveGeneration = { generated: false,
+          device_mode: gap.device_mode,
+          property: String(gap.property).replace(/_/g, '-'),
+          value: gap.value,
+          bounded_threshold_never_exact: !!boundedThreshold,
+          reason: generationFailure };
+      }
+    }
+    /* Phase 4 H2 / owner decision D4: a PixelForge-suggested
+     * class is required only where no inner target exists at
+     * all and the gap needs a child element. Unverified inner
+     * targets keep selector plus flag instead. */
+    var classAssignment = { required: false,
+      instruction: 'No class assignment is needed; the block ' +
+        'uses the selector keyword and its known inner target.' };
+    if (gap.needs_child && rawCss && cssTranslation) {
+      var slotTarget = knownTargets.filter(function (kt) {
+        return kt.slot === gap.needs_child.slot;
+      })[0];
+      var flavourBase = cssTranslation.flavourBase(flavour);
+      var innerExists = slotTarget &&
+        cssTranslation.selectorBase(slotTarget.target) !==
+          flavourBase;
+      if (!innerExists) {
+        var className = ('pf-' + (comp.id || 'element') + '-' +
+          gap.needs_child.role).toLowerCase()
+          .replace(/[^a-z0-9-]+/g, '-')
+          .replace(/^-+|-+$/g, '');
+        var parsedForClass = cssTranslation.parseCss(rawCss);
+        parsedForClass.rules.forEach(function (r) {
+          var suffixMatch = r.selector.match(
+            /(::(before|after)|:(hover|focus|active|focus-visible|focus-within))$/);
+          r.selector = 'selector .' + className +
+            (suffixMatch ? suffixMatch[0] : '');
+        });
+        rawCss = cssTranslation.formatRules(
+          parsedForClass.rules);
+        knownTargets.push({ slot: gap.needs_child.slot,
+          target: 'selector .' + className,
+          verification: { status: 'pixelforge-suggested-class',
+            evidence: 'Inferred',
+            note: 'PixelForge-suggested class, not copied ' +
+              'from the source; assign it before pasting.' } });
+        classAssignment = { required: true,
+          class_name: className,
+          role: gap.needs_child.role,
+          reason: gap.needs_child.reason,
+          assign_location: 'Advanced > CSS Classes on the ' +
+            'child element that carries the ' +
+            gap.needs_child.role.replace(/-/g, ' '),
+          suggested_by: 'PixelForge',
+          source_copied: false,
+          instruction: 'First assign the class "' + className +
+            '" in Advanced > CSS Classes on the child element ' +
+            'that carries the ' +
+            gap.needs_child.role.replace(/-/g, ' ') +
+            ', then paste this block into the parent ' +
+            'element Advanced > Custom CSS. The class is ' +
+            'PixelForge-suggested, not source-copied.' };
+      }
+    }
+
+    var sanitized = { css: null, rules: [], verdicts: [],
+      counts: { input: 0, kept: 0, rewritten: 0, dropped: 0,
+        labelled: 0 }, url_labels: [], emptied: !rawCss };
+    var mediaWrapped = [];
+    var justifiedImportant = [];
+    if (rawCss && cssTranslation) {
+      var parsed = cssTranslation.parseCss(rawCss);
+      var preDecls = [];
+      parsed.rules.forEach(function (rule) {
+        rule.declarations.forEach(function (d) { preDecls.push(d); });
+      });
+      pairingFor(comp, gap, preDecls).forEach(function (p) {
+        if (p.justified_important) {
+          justifiedImportant.push(p.property);
+        }
+      });
+      var wrappedResult = mediaWrapDeclarations(comp, gap, parsed);
+      mediaWrapped = wrappedResult.wrapped;
+      /* Pairing-justified importance is restored before filtering
+       * so the sanitizer keeps exactly the justified declarations
+       * and strips every other !important (D5). */
+      wrappedResult.rules.forEach(function (rule) {
+        rule.declarations.forEach(function (decl) {
+          if (justifiedImportant.indexOf(decl.property) !== -1) {
+            decl.important = true;
+          }
+        });
+      });
+      var rebuilt = cssTranslation.formatRules(wrappedResult.rules);
+      /* At-rules and parse errors from the raw block must reach
+       * the sanitizer so their drops are recorded, not lost in
+       * the rebuild. */
+      var prefix = parsed.at_rules.map(function (at) {
+        return at.prelude + ';';
+      }).join('\n');
+      sanitized = cssTranslation.sanitizeCss(
+        (prefix ? prefix + '\n' : '') + rebuilt, {
+          justified_important: justifiedImportant,
+          source_origin: context.source_origin || null
+        });
+      if (parsed.errors.length && !sanitized.errors.length) {
+        parsed.errors.forEach(function (error) {
+          sanitized.verdicts.push({ property: null, value: null,
+            verdict: 'dropped',
+            reasons: ['malformed CSS dropped: ' + error],
+            labels: [], url_labels: [] });
+          sanitized.counts.input++;
+          sanitized.counts.dropped++;
+        });
+      }
+    }
+    var finalDecls = [];
+    sanitized.rules.forEach(function (rule) {
+      rule.declarations.forEach(function (d) { finalDecls.push(d); });
+    });
+    var pairing = pairingFor(comp, gap, finalDecls);
+    var selectors = sanitized.rules.map(function (r) {
+      return r.selector;
+    });
+    var selectorText = selectors[0] ||
+      (classification.css_scope && classification.css_scope.target) ||
+      'selector';
+    var slot = null;
+    knownTargets.forEach(function (t) {
+      if (!slot && cssTranslation &&
+          cssTranslation.selectorBase(selectorText) ===
+            cssTranslation.selectorBase(t.target)) {
+        slot = t.slot;
+      }
+    });
+    var selectorValidation = cssTranslation
+      ? cssTranslation.validateSelector(selectorText, {
+          flavour: flavour, known_targets: knownTargets })
+      : { status: 'unverified', problems: ['css-translation core ' +
+          'not loaded'], verification_status: 'Not Detected',
+          unverified: true, inner_classes: [] };
+    var allSelectorValidations = selectors.map(function (s) {
+      return cssTranslation.validateSelector(s, {
+        flavour: flavour, known_targets: knownTargets });
+    });
+    var syntax = sanitized.css && cssTranslation
+      ? cssTranslation.validateCssSyntax(sanitized.css)
+      : null;
+    var gate = classification.custom_css_gate ||
+      customCssGateFor(kind, context.target);
+    var status;
+    var unfillableReason = null;
+    if (!rawCss) {
+      status = 'unfillable';
+      unfillableReason = gap.unfillable_reason ||
+        generationFailure ||
+        'No CSS can be generated for this gap from the ' +
+        'captured evidence, so it is unfillable by translated ' +
+        'CSS; use the named native approximation or ' +
+        'alternative instead of an empty paste block.';
+    } else if (!sanitized.css) {
+      status = 'unfillable';
+      unfillableReason = 'Every declaration in this block was ' +
+        'dropped by unsafe-rule filtering, so the gap is ' +
+        'unfillable by translated CSS; use the named native ' +
+        'approximation instead of an empty paste block.';
+    } else if (gate.state === 'unavailable') {
+      status = 'reference-only';
+    } else {
+      status = 'emitted';
+    }
+    var mediaQueries = [];
+    sanitized.rules.forEach(function (r) {
+      if (r.media && mediaQueries.indexOf(r.media) === -1) {
+        mediaQueries.push(r.media);
+      }
+    });
+    var responsiveBehaviour;
+    if (responsiveGeneration && responsiveGeneration.generated) {
+      responsiveBehaviour = 'media-scoped: applies only ' +
+        'inside @media ' + responsiveGeneration.media_query +
+        ' (' + responsiveGeneration.label + ')' +
+        (responsiveGeneration.returns_to_base
+          ? '; the value returns to the desktop base and is ' +
+            'emitted explicitly so the wider override does ' +
+            'not keep applying'
+          : '');
+    } else if (gap.media_query) {
+      responsiveBehaviour = 'media-scoped: applies only ' +
+        'inside @media ' + gap.media_query.query + ' (' +
+        gap.media_query.label + ')';
+    } else if (mediaQueries.length) {
+      responsiveBehaviour = 'media-scoped: applies only ' +
+        'inside ' + mediaQueries.map(function (q) {
+          return '@media ' + q;
+        }).join(', ') + ' (captured authored context, Source)';
+    } else if (gap.device_mode) {
+      responsiveBehaviour = 'device-mode conditional: ' +
+        'measured on ' +
+        (DEVICE_LABEL[gap.device_mode] || gap.device_mode) +
+        ', but no scoped CSS could be generated (see the ' +
+        'unfillable reason)';
+    } else if (gap.state === 'hover') {
+      responsiveBehaviour = 'applies at all widths on hover; ' +
+        'hover is labelled for touch widths, where it may ' +
+        'only apply on tap or not at all';
+    } else {
+      responsiveBehaviour = 'applies at all widths';
+    }
+    var sourceSelectors = [];
+    pairing.forEach(function (p) {
+      p.authored.forEach(function (a) {
+        if (a.selector && sourceSelectors.indexOf(a.selector) === -1) {
+          sourceSelectors.push(a.selector);
+        }
+      });
+    });
+    var hasConflict = pairing.some(function (p) {
+      return p.conflict && !p.conflict.determinable;
+    });
+    var confidence = hasConflict || status === 'unfillable' ||
+        selectorValidation.unverified ? 'Low'
+      : pairing.length && pairing.every(function (p) {
+          return p.confidence === 'High';
+        }) && !sanitized.counts.dropped ? 'High' : 'Medium';
+    /* Phase 4 H3: properties intentionally left to native
+     * controls, reconciled with the Phase 3 assignments for
+     * this element. A property also present in the gap CSS is
+     * listed only where the overlap is documented. */
+    var gapProps = pairing.map(function (p) { return p.property; });
+    var leftToNative = [];
+    var leftToNativeDetail = [];
+    (context.assignments || []).forEach(function (a) {
+      var prop = String(a.property)
+        .replace(/ \((hover|focus)\)$/, '');
+      if (gapProps.indexOf(prop) !== -1 &&
+          !classification.duplicate_reason) return;
+      if (leftToNative.indexOf(prop) === -1) {
+        leftToNative.push(prop);
+        leftToNativeDetail.push({ property: prop,
+          control_id: a.control_id, source: a.source });
+      }
+    });
+    var record = {
+      id: id,
+      decision_ref: decisionRef,
+      component_ref: comp.id || null,
+      section_ref: null,
+      gap_name: gap.name,
+      gap_kind: kind,
+      limitation: gap.reason || '',
+      limitation_reference: classification.limitation_reference ||
+        null,
+      properties: pairing.map(function (p) { return p.property; }),
+      chosen_values: pairing.map(function (p) {
+        return { property: p.property, value: p.chosen_value,
+          evidence: p.evidence, basis: p.basis };
+      }),
+      pairing: pairing,
+      source_context: {
+        never_to_paste: true,
+        note: 'Source selector and DOM context are evidence only; ' +
+          'they do not exist in the Elementor target and must ' +
+          'never be pasted.',
+        source_selectors: sourceSelectors,
+        owning_component: { component_id: comp.id || null,
+          type: comp.type || null, tag: comp.tag || null,
+          parent_id: comp.parent_id || null }
+      },
+      selector: {
+        text: selectorText,
+        selectors: selectors,
+        slot: slot,
+        flavour: flavour,
+        verification_status: selectorValidation.verification_status,
+        unverified: !!selectorValidation.unverified,
+        inner_classes: selectorValidation.inner_classes || []
+      },
+      placement: {
+        target_name: context.title,
+        target_kind: context.kind,
+        hierarchy_path: context.hierarchy_path || null,
+        paste_location: 'Advanced > Custom CSS',
+        class_assignment: classAssignment,
+        uses_selector: true,
+        selector_statement: 'The block uses the selector ' +
+          'keyword, which Elementor replaces with this ' +
+          'element wrapper; no source selector is pasted.',
+        responsive_behaviour: responsiveBehaviour,
+        left_to_native: leftToNative,
+        left_to_native_detail: leftToNativeDetail
+      },
+      fidelity: classification.fidelity || gap.fidelity || {
+        label: 'exact', alternative: null,
+        reason: 'captured declarations emitted exactly' },
+      responsive_generation: responsiveGeneration,
+      responsive_behaviour: responsiveBehaviour,
+      media_wrapped: mediaWrapped,
+      css: sanitized.css,
+      status: status,
+      unfillable_reason: unfillableReason,
+      sanitization: {
+        verdicts: sanitized.verdicts,
+        counts: sanitized.counts,
+        url_labels: sanitized.url_labels,
+        justified_important: justifiedImportant
+      },
+      validation: {
+        selector: selectorValidation,
+        selectors: allSelectorValidations,
+        syntax: syntax,
+        duplicate_overlap: []
+      },
+      custom_css_gate: gate,
+      evidence: hasConflict ? 'Inferred'
+        : pairing.some(function (p) { return p.evidence === 'Source'; })
+          ? 'Source' : 'Measured',
+      confidence: confidence
+    };
+    gap.css = sanitized.css;
+    gap.translation_id = id;
+    gap.translation_status = status;
+    if (gap.classification) gap.classification.translation_id = id;
+    return record;
+  }
+
+
+  /* ---------------------------------------------------------------- */
   /* Gap engine                                                        */
   /* ---------------------------------------------------------------- */
   function rule(selectorText, decls) {
     if (!decls.length) return '';
     return selectorText + ' {\n  ' + decls.join('\n  ') + '\n}';
   }
+  /* Phase 4 E1: every generated selector is built by the single
+   * construction function in css-translation.js from the flavour
+   * base plus the known inner target, pseudo or state suffix.
+   * Per-gap string concatenation of selectors is not used. */
+  function targetSelector(flavour, target, suffix) {
+    if (!cssTranslation) return target + (suffix || '');
+    var options = { flavour: flavour, target: target };
+    if (suffix && suffix.indexOf('::') === 0) {
+      options.pseudo = suffix.slice(2);
+    } else if (suffix && suffix.charAt(0) === ':') {
+      options.state = suffix.slice(1);
+    }
+    return cssTranslation.buildSelector(options).selector;
+  }
+  function gapFlavour(key, entry) {
+    return key === 'container' ? 'wrapper' : selectorFlavourOf(entry);
+  }
 
-  function gapCss(comp, key, entry, targets) {
+  function gapCss(comp, key, entry, targets, pack) {
     var gaps = [];
     var s = comp.styles || {};
     var hifi = comp.hifi || {};
-    function push(name, reason, css) {
-      if (css) gaps.push({ name: name, reason: reason, css: css });
+    function push(name, reason, css, extra) {
+      if (!css) return;
+      var gap = { name: name, reason: reason, css: css };
+      Object.keys(extra || {}).forEach(function (k) {
+        gap[k] = extra[k];
+      });
+      gaps.push(gap);
     }
+    function declLines(declarations) {
+      return declarations.map(function (d) {
+        return d.property + ': ' + d.value + ';';
+      });
+    }
+    var effectiveEntry = key === 'container'
+      ? (pack && pack.container) || entry : entry;
 
     // Pseudo-element decorations: hifi matched rules win (authored values),
     // then the computed pseudo capture from the base pass.
@@ -6589,7 +8524,12 @@
         var decls = [];
         (hifi.pseudo[which] || []).forEach(function (r) {
           Object.keys(r.declarations || {}).forEach(function (p) {
-            decls.push(p + ': ' + r.declarations[p] + ';');
+            /* Phase 4 D4: authored pseudo declarations are copied
+             * only into the sanitizer, importance included, never
+             * verbatim into the emitted block. */
+            decls.push(p + ': ' + r.declarations[p] +
+              (r.important && r.important.indexOf(p) !== -1
+                ? ' !important' : '') + ';');
           });
         });
         if (decls.length) pseudoSources[which] = decls;
@@ -6639,62 +8579,177 @@
     Object.keys(pseudoSources).forEach(function (which) {
       push('Pseudo-element decoration (::' + which + ')',
         'The source builds this decoration with a ::' + which + ' layer; the widget has no native control for it.',
-        rule(targets.main + '::' + which, pseudoSources[which]));
+        rule(targetSelector(gapFlavour(key, entry), targets.main,
+          '::' + which), pseudoSources[which]));
     });
 
     var bgImg = authoredValue(comp, 'background-image') || s['background-image'] || '';
-    var hasGradient = bgImg.indexOf('gradient') !== -1;
+    var bgPlan = backgroundPlan(comp, key, entry, pack);
 
-    if ((key === 'heading' || key === 'text-editor') && hasGradient && isTransparent(s.color)) {
+    if (bgPlan.mode === 'gradient-text') {
       push('Gradient text',
         'The widget colors text with one flat color; it cannot fill letters with a gradient.',
-        rule(targets.main, [
+        rule(targetSelector(gapFlavour(key, entry), targets.main), [
           'background-image: ' + bgImg + ';',
           '-webkit-background-clip: text;',
           'background-clip: text;',
           '-webkit-text-fill-color: transparent;',
           'color: transparent;'
-        ]));
+        ]), { fidelity: { label: 'high, vendor-prefixed ' +
+            'property', alternative: 'use the closest solid ' +
+            'native text colour from the gradient stops',
+            reason: 'background-clip: text relies on the ' +
+              '-webkit- prefixed form in current browsers' } });
+    } else if (bgPlan.mode === 'gap') {
+      /* F1: pattern, multi-layer, blend/clip and no-control
+       * backgrounds. Only the pattern/layer declarations are
+       * emitted; padding, radius and colour stay native. The
+       * form submit gradient targets the button slot, and needs
+       * a PixelForge class only where no inner target exists
+       * at all (owner decision D4, Group H2). */
+      var bgTarget = key === 'form' &&
+          /submit/i.test(bgPlan.name)
+        ? (targets.button || targets.root) : targets.main;
+      var bgExtra = { fidelity: bgPlan.fidelity };
+      if (key === 'form' && /submit/i.test(bgPlan.name) &&
+          !targets.button) {
+        bgExtra.needs_child = { role: 'submit-button',
+          slot: 'button',
+          reason: 'the gradient must paint the submit button, ' +
+            'and the pack record carries no inner target for it' };
+      }
+      if (key === 'button' && bgPlan.name ===
+          'Gradient button background') {
+        bgPlan.reason += ' (The baseline pack does carry ' +
+          'gradient controls; then style matching assigns the ' +
+          'gradient natively and no gap is made.)';
+      }
+      if (key === 'form' && bgPlan.name ===
+          'Gradient submit button') {
+        bgPlan.reason = 'The Form widget submit button ' +
+          'background is a flat color; it has no gradient ' +
+          'control.';
+      }
+      push(bgPlan.name, bgPlan.reason,
+        rule(targetSelector(gapFlavour(key, entry), bgTarget),
+          declLines(bgPlan.declarations)), bgExtra);
     }
-    if (key === 'button' && hasGradient &&
-        !(entry && controlSet(entry).background_background &&
-          controlSet(entry).background_gradient_type)) {
-      push('Gradient button background',
-        'This pack record carries no verified gradient background controls for the Button widget, so the gradient stays a gap. (The baseline pack does carry them; then style matching assigns the gradient natively and no gap is made.)',
-        rule(targets.main, ['background: ' + bgImg + ';']));
-    }
-    if (key === 'form' && hasGradient) {
-      push('Gradient submit button',
-        'The Form widget submit button background is a flat color; it has no gradient control.',
-        rule(targets.button || targets.main, ['background: ' + bgImg + ';']));
+    /* F1/F2/F3 plan gaps: mask, blend, text stroke, border
+     * image. Native sides were assigned in styleLines. */
+    [['mask', maskPlan(comp, key, entry, pack), targets.root],
+     ['blend', blendPlan(comp, key, entry, pack), targets.root],
+     ['stroke', textStrokePlan(comp, key, entry, pack),
+      targets.main],
+     ['border-image', borderImagePlan(comp, key, entry, pack),
+      targets.root]].forEach(function (row) {
+      var plan = row[1];
+      if (plan.mode !== 'gap') return;
+      var extra = { fidelity: plan.fidelity };
+      if (key === 'image' && row[0] === 'mask' &&
+          targets.main === targets.root) {
+        extra.needs_child = { role: 'image', slot: 'main',
+          reason: 'the mask must clip the image itself, and ' +
+            'the pack record carries no inner target for it' };
+      }
+      push(plan.name, plan.reason,
+        rule(targetSelector(gapFlavour(key, entry),
+          key === 'image' && row[0] === 'mask'
+            ? targets.main : row[2]),
+          declLines(plan.declarations)), extra);
+    });
+    /* Overlay opacity with no native opacity control. */
+    if (has(s.opacity) && s.opacity !== '1' &&
+        !nativeRouteFor('opacity', key, effectiveEntry, pack)) {
+      push('Opacity',
+        'No verified native opacity control exists for this ' +
+        'element in the pack record; the captured opacity ' +
+        'stays a gap.',
+        rule(targetSelector(gapFlavour(key, entry), targets.root),
+          ['opacity: ' + s.opacity + ';']),
+        { fidelity: { label: 'exact', alternative:
+            'bake the transparency into native background and ' +
+            'text colours', reason: 'the captured value is ' +
+            'emitted exactly' } });
     }
 
+    /* F3 shadows: multi-layer stays a gap with spread values
+     * exact; a single layer (spread included) stays native
+     * where the Box Shadow group exists, and becomes a gap
+     * only where no native shadow route exists at all. */
     var shadow = s['box-shadow'] || '';
-    if (shadow && shadow !== 'none' && splitTopLevel(shadow, ',').length > 1) {
+    if (shadow && shadow !== 'none' &&
+        splitTopLevel(shadow, ',').length > 1) {
       push('Multiple box-shadow layers',
         'The native Box Shadow group holds a single shadow layer.',
-        rule(targets.shadow || targets.main, ['box-shadow: ' + shadow + ';']));
+        rule(targetSelector(gapFlavour(key, entry), targets.shadow || targets.main), ['box-shadow: ' + shadow + ';']),
+        { fidelity: { label: 'exact', alternative: 'use the ' +
+            'single strongest shadow layer in the native Box ' +
+            'Shadow control', reason: 'every layer, spread ' +
+            'included, is emitted exactly' } });
+    } else if (shadow && shadow !== 'none' &&
+        !nativeRouteFor('box-shadow', key, effectiveEntry, pack)) {
+      push('Box shadow',
+        'No verified native Box Shadow control applies to this ' +
+        'element in the pack record; the captured single ' +
+        'shadow, spread included, stays a gap.',
+        rule(targetSelector(gapFlavour(key, entry),
+          targets.shadow || targets.main),
+          ['box-shadow: ' + shadow + ';']));
     }
     var tshadow = s['text-shadow'] || '';
-    if ((key === 'heading' || key === 'text-editor') && tshadow && tshadow !== 'none' &&
-        splitTopLevel(tshadow, ',').length > 1) {
+    if (tshadow && tshadow !== 'none' &&
+        splitTopLevel(tshadow, ',').length > 1 &&
+        (key === 'heading' || key === 'text-editor' ||
+          !nativeRouteFor('text-shadow', key, effectiveEntry,
+            pack))) {
       push('Multiple text-shadow layers',
         'The native Text Shadow group holds a single shadow layer.',
-        rule(targets.main, ['text-shadow: ' + tshadow + ';']));
+        rule(targetSelector(gapFlavour(key, entry), targets.main), ['text-shadow: ' + tshadow + ';']));
+    } else if (tshadow && tshadow !== 'none' &&
+        splitTopLevel(tshadow, ',').length === 1 &&
+        !nativeRouteFor('text-shadow', key, effectiveEntry, pack)) {
+      push('Text shadow',
+        'No verified native Text Shadow control applies to ' +
+        'this element in the pack record; the captured shadow ' +
+        'stays a gap.',
+        rule(targetSelector(gapFlavour(key, entry), targets.main),
+          ['text-shadow: ' + tshadow + ';']));
     }
 
     var radius = s['border-radius'] || '';
     if (radius && radius.indexOf('/') !== -1) {
       push('Elliptical border radius',
         'The radius control stores one value per corner; slash notation radii cannot be entered.',
-        rule(targets.main, ['border-radius: ' + radius + ';']));
+        rule(targetSelector(gapFlavour(key, entry), targets.main), ['border-radius: ' + radius + ';']));
+    } else if (radius && radius !== '0px' &&
+        !nativeRouteFor('border-radius', key, effectiveEntry,
+          pack)) {
+      push('Border radius',
+        'No verified native border radius control applies to ' +
+        'this element in the pack record; the captured radius ' +
+        'stays a gap.',
+        rule(targetSelector(gapFlavour(key, entry), targets.main),
+          ['border-radius: ' + radius + ';']));
+    }
+    var borderWidth = s['border-top-width'];
+    if (has(borderWidth) && borderWidth !== '0px' &&
+        !nativeRouteFor('border', key, effectiveEntry, pack) &&
+        borderImagePlan(comp, key, entry, pack).mode !== 'gap') {
+      push('Border',
+        'No verified native border control applies to this ' +
+        'element in the pack record; the captured border ' +
+        'stays a gap.',
+        rule(targetSelector(gapFlavour(key, entry), targets.root),
+          ['border: ' + borderWidth + ' ' +
+            str(s['border-top-style'] || 'solid') + ' ' +
+            str(s['border-top-color'] || '') + ';']));
     }
 
     var bf = authoredValue(comp, 'backdrop-filter') || s['backdrop-filter'] || '';
     if (bf && bf !== 'none') {
       push('Backdrop filter',
         'No native control blurs what is behind the element.',
-        rule(targets.root, ['backdrop-filter: ' + bf + ';', '-webkit-backdrop-filter: ' + bf + ';']));
+        rule(targetSelector(gapFlavour(key, entry), targets.root), ['backdrop-filter: ' + bf + ';', '-webkit-backdrop-filter: ' + bf + ';']));
     }
 
     // clamp() typography: only visible in authored (hifi) declarations.
@@ -6702,28 +8757,35 @@
     if (authoredFont && authoredFont.indexOf('clamp(') !== -1) {
       push('clamp() fluid font size',
         'The typography slider stores one size per breakpoint; it cannot store a clamp() expression. The exact authored value is kept here.',
-        rule(targets.main, ['font-size: ' + authoredFont + ';']));
+        rule(targetSelector(gapFlavour(key, entry), targets.main), ['font-size: ' + authoredFont + ';']));
     }
     var authoredSpacing = authoredValue(comp, 'letter-spacing');
     if (authoredSpacing && authoredSpacing.indexOf('clamp(') !== -1) {
       push('clamp() letter spacing',
         'Letter spacing is a single slider value per breakpoint, not a clamp() expression.',
-        rule(targets.main, ['letter-spacing: ' + authoredSpacing + ';']));
+        rule(targetSelector(gapFlavour(key, entry), targets.main), ['letter-spacing: ' + authoredSpacing + ';']));
     }
 
     var clip = authoredValue(comp, 'clip-path') || s['clip-path'] || '';
     if (clip && clip !== 'none') {
       push('Clip-path shape',
         'Native controls cannot cut the element into a polygon or diagonal edge.',
-        rule(key === 'image' ? targets.main : targets.root, ['clip-path: ' + clip + ';']));
+        rule(targetSelector(gapFlavour(key, entry),
+          key === 'image' ? targets.main : targets.root), ['clip-path: ' + clip + ';']));
     }
-    var transform = authoredValue(comp, 'transform') ||
-      s.transform || '';
-    if (transform && transform !== 'none') {
-      push('Transform',
-        'The captured transform is a computed matrix/value; the native Transform controls are decomposed rotate, scale, translate and skew settings (Pro Advanced, unverified for the target) and the matrix cannot be entered into them directly without decomposing it by hand.',
-        rule(targets.root, ['transform: ' + transform + ';']));
+    /* F2 transform completeness: authored single-function
+     * transforms assigned natively in styleLines; the rest is
+     * the exact gap. */
+    var tfPlan = transformPlan(comp, key, entry, pack);
+    if (tfPlan.mode === 'gap') {
+      push(tfPlan.name, tfPlan.reason,
+        rule(targetSelector(gapFlavour(key, entry), targets.root),
+          declLines(tfPlan.declarations)),
+        { fidelity: tfPlan.fidelity });
     }
+    /* F2 filter completeness: a single decomposed function with
+     * a verified native control stays native; compound values
+     * and functions with no native control are exact gaps. */
     var filterVal = authoredValue(comp, 'filter') || s.filter || '';
     var filterSingle = String(filterVal).trim().match(
       /^(blur|brightness|contrast|saturate|hue-rotate)\(([^)]+)\)$/);
@@ -6733,33 +8795,63 @@
     if (filterVal && filterVal !== 'none' &&
         !(filterNativeId && entry &&
           controlSet(entry)[filterNativeId])) {
-      push('Compound CSS filter',
-        'The native CSS Filters group holds decomposed blur, brightness, contrast, saturate and hue values; this compound filter value cannot be entered as one setting.',
-        rule(targets.main, ['filter: ' + filterVal + ';']));
+      var filterFunctions = String(filterVal).match(
+        /[a-z-]+\(/gi) || [];
+      var compound = filterFunctions.length > 1;
+      push(compound ? 'Compound CSS filter' : 'CSS filter',
+        compound
+          ? 'The native CSS Filters group holds decomposed ' +
+            'blur, brightness, contrast, saturate and hue ' +
+            'values; this compound filter value cannot be ' +
+            'entered as one setting.'
+          : 'No verified native CSS Filters control exists for ' +
+            'this function on this element in the pack record; ' +
+            'the exact captured filter stays a gap.',
+        rule(targetSelector(gapFlavour(key, entry), targets.main),
+          ['filter: ' + filterVal + ';']),
+        { fidelity: { label: 'exact', alternative: 'enter ' +
+            'the closest decomposed values in the native CSS ' +
+            'Filters group where it exists',
+            reason: 'the captured value is emitted exactly' } });
+    }
+    /* F4 sticky/fixed/absolute remainder from the positioning
+     * plan; native sides were assigned in styleLines or
+     * containerNativeLines. */
+    var posPlan = positioningPlan(comp, key, entry, pack);
+    if (posPlan.gap) {
+      push(posPlan.gap.name, posPlan.gap.reason,
+        rule(targetSelector(gapFlavour(key, entry), targets.root),
+          declLines(posPlan.gap.declarations)),
+        { fidelity: posPlan.gap.fidelity });
     }
     if (s.position === 'relative' &&
         (['top', 'right', 'bottom', 'left'].some(function (p) {
           return has(s[p]) && s[p] !== 'auto';
         }) || (has(s['z-index']) && s['z-index'] !== 'auto'))) {
       push('Relative position offset',
-        'The native Position control offers absolute and fixed only in the baseline pack record; a relative offset cannot be entered there.',
-        rule(targets.root, ['position: relative;'].concat(
+        'The native Position control offers absolute and fixed only in the baseline pack record; a relative offset cannot be entered there. Overlap risk: a relative offset can cover neighbouring content; check the sections around it.',
+        rule(targetSelector(gapFlavour(key, entry), targets.root), ['position: relative;'].concat(
           ['top', 'right', 'bottom', 'left'].filter(function (p) {
             return has(s[p]) && s[p] !== 'auto';
           }).map(function (p) {
             return p + ': ' + s[p] + ';';
-          }))));
+          }))),
+        { fidelity: { label: 'exact with overlap risk',
+            alternative: 'use native margin or padding spacing ' +
+              'instead of an offset where the layout allows',
+            reason: 'the offset is exact; layering depends on ' +
+              'the parent stacking context' } });
     }
     var overflow = s.overflow || '';
     if (overflow && overflow !== 'visible' && key !== 'container') {
       push('Overflow',
         'No verified native overflow control exists for this widget in the pack record (the container carries one); the captured overflow stays a gap.',
-        rule(targets.root, ['overflow: ' + overflow + ';']));
+        rule(targetSelector(gapFlavour(key, entry), targets.root), ['overflow: ' + overflow + ';']));
     }
     return gaps;
   }
 
-  function stateGaps(comp, key, entry, targets) {
+  function stateGaps(comp, key, entry, targets, pack) {
     /* Hover/focus: per-property native state check (G1/G4). A
      * property with a verified hover/focus control in the pack
      * record is a native note naming the control; the rest become
@@ -6846,9 +8938,10 @@
           ' state controls named.');
       }
       if (gapDecls.length) {
-        var css = rule(targets.main + ':' + state, gapDecls);
+        var css = rule(targetSelector(gapFlavour(key, entry),
+          targets.main, ':' + state), gapDecls);
         if (state === 'hover' && transitionDecls.length) {
-          css = rule(targets.main, transitionDecls) + '\n' + css;
+          css = rule(targetSelector(gapFlavour(key, entry), targets.main), transitionDecls) + '\n' + css;
         }
         gaps.push({
           name: state.charAt(0).toUpperCase() + state.slice(1) +
@@ -6856,12 +8949,131 @@
           reason: 'No verified native ' + state + ' control ' +
             'exists in the pack record for these properties; ' +
             'the values were captured by forcing the :' + state +
-            ' state on the source.',
-          css: css
+            ' state on the source.' +
+            (state === 'hover'
+              ? ' Hover does not apply the same way on touch ' +
+                'widths; the rule is labelled, not hidden, at ' +
+                'narrow widths.'
+              : ''),
+          css: css, state: state,
+          fidelity: { label: state === 'hover'
+              ? 'exact, touch-width labelled' : 'exact',
+            alternative: 'use native ' + state + ' controls ' +
+              'where the widget has them and accept the ' +
+              'resting state elsewhere',
+            reason: 'captured state values are emitted exactly' }
         });
       }
     });
-    return { gaps: gaps, notes: notes, assignments: assignments };
+    /* Phase 4 G4: per-device state and pseudo differences, when
+     * recorded on the component (responsive_state /
+     * responsive_pseudo), carry their media context. The media
+     * query is the baseline device query labelled unverified
+     * for the target (owner decision D3); values equal to the
+     * all-width state value emit nothing and the skip is
+     * recorded. Nothing is generated when no per-device state
+     * was recorded. */
+    var inheritedSkipRecords = [];
+    var modes = (pack && pack.breakpoints &&
+      pack.breakpoints.modes) || {};
+    function deviceMedia(mode) {
+      return cssTranslation
+        ? cssTranslation.mediaQueryForDeviceMode(mode, modes, null)
+        : null;
+    }
+    var responsiveState = comp.responsive_state || {};
+    Object.keys(responsiveState).forEach(function (mode) {
+      var media = deviceMedia(mode);
+      if (!media) return;
+      ['hover', 'focus'].forEach(function (state) {
+        var values = responsiveState[mode] &&
+          responsiveState[mode][state];
+        if (!values) return;
+        var decls = [];
+        Object.keys(values).forEach(function (prop) {
+          var baseState = hifi[state] &&
+            hifi[state][prop];
+          if (String(values[prop]) === String(baseState)) {
+            inheritedSkipRecords.push({ property: prop,
+              device_mode: mode, state: state,
+              value: values[prop],
+              outcome: 'inherited-equal-skip',
+              reason: 'per-device ' + state + ' value equals ' +
+                'the all-width ' + state + ' value; nothing ' +
+                'is emitted (Phase 4 G3/G4)',
+              evidence: 'Measured' });
+            return;
+          }
+          if (!stateControl(state, prop)) {
+            decls.push(prop + ': ' + values[prop] + ';');
+          }
+        });
+        if (!decls.length) return;
+        gaps.push({
+          name: state.charAt(0).toUpperCase() + state.slice(1) +
+            ' state styling on ' +
+            (DEVICE_LABEL[mode] || mode),
+          reason: 'Per-device ' + state + ' values were ' +
+            'recorded for ' + (DEVICE_LABEL[mode] || mode) +
+            ' with no verified native ' + state + ' control ' +
+            'for these properties; the rule carries its media ' +
+            'context (' + media.label + ').' +
+            (state === 'hover'
+              ? ' Hover on touch widths is labelled: it may ' +
+                'only apply on tap or not at all there.'
+              : ''),
+          css: '@media ' + media.query + ' {\n' +
+            rule(targetSelector(gapFlavour(key, entry),
+              targets.main, ':' + state), decls)
+              .split('\n').map(function (line) {
+                return '  ' + line;
+              }).join('\n') + '\n}',
+          state: state, device_mode: mode,
+          media_query: media,
+          fidelity: { label: 'exact, media-scoped',
+            alternative: 'use native ' + state + ' controls ' +
+              'per device where the widget has them',
+            reason: 'recorded per-device values are emitted ' +
+              'exactly inside the labelled media query' }
+        });
+      });
+    });
+    var responsivePseudo = comp.responsive_pseudo || {};
+    Object.keys(responsivePseudo).forEach(function (mode) {
+      var media = deviceMedia(mode);
+      if (!media) return;
+      ['before', 'after'].forEach(function (which) {
+        var values = responsivePseudo[mode] &&
+          responsivePseudo[mode][which];
+        if (!values || !Object.keys(values).length) return;
+        var decls = Object.keys(values).map(function (prop) {
+          return prop + ': ' + values[prop] + ';';
+        });
+        gaps.push({
+          name: 'Pseudo-element decoration (::' + which +
+            ') on ' + (DEVICE_LABEL[mode] || mode),
+          reason: 'Per-device ::' + which + ' decoration ' +
+            'values were recorded for ' +
+            (DEVICE_LABEL[mode] || mode) +
+            '; the rule carries its media context (' +
+            media.label + ').',
+          css: '@media ' + media.query + ' {\n' +
+            rule(targetSelector(gapFlavour(key, entry),
+              targets.main, '::' + which), decls)
+              .split('\n').map(function (line) {
+                return '  ' + line;
+              }).join('\n') + '\n}',
+          device_mode: mode, media_query: media,
+          fidelity: { label: 'exact, media-scoped',
+            alternative: 'rebuild the decoration as a ' +
+              'Divider, Icon or small container widget',
+            reason: 'recorded per-device values are emitted ' +
+              'exactly inside the labelled media query' }
+        });
+      });
+    });
+    return { gaps: gaps, notes: notes, assignments: assignments,
+      inherited_skip_records: inheritedSkipRecords };
   }
 
   var AOS_MAP = {
@@ -6882,19 +9094,14 @@
         notes.push('Entrance animation: the source uses AOS "' + anim.aos.animation + '"' +
           (anim.aos.duration ? ' over ' + anim.aos.duration + ' ms' : '') +
           '. Closest native match: Advanced > Motion Effects > Entrance Animation: ' + mapped +
-          '. This is an approximation, AOS triggers on scroll position while Motion Effects triggers on viewport entry.');
+          '. Expected fidelity: approximate. AOS triggers on scroll position while Motion Effects triggers on viewport entry; alternative is the nearest Motion Effects entrance with a matching duration.');
       } else {
-        notes.push('Entrance animation: the source uses AOS "' + anim.aos.animation + '", which has no close Motion Effects match. Flag it and approximate with the nearest entrance animation.');
+        notes.push('Entrance animation: the source uses AOS "' + anim.aos.animation + '", which has no close Motion Effects match. Expected fidelity: not reproducible natively. Alternative: approximate with the nearest Motion Effects entrance animation and flag the difference.');
       }
     }
-    if (anim['animation-name'] && anim['animation-name'] !== 'none') {
-      notes.push('CSS animation: the source runs keyframe animation "' + anim['animation-name'] + '"' +
-        (anim['animation-duration'] ? ' (' + anim['animation-duration'] + ')' : '') +
-        '. Elementor Motion Effects cannot reproduce custom keyframes; the keyframe body was not captured, so this needs hand written Custom CSS or stays an approximation.');
-    }
-    if (anim.gsap_present_on_page) {
-      notes.push('GSAP is loaded on the source page. Any GSAP driven choreography on this element cannot be cloned with native settings; only its resting styles above are rebuilt.');
-    }
+    /* Phase 4 F5: keyframe and GSAP effects are unfillable gap
+     * records with fidelity labels (unsupportedEffectGaps), not
+     * notes, and no keyframe CSS is ever generated. */
     return notes;
   }
 
@@ -6920,14 +9127,53 @@
         mapped.property_assignments || [];
       mapped.responsive_decisions =
         mapped.responsive_decisions || [];
-      (mapped.gaps || []).forEach(function (g) {
+      mapped.gaps = mapped.gaps || [];
+      unsupportedEffectGaps(comp).forEach(function (g) {
+        if (!mapped.gaps.some(function (existing) {
+          return existing.name === g.name;
+        })) mapped.gaps.push(g);
+      });
+      mapped.unsupported_effects = mapped.gaps.filter(
+        function (g) { return g.unsupported; }).map(
+        function (g) {
+          return { name: g.name, fidelity: g.fidelity,
+            evidence: g.evidence || 'Measured' };
+        });
+      mapped.gaps.forEach(function (g) {
         if (!g.classification) {
           g.classification = classifyGap(g, gapKey, gapEntry,
             pack, gapTargets, analysis.target);
         }
       });
+      /* Phase 4 B3/C/D/E: translate every classified gap into a
+       * sanitized, validated record cross-referenced with the
+       * decision. Gap CSS becomes the final sanitized CSS. */
+      var translationContext = {
+        flavour: gapKey === 'container' ? 'wrapper'
+          : selectorFlavourOf(gapEntry),
+        knowledge: knowledgeFor(gapKey, pack, kb),
+        title: mapped.title || gapKey,
+        kind: mapped.kind,
+        assignments: mapped.property_assignments,
+        target: analysis.target,
+        pack: pack,
+        source_origin: options && options.source_origin
+          ? options.source_origin : null
+      };
+      mapped.css_translations = (mapped.gaps || []).map(
+        function (g, i) {
+          return translateGap(comp, g, i, translationContext);
+        });
+      /* E4: duplicate and overlap re-check over the final
+       * translated CSS, responsive and state blocks included. */
       mapped.duplicate_css_check = duplicateCssCheck(
         mapped.property_assignments, mapped.gaps);
+      mapped.css_translations.forEach(function (record) {
+        record.validation.duplicate_overlap =
+          mapped.duplicate_css_check.documented.concat(
+            mapped.duplicate_css_check.duplicates).filter(
+            function (d) { return d.gap_name === record.gap_name; });
+      });
       if (!mapped.advanced_matching) {
         mapped.advanced_matching = advancedMatchingRecord(
           gapKey, gapEntry, mapped.property_assignments,
@@ -7005,7 +9251,7 @@
       var cTargets = cssTargetsFor('container', null, kb, pack);
       var containerProfile = pack.container && pack.container.profile;
       var cNative = containerNativeLines(comp, pack,
-        analysis.target);
+        analysis.target, options);
       var cResponsive = cNative.responsive_result;
       var cAssignments = cNative.assignments || [];
       delete cNative.assignments;
@@ -7029,6 +9275,8 @@
         pattern_name: patternName,
         responsive_gaps: cResponsive.gaps,
         responsive_inherited_skips: cResponsive.inherited_skips,
+        responsive_inherited_skip_records:
+          cResponsive.inherited_skip_records || [],
         title: titledPatterns.indexOf(patternName) !== -1 && catalogue
           ? catalogue.title : 'Flexbox Container',
         menuHint: 'Layout > Container',
@@ -7040,7 +9288,7 @@
         native: cNative,
         property_assignments: cAssignments,
         responsive_decisions: cResponsive.decisions || [],
-        gaps: gapCss(comp, 'container', null, cTargets)
+        gaps: gapCss(comp, 'container', null, cTargets, pack)
           .concat(cResponsive.gaps),
         notes: notes.concat(animationNotes(comp))
       });
@@ -7058,14 +9306,14 @@
       advanced: style.advancedLines || []
     };
     var responsiveResult = responsiveMapping(comp, key, entry,
-      pack, advSet, analysis.target);
+      pack, advSet, analysis.target, options);
     responsiveResult.lines.forEach(function (l) {
       if (l.bucket === 'advanced') native.advanced.push(l.text);
       else native.style.push(l.text);
     });
 
-    var gaps = gapCss(comp, key, entry, targets);
-    var states = stateGaps(comp, key, entry, targets);
+    var gaps = gapCss(comp, key, entry, targets, pack);
+    var states = stateGaps(comp, key, entry, targets, pack);
     gaps = gaps.concat(states.gaps).concat(responsiveResult.gaps);
     var allNotes = notes.concat(states.notes).concat(animationNotes(comp));
     if (chosen.mega_unverified) {
@@ -7135,6 +9383,8 @@
       responsive_gaps: responsiveResult.gaps,
       responsive_inherited_skips:
         responsiveResult.inherited_skips,
+      responsive_inherited_skip_records:
+        responsiveResult.inherited_skip_records || [],
       notes: allNotes
     });
   }
@@ -7150,7 +9400,7 @@
     ];
   }
 
-  function containerNativeLines(comp, pack, target) {
+  function containerNativeLines(comp, pack, target, options) {
     var s = (comp && comp.styles) || {};
     var content = [], style = [], advanced = [];
     var assignments = [];
@@ -7174,23 +9424,42 @@
     if (has(s['background-color']) && !isTransparent(s['background-color'])) {
       assign(style, 'background-color', s['background-color'], 'Background Color', 'background_color');
     }
-    var bgImg = s['background-image'];
-    if (has(bgImg) && bgImg !== 'none') {
-      if (bgImg.indexOf('gradient') !== -1) {
-        if (hasCtl('background_background')) {
-          style.push('Background: Gradient with the captured colors: ' + bgImg);
-          assignments.push({ property: 'background-image',
-            value: bgImg, control_id: 'background_background',
-            source: 'container', evidence: 'Measured',
-            selector_flavour: 'wrapper',
-            target_dependence: null });
-        }
+    /* Phase 4 F1: the shared background plan decides native
+     * versus gap for containers too. A radial-dot pattern emits
+     * only its pattern declarations as a gap; padding and radius
+     * below stay native instructions (v4 9.5). */
+    var bgPlan = backgroundPlan(comp, 'container',
+      pack.container || null, pack);
+    if (bgPlan.mode === 'native') {
+      var bgImg = bgPlan.declarations[0].value;
+      if (bgPlan.native_kind === 'gradient') {
+        style.push('Background: Gradient with the captured colors: ' + bgImg);
+        assignments.push({ property: 'background-image',
+          value: bgImg,
+          control_id: bgPlan.controls.gradient.control_id,
+          source: 'container', evidence: 'Measured',
+          selector_flavour: 'wrapper',
+          target_dependence: null });
       } else {
         var m = bgImg.match(/url\(["']?([^"')]+)["']?\)/);
         assign(style, 'background-image',
-          (m ? m[1] : bgImg) + ' (upload to the Media Library, set Size: Cover and Position: Center Center unless the source differs)',
-          'Background Image', 'background_image');
+          (m ? m[1] : bgImg) + ' (upload to the Media Library; set Size, Position and Repeat from the captured values below when they differ from the defaults)',
+          'Background Image',
+          bgPlan.controls.image.control_id);
       }
+      [['background-size', 'Background Size', 'size'],
+       ['background-position', 'Background Position', 'position'],
+       ['background-repeat', 'Background Repeat', 'repeat'],
+       ['background-attachment', 'Background Attachment',
+        'attachment']].forEach(function (row) {
+        var decl = bgPlan.declarations.filter(function (d) {
+          return d.property === row[0];
+        })[0];
+        if (decl && bgPlan.controls[row[2]]) {
+          assign(style, row[0], decl.value, row[1],
+            bgPlan.controls[row[2]].control_id);
+        }
+      });
     }
     var bw = s['border-top-width'];
     if (has(bw) && bw !== '0px') {
@@ -7206,14 +9475,19 @@
     if (has(s.padding) && !isZeroBox(s.padding)) assign(advanced, 'padding', s.padding, 'Padding', 'padding');
     if (has(s.margin) && !isZeroBox(s.margin)) assign(advanced, 'margin', s.margin, 'Margin', 'margin');
     if (has(s.overflow) && s.overflow !== 'visible') assign(content, 'overflow', s.overflow, 'Overflow', 'overflow');
-    if (has(s.position) && s.position !== 'static') assign(advanced, 'position', s.position, 'Position', 'position');
-    if (has(s['z-index']) && s['z-index'] !== 'auto') assign(advanced, 'z-index', s['z-index'], 'Z-Index', 'z_index');
+    /* Phase 4 F4 positioning plan for containers. */
+    positioningPlan(comp, 'container', pack.container || null, pack)
+      .assignments.forEach(function (a) {
+        assign(advanced, a.property, a.value, a.label,
+          a.control_id);
+      });
     if (s.visibility === 'hidden') assign(advanced, 'visibility', s.visibility + ' (hide on desktop)', 'Visibility', 'hide_desktop');
     var mapping = { lines: [], gaps: [], decisions: [],
       inherited_skips: 0 };
     if (comp && comp.responsive) {
       mapping = responsiveMapping(comp, 'container',
-        pack.container || null, pack, advancedSet(pack), target);
+        pack.container || null, pack, advancedSet(pack), target,
+        options);
       mapping.lines.forEach(function (l) {
         if (l.bucket === 'advanced') advanced.push(l.text);
         else content.push(l.text);
@@ -7231,7 +9505,17 @@
       return { section: section, container: null, elements: [] };
     }
     var rootMapped = mapElement(section.root, 0, pack, kb, planNotes, options);
+    function pathSegment(mappedUnit) {
+      var label = shortText(mappedUnit.comp &&
+        mappedUnit.comp.text, 30);
+      return (mappedUnit.title || mappedUnit.widgetKey) +
+        (label && mappedUnit.kind === 'widget'
+          ? ' "' + label + '"' : '');
+    }
+    rootMapped.hierarchy_path = pathSegment(rootMapped);
     var container = {
+      title: rootMapped.title,
+      hierarchy_path: rootMapped.hierarchy_path,
       comp: section.root,
       decision: rootMapped.decision,
       mapping_ref: rootMapped.mapping_ref,
@@ -7243,18 +9527,27 @@
       responsive_decisions: rootMapped.responsive_decisions || [],
       duplicate_css_check: rootMapped.duplicate_css_check,
       advanced_matching: rootMapped.advanced_matching,
+      css_translations: rootMapped.css_translations || [],
       gaps: rootMapped.gaps,
       responsive_gaps: rootMapped.responsive_gaps || [],
       notes: rootMapped.notes
     };
     var elements = [];
-    function walkChildren(comp, depth) {
+    /* Phase 4 H1: hierarchy path per element from the mapped
+     * structure (section label is prefixed in map(), header and
+     * footer named as Theme Builder locations there). */
+    function walkChildren(comp, depth, ancestors) {
       (comp.children || []).forEach(function (child) {
-        elements.push(mapElement(child, depth, pack, kb, planNotes, options));
-        walkChildren(child, depth + 1);
+        var mappedChild = mapElement(child, depth, pack, kb,
+          planNotes, options);
+        mappedChild.hierarchy_path = ancestors.concat(
+          [pathSegment(mappedChild)]).join(' > ');
+        elements.push(mappedChild);
+        walkChildren(child, depth + 1,
+          ancestors.concat([pathSegment(mappedChild)]));
       });
     }
-    walkChildren(section.root, 0);
+    walkChildren(section.root, 0, [pathSegment(rootMapped)]);
     return { section: section, container: container, elements: elements };
   }
 
@@ -7309,8 +9602,20 @@
       blueprint.elementor_environment = JSON.parse(
         JSON.stringify(targetSummary.record));
     }
-    /* G3: Phase 2 responsive mapping records are decision context,
-     * consumed read-only and never overwritten. */
+    /* Phase 2 responsive mapping records are decision context.
+     * Phase 4 Group G consumes the scoped-media-query
+     * recommendations to generate CSS and flips css_generated
+     * with the translation record reference where generation
+     * actually happened; every other field stays untouched. */
+    options = options || {};
+    if (!options.responsive_mappings && blueprint &&
+        blueprint.responsive_capture &&
+        Array.isArray(blueprint.responsive_capture
+          .elementor_mappings)) {
+      options = Object.assign({}, options, {
+        responsive_mappings: blueprint.responsive_capture
+          .elementor_mappings });
+    }
     var responsiveContext = null;
     var rc = blueprint && blueprint.responsive_capture;
     if (rc && Array.isArray(rc.elementor_mappings)) {
@@ -7326,10 +9631,12 @@
         css_generated: rc.elementor_mappings.some(function (m) {
           return !!m.css_generated;
         }),
-        detail: 'Phase 2 mapping records consumed as context ' +
-          'only; they were not overwritten by this mapping ' +
-          'run. Scoped-media-query recommendations stay valid ' +
-          'regardless of target device enablement (J3).'
+        detail: 'Phase 2 mapping records consumed as context; ' +
+          'scoped-media-query recommendations generate scoped ' +
+          'CSS in this mapping run (Phase 4 Group G) and flip ' +
+          'css_generated with the translation record ' +
+          'reference. Recommendations stay valid regardless ' +
+          'of target device enablement (J3).'
       };
     }
     var planNotes = [];
@@ -7386,6 +9693,93 @@
     collectDecisions(header);
     sections.forEach(collectDecisions);
     collectDecisions(footer);
+    /* Phase 4 B3: translation records stored beside the decisions,
+     * cross-referenced both ways (record.decision_ref and
+     * decision.css_translation_ids). Section references and the
+     * hierarchy path are stamped here, where the mapped structure
+     * is known. Raw capture fields are never rewritten. */
+    var translations = [];
+    function collectTranslations(mapped, sectionRef, pathLabel) {
+      if (!mapped) return;
+      var units = [];
+      if (mapped.container) units.push(mapped.container);
+      (mapped.elements || []).forEach(function (el) {
+        units.push(el);
+      });
+      units.forEach(function (unit) {
+        (unit.css_translations || []).forEach(function (record) {
+          record.section_ref = sectionRef;
+          record.placement.hierarchy_path = pathLabel + ' > ' +
+            (unit.hierarchy_path ||
+              record.placement.target_name);
+          translations.push(record);
+        });
+      });
+    }
+    collectTranslations(header, { kind: 'header' },
+      'Theme Builder Header');
+    sections.forEach(function (mapped, i) {
+      var section = mapped.section || {};
+      collectTranslations(mapped,
+        { kind: 'section', section_id: section.id || null,
+          section_type: section.type || null, index: i },
+        section.suggested_name || section.type ||
+          ('Section ' + (i + 1)));
+    });
+    collectTranslations(footer, { kind: 'footer' },
+      'Theme Builder Footer');
+    /* Phase 4 G2: scoped-media-query recommendations that
+     * generated CSS at the confirmed threshold record it. A
+     * threshold-only recommendation with no component property
+     * value generates nothing by itself and says why; bounded
+     * or inferred thresholds never generate an exact block. */
+    if (rc && Array.isArray(rc.elementor_mappings)) {
+      rc.elementor_mappings.forEach(function (m) {
+        if (m.recommendation !== 'scoped-css-media-query') return;
+        var record = translations.filter(function (r) {
+          return r.responsive_generation &&
+            r.responsive_generation.generated &&
+            r.responsive_generation.basis ===
+              'confirmed-authored-threshold' &&
+            (r.responsive_generation.responsive_mapping_ref ===
+              m.id ||
+              (m.component_id &&
+                r.component_ref === m.component_id &&
+                r.responsive_generation.property ===
+                  String(m.property || '')
+                    .replace(/_/g, '-')));
+        })[0];
+        if (record && record.css) {
+          m.css_generated = true;
+          m.css_translation_id = record.id;
+          m.css_generation_note = 'Scoped CSS generated at ' +
+            'the confirmed authored threshold in translation ' +
+            'record ' + record.id + ' (Phase 4 Group G).';
+        } else if (!m.css_generated) {
+          m.css_generated = false;
+          m.css_generation_note = m.kind === 'threshold' ||
+              !m.component_id || !m.property
+            ? 'No CSS is generated from a threshold-only ' +
+              'recommendation: it carries no component ' +
+              'property value to emit. Change-level ' +
+              'recommendations at this threshold carry the ' +
+              'generated scoped CSS.'
+            : 'No measured per-device value for this ' +
+              'component property was recorded, so no scoped ' +
+              'CSS value is invented.';
+        }
+      });
+      if (responsiveContext) {
+        responsiveContext.css_generated =
+          rc.elementor_mappings.some(function (m) {
+            return !!m.css_generated;
+          });
+        responsiveContext.css_generated_count =
+          rc.elementor_mappings.filter(function (m) {
+            return !!m.css_generated;
+          }).length;
+      }
+    }
     var target = targetSummary;
     /* K3/K4: one-addon-pack consistency over the whole page and
      * the dependency summary (zero recommendations is a recorded
@@ -7422,6 +9816,85 @@
       decisions: decisions
     };
     if (blueprint) blueprint.mapping_decisions = mappingDecisions;
+    var cssTranslations = {
+      status: 'recorded',
+      kind: 'derived',
+      evidence: 'Inferred',
+      confidence: translations.some(function (r) {
+        return r.confidence === 'Low';
+      }) ? 'Low' : 'Medium',
+      reason: 'Phase 4 CSS translation records: one per ' +
+        'classified gap, sanitized and selector-validated, ' +
+        'cross-referenced with mapping decisions. CSS covers ' +
+        'genuine native-control gaps only and is scoped with ' +
+        'the selector keyword. Raw capture evidence is unchanged.',
+      pack_version: pack.identity ? pack.identity.pack_version
+        : null,
+      translation_count: translations.length,
+      summary: {
+        emitted: translations.filter(function (r) {
+          return r.status === 'emitted';
+        }).length,
+        reference_only: translations.filter(function (r) {
+          return r.status === 'reference-only';
+        }).length,
+        unfillable: translations.filter(function (r) {
+          return r.status === 'unfillable';
+        }).length,
+        no_css_yet: translations.filter(function (r) {
+          return r.status === 'no-css-yet';
+        }).length,
+        sanitization_drops: translations.reduce(function (sum, r) {
+          return sum + r.sanitization.counts.dropped;
+        }, 0),
+        unknown_origin_urls: translations.reduce(function (sum, r) {
+          return sum + r.sanitization.url_labels.filter(
+            function (u) {
+              return u.origin_class === 'unknown-origin';
+            }).length;
+        }, 0),
+        unverified_inner_targets: translations.filter(function (r) {
+          return r.selector.unverified;
+        }).length,
+        media_scoped: translations.filter(function (r) {
+          return r.css && r.css.indexOf('@media') !== -1;
+        }).length,
+        responsive_generated: translations.filter(function (r) {
+          return r.responsive_generation &&
+            r.responsive_generation.generated;
+        }).length,
+        unsupported_effects: translations.filter(function (r) {
+          return r.gap_kind === 'unsupported-effect';
+        }).length,
+        class_assignments_required: translations.filter(
+          function (r) {
+            return r.placement.class_assignment &&
+              r.placement.class_assignment.required;
+          }).length
+      },
+      translations: translations
+    };
+    if (blueprint) blueprint.css_translations = cssTranslations;
+    /* Phase 5 B3: blueprint.assets carries library records after
+     * mapping, with the asset_library summary beside it. Raw
+     * component media evidence is unchanged; references are
+     * remapped to library ids and excluded tracking/hidden
+     * references are marked, not left dangling. No asset file is
+     * fetched. If the core is absent (a loader that predates
+     * Phase 5), assets stay in flat discovery shape rather than
+     * crashing the mapping run. */
+    var assetLibraryResult = null;
+    if (blueprint && assetLibrary &&
+        assetLibrary.applyAssetLibrary) {
+      /* Group F1: destination widget slugs are validated against
+       * the pack whitelist at mapping time. */
+      assetLibraryResult =
+        assetLibrary.applyAssetLibrary(blueprint, {
+          widget_whitelist: Object.keys(pack.widgets || {}),
+          pack_version: pack.identity
+            ? pack.identity.pack_version : null
+        });
+    }
     /* L1/L2: mapping QA at mapping time, merged into capture_qa
      * with failures mirrored; re-mapping refreshes it. */
     var mappingQa = blueprint
@@ -7431,6 +9904,10 @@
       : null;
     mappingDecisions.mapping_qa_counts = mappingQa
       ? mappingQa.mapping_counts : null;
+    mappingDecisions.css_qa_counts = mappingQa
+      ? mappingQa.css_counts : null;
+    mappingDecisions.asset_qa_counts = mappingQa
+      ? mappingQa.asset_counts : null;
     return {
       blueprint: blueprint,
       knowledge_version: knowledgeVersion,
@@ -7439,6 +9916,9 @@
       target: target,
       responsive_context: responsiveContext,
       mapping_decisions: mappingDecisions,
+      css_translations: cssTranslations,
+      asset_library: assetLibraryResult,
+      translations: translations,
       addon_summary: addonSummary,
       mapping_qa: mappingQa,
       decisions: decisions,
@@ -7494,6 +9974,9 @@
     advancedMatchingRecord: advancedMatchingRecord,
     classifyGap: classifyGap,
     duplicateCssCheck: duplicateCssCheck,
+    translateGap: translateGap,
+    pairingFor: pairingFor,
+    authoredValues: authoredValues,
     ADDON_CATALOGUE: ADDON_CATALOGUE,
     addonCatalogueEntry: addonCatalogueEntry,
     validateAddonJustification: validateAddonJustification,
@@ -7502,6 +9985,8 @@
     conditionalFormEvidence: conditionalFormEvidence,
     MAPPING_QA_IDS: MAPPING_QA_IDS,
     mappingQaChecks: mappingQaChecks,
+    CSS_QA_IDS: CSS_QA_IDS,
+    cssQaChecks: cssQaChecks,
     applyMappingQa: applyMappingQa,
     isProOnlyAdvancedControl: isProOnlyAdvancedControl,
     PROP_MAPS: PROP_MAPS,

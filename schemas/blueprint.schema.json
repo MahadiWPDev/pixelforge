@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "pixelforge/blueprint.schema.json",
   "title": "PixelForge Design Blueprint (schema_version 1.0, additive Phase 1 fields)",
-  "description": "Owner decision D1 (2026-12-10): Phase 1 fields are additive under schema_version \"1.0\"; old-shape and new-shape 1.0 Blueprints are both accepted, a future additive 1.x is accepted, a breaking 2.x is not. Derived placeholders (elementor_environment, elementor_knowledge_version, mapping_decisions, css_translations, exports) are present-but-labelled unverified/not-yet-produced until Phases 3/4/6 fill them, so raw capture evidence stays visibly separate from derived decisions. Evidence labels are exactly Source / Measured / Inferred / Not Detected (v4 section 17); confidence levels are exactly High / Medium / Low / Not Detected (v4 section 18). See schemas/README.md for the evidence attachment design and counting method. additionalProperties is true at most levels because the 1.x line is additive by design; required keys and types are the contract. Groups D/E/F (2026-12-10): capture_status/capture_record (progress, cancellation, scroll honesty, cap counts, hidden inventory), per-component selector_evidence/child_ids/depth, allowlisted attributes, accessible_name, media candidates, background layers, expanded computed styles. Computed-value normalization (F6): values stored exactly as the browser reports them (trimmed only), including none/auto/normal/transparent/rgba(0, 0, 0, 0)/zero; a property absent from styles means Not Detected, never an implied zero or none. Margin/padding/border-radius shorthands are convenience copies; per-side/per-corner longhands are authoritative. Groups G/H/I (2026-12-10): authored CSS capture with media-query context, origin, cascade order, conflicts and coverage/truncation flags (inline style in the base capture, matched rules only via the opt-in high-fidelity pass); per-component box_model and geometry with spacing attribution and caveats; filled page_geometry; container layout classification, flex/grid item rules, alignment summaries and repeated-pattern exceptions. Computed values are Measured and are never presented as authored declarations; authored values are Source; layout classification, summaries, visual-space attribution and conflict winners are Inferred. Groups J/K/L (2026-12-10): section records completed to v4 5.5 (suggested_name/name_basis, boundary with confidence, dom_root, dimensions, per-side margin/padding, gap, layout direction, alignment, content width, background + background_analysis, border/per-corner radius, shadow, position/overflow, child_ids, screenshot/responsive/interaction slots explicit null + Not Detected until Groups P/Phase 2/Group O, mapping_recommendation); component detail record to v4 5.6 in compact array forms; full pseudo-element capture with classification, asset references and checked-absent vs not-inspected honesty (pseudo_status); design tokens with occurrence samples, spacing scale + exceptions, widths, section paddings, button/icon tokens, colour roles and type scale; filled fonts inventory with source classification; per-section background/decorative analysis with parsed gradient stops, overlay and pattern classification. Groups M/N/O (2026-12-10): ranked header/footer detection with candidates and chosen confidence (landmark_detection, section.selection.detection, user-override disagreement), header/footer structure records (logo, navigation levels/dropdown/mega/mobile toggle/CTAs; footer columns/link groups/copyright/social/newsletter), open shadow roots walked with the same caps/privacy and possible-closed hosts labelled Not Detected, iframes record-only for same- and cross-origin (D7, origin class from the src URL, interior never read), canvas/WebGL presence not-reconstructable, inline SVG size/viewBox/role with markup only when small and script-free else an asset reference, video playback attributes, third-party overlay inventory separate from sections, and the filled interactions inventory (dropdowns, mega menus, accordions, tabs, carousels with active slide, modals/drawers, mobile nav, sticky, scroll-triggered, animation/transition evidence, library presence only, hover/focus/active tested-or-not state records). Nothing is clicked, opened or advanced by capture. Groups P/Q (2026-12-10): screenshot engine (viewport via captureVisibleTab, header/section/footer scroll-and-crop with marked seams and sticky interference or CDP clip when high-fidelity is on, full-page CDP beyond-viewport only with high-fidelity and an honest Not Detected standard fallback), normalization record (fonts/images wait with timeout, load failures, animation state recorded not frozen, carousel active slide, visible overlays named, only PixelForge own UI masked and recorded), screenshot bytes and the Blueprint in IndexedDB with budget/quota degradation to downscaled or metadata-only entries, every failed shot a Not Detected entry with reason; privacy hardening (D5 token-bearing URL parameters stripped everywhere URLs are recorded with counts in capture_record.privacy, visible email/phone kept as design content, form values/hidden/password/autocomplete contents never read, clear-capture retention control). Groups R/S (2026-12-10): capture_qa self-checks (v4 24.1 capture checks and 24.2 measurement checks, each pass/fail/not-applicable) computed at the end of capture and refreshed after the screenshot, responsive and high-fidelity merges; every failure also appears in limitations and in confidence_summary.not_detected so exports cannot hide it. Responsive-difference checks land in Phase 2 Group N. Phase 2 Groups A-D (2026-12-10): responsive_capture inner contract (ladder/test widths, per-width conditions, authored/observed/threshold/mapping/screenshot-reference shapes, honest not-run/failed/partial/cancelled/complete states), additive under schema_version 1.0; bounded or inferred thresholds must carry exact_value null, so an exact breakpoint claimed from sampled widths is rejected. Phase 2 Groups I-L (2026-12-10): classified observed changes (category/classification/summary, fluid collapsed over its observed range, visibility/overflow/truncation/wrap/nav-mode transitions), nav modes per tested width, user-opened state captures (owner decision D3: user opens by hand, extension never clicks; not-captured inventory explicit), Elementor mappings against the baseline device model labelled unverified-for-target (confirmed non-aligned threshold = scoped CSS media query recommendation with css_generated false, owner decision D6; straddling bounds flagged, never silently assigned; widescreen min-width layer separate from desktop), key-width viewport+header screenshots under emulation (owner decision D4) and state screenshots sharing the IndexedDB budget, screenshot references resolving to entries with explicit absence. Phase 2 Groups E-H (2026-12-10): roots plus key components capped at 300 with identity anchors and visibility/root-set records, expanded per-width measurement (container/typography/image/page geometry), authored media-query extraction with deduplication/ranking and cross-origin Not Detected scope, basic observed-change records with bounded ranges, confirmed authored thresholds (exact Source value only there), bounded/inferred thresholds with exact_value null, refinement probes either side of authored thresholds capped at 12, and the breakpoint summary with all four classes explicit. Phase 2 Groups M-P (2026-12-10): prompt responsive honesty, responsive QA checks, Responsive Scan interface wiring; no Blueprint shape change beyond the capture_qa responsive check group. Auto-menu (owner order 2026-12-10, D3 reversed for menu toggles only; Device View preview deferred by owner, not built): additive open_states.auto_attempts detection records (signals, score, confidence, refusals, before/after, close verification, navigation abort) and open_states.captures with method auto-toggle (extension_clicked true only there, with confident detection evidence); manual captures keep method user-opened and extension_clicked false. Per-width auto_menu summaries and auto-opened state screenshots (shot-state-auto-<width>) are additive. Phase 3 Groups A-B (2026-12-10): elementor_knowledge_version is the placeholder-or-filled union (knowledgeVersionRecord: pack_version derived per owner D1 from baseline versions, dump date and SHA-256 content fingerprint, pack_schema_version, baseline Elementor/Pro provenance required, baseline_status unverified-for-target); capture keeps the placeholder, mapping runs fill it, old Blueprints validate unchanged. Phase 3 Groups E-F (2026-12-10): mapping_decisions is the placeholder-or-recorded union; recorded decisions carry the six v4 8.4 checks, chosen structure, rejected alternatives, traced capability claims, native controls used, exact unsupported properties, addon justification reference, target availability, evidence/confidence and pack_version per decision (E1 design in schemas/README.md). Capture keeps the placeholder; mapping fills it; raw capture fields are never rewritten. Phase 3 Groups G-H (2026-12-10): elementor_environment is the placeholder-or-recorded union (ask-and-label target record: per-field value/source/evidence/confidence/date, unknown first-class, declared never upgraded to detected, baseline separate and unverified-for-target, drift records); mapping decisions additionally carry property_assignments, gap_classifications, duplicate_css_check, advanced_matching and responsive_decisions. Detection is Group I; no H record claims detected facts. Phase 3 Groups I-J (2026-12-10): designated-page signal detection merged with declarations under recorded precedence (detected presence wins, losing source visible, suggestions never field values, registry only from user-provided slug-list export), editor_mode field, availability gates and dependency records on decisions, Custom CSS and breakpoint gating, Atomic warning. Detection is passive observation only; no network, click, login or secret reading. Phase 3 Groups K-L (2026-12-10): addon recommendations exist only as justified catalogue records (addonJustification: trigger evidence, failed native check, category-first with example-only unverified brands, dependency cost, no-addon fallback, one-addon-pack consistency) with a page addon_summary; capture_qa gains the mapping group (v4 24.3 mapping QA computed at mapping time, failures mirrored, never hidden).",
+  "description": "Owner decision D1 (2026-12-10): Phase 1 fields are additive under schema_version \"1.0\"; old-shape and new-shape 1.0 Blueprints are both accepted, a future additive 1.x is accepted, a breaking 2.x is not. Derived placeholders (elementor_environment, elementor_knowledge_version, mapping_decisions, css_translations, exports) are present-but-labelled unverified/not-yet-produced until Phases 3/4/6 fill them, so raw capture evidence stays visibly separate from derived decisions. Evidence labels are exactly Source / Measured / Inferred / Not Detected (v4 section 17); confidence levels are exactly High / Medium / Low / Not Detected (v4 section 18). See schemas/README.md for the evidence attachment design and counting method. additionalProperties is true at most levels because the 1.x line is additive by design; required keys and types are the contract. Groups D/E/F (2026-12-10): capture_status/capture_record (progress, cancellation, scroll honesty, cap counts, hidden inventory), per-component selector_evidence/child_ids/depth, allowlisted attributes, accessible_name, media candidates, background layers, expanded computed styles. Computed-value normalization (F6): values stored exactly as the browser reports them (trimmed only), including none/auto/normal/transparent/rgba(0, 0, 0, 0)/zero; a property absent from styles means Not Detected, never an implied zero or none. Margin/padding/border-radius shorthands are convenience copies; per-side/per-corner longhands are authoritative. Groups G/H/I (2026-12-10): authored CSS capture with media-query context, origin, cascade order, conflicts and coverage/truncation flags (inline style in the base capture, matched rules only via the opt-in high-fidelity pass); per-component box_model and geometry with spacing attribution and caveats; filled page_geometry; container layout classification, flex/grid item rules, alignment summaries and repeated-pattern exceptions. Computed values are Measured and are never presented as authored declarations; authored values are Source; layout classification, summaries, visual-space attribution and conflict winners are Inferred. Groups J/K/L (2026-12-10): section records completed to v4 5.5 (suggested_name/name_basis, boundary with confidence, dom_root, dimensions, per-side margin/padding, gap, layout direction, alignment, content width, background + background_analysis, border/per-corner radius, shadow, position/overflow, child_ids, screenshot/responsive/interaction slots explicit null + Not Detected until Groups P/Phase 2/Group O, mapping_recommendation); component detail record to v4 5.6 in compact array forms; full pseudo-element capture with classification, asset references and checked-absent vs not-inspected honesty (pseudo_status); design tokens with occurrence samples, spacing scale + exceptions, widths, section paddings, button/icon tokens, colour roles and type scale; filled fonts inventory with source classification; per-section background/decorative analysis with parsed gradient stops, overlay and pattern classification. Groups M/N/O (2026-12-10): ranked header/footer detection with candidates and chosen confidence (landmark_detection, section.selection.detection, user-override disagreement), header/footer structure records (logo, navigation levels/dropdown/mega/mobile toggle/CTAs; footer columns/link groups/copyright/social/newsletter), open shadow roots walked with the same caps/privacy and possible-closed hosts labelled Not Detected, iframes record-only for same- and cross-origin (D7, origin class from the src URL, interior never read), canvas/WebGL presence not-reconstructable, inline SVG size/viewBox/role with markup only when small and script-free else an asset reference, video playback attributes, third-party overlay inventory separate from sections, and the filled interactions inventory (dropdowns, mega menus, accordions, tabs, carousels with active slide, modals/drawers, mobile nav, sticky, scroll-triggered, animation/transition evidence, library presence only, hover/focus/active tested-or-not state records). Nothing is clicked, opened or advanced by capture. Groups P/Q (2026-12-10): screenshot engine (viewport via captureVisibleTab, header/section/footer scroll-and-crop with marked seams and sticky interference or CDP clip when high-fidelity is on, full-page CDP beyond-viewport only with high-fidelity and an honest Not Detected standard fallback), normalization record (fonts/images wait with timeout, load failures, animation state recorded not frozen, carousel active slide, visible overlays named, only PixelForge own UI masked and recorded), screenshot bytes and the Blueprint in IndexedDB with budget/quota degradation to downscaled or metadata-only entries, every failed shot a Not Detected entry with reason; privacy hardening (D5 token-bearing URL parameters stripped everywhere URLs are recorded with counts in capture_record.privacy, visible email/phone kept as design content, form values/hidden/password/autocomplete contents never read, clear-capture retention control). Groups R/S (2026-12-10): capture_qa self-checks (v4 24.1 capture checks and 24.2 measurement checks, each pass/fail/not-applicable) computed at the end of capture and refreshed after the screenshot, responsive and high-fidelity merges; every failure also appears in limitations and in confidence_summary.not_detected so exports cannot hide it. Responsive-difference checks land in Phase 2 Group N. Phase 2 Groups A-D (2026-12-10): responsive_capture inner contract (ladder/test widths, per-width conditions, authored/observed/threshold/mapping/screenshot-reference shapes, honest not-run/failed/partial/cancelled/complete states), additive under schema_version 1.0; bounded or inferred thresholds must carry exact_value null, so an exact breakpoint claimed from sampled widths is rejected. Phase 2 Groups I-L (2026-12-10): classified observed changes (category/classification/summary, fluid collapsed over its observed range, visibility/overflow/truncation/wrap/nav-mode transitions), nav modes per tested width, user-opened state captures (owner decision D3: user opens by hand, extension never clicks; not-captured inventory explicit), Elementor mappings against the baseline device model labelled unverified-for-target (confirmed non-aligned threshold = scoped CSS media query recommendation with css_generated false, owner decision D6; straddling bounds flagged, never silently assigned; widescreen min-width layer separate from desktop), key-width viewport+header screenshots under emulation (owner decision D4) and state screenshots sharing the IndexedDB budget, screenshot references resolving to entries with explicit absence. Phase 2 Groups E-H (2026-12-10): roots plus key components capped at 300 with identity anchors and visibility/root-set records, expanded per-width measurement (container/typography/image/page geometry), authored media-query extraction with deduplication/ranking and cross-origin Not Detected scope, basic observed-change records with bounded ranges, confirmed authored thresholds (exact Source value only there), bounded/inferred thresholds with exact_value null, refinement probes either side of authored thresholds capped at 12, and the breakpoint summary with all four classes explicit. Phase 2 Groups M-P (2026-12-10): prompt responsive honesty, responsive QA checks, Responsive Scan interface wiring; no Blueprint shape change beyond the capture_qa responsive check group. Auto-menu (owner order 2026-12-10, D3 reversed for menu toggles only; Device View preview deferred by owner, not built): additive open_states.auto_attempts detection records (signals, score, confidence, refusals, before/after, close verification, navigation abort) and open_states.captures with method auto-toggle (extension_clicked true only there, with confident detection evidence); manual captures keep method user-opened and extension_clicked false. Per-width auto_menu summaries and auto-opened state screenshots (shot-state-auto-<width>) are additive. Phase 3 Groups A-B (2026-12-10): elementor_knowledge_version is the placeholder-or-filled union (knowledgeVersionRecord: pack_version derived per owner D1 from baseline versions, dump date and SHA-256 content fingerprint, pack_schema_version, baseline Elementor/Pro provenance required, baseline_status unverified-for-target); capture keeps the placeholder, mapping runs fill it, old Blueprints validate unchanged. Phase 3 Groups E-F (2026-12-10): mapping_decisions is the placeholder-or-recorded union; recorded decisions carry the six v4 8.4 checks, chosen structure, rejected alternatives, traced capability claims, native controls used, exact unsupported properties, addon justification reference, target availability, evidence/confidence and pack_version per decision (E1 design in schemas/README.md). Capture keeps the placeholder; mapping fills it; raw capture fields are never rewritten. Phase 3 Groups G-H (2026-12-10): elementor_environment is the placeholder-or-recorded union (ask-and-label target record: per-field value/source/evidence/confidence/date, unknown first-class, declared never upgraded to detected, baseline separate and unverified-for-target, drift records); mapping decisions additionally carry property_assignments, gap_classifications, duplicate_css_check, advanced_matching and responsive_decisions. Detection is Group I; no H record claims detected facts. Phase 3 Groups I-J (2026-12-10): designated-page signal detection merged with declarations under recorded precedence (detected presence wins, losing source visible, suggestions never field values, registry only from user-provided slug-list export), editor_mode field, availability gates and dependency records on decisions, Custom CSS and breakpoint gating, Atomic warning. Detection is passive observation only; no network, click, login or secret reading. Phase 3 Groups K-L (2026-12-10): addon recommendations exist only as justified catalogue records (addonJustification: trigger evidence, failed native check, category-first with example-only unverified brands, dependency cost, no-addon fallback, one-addon-pack consistency) with a page addon_summary; capture_qa gains the mapping group (v4 24.3 mapping QA computed at mapping time, failures mirrored, never hidden). Phase 4 Groups A-E (2026-12-10): css_translations is the placeholder-or-recorded union; recorded translation records carry authored/computed pairing with conflict honesty, source context marked never-to-paste, sanitization verdicts with URL labels, selector validation against the widget record, placement fields and the Custom CSS gate, additive under schema_version 1.0. Capture keeps the placeholder; mapping fills records; old Blueprints validate unchanged. Phase 4 Groups F-M (2026-12-10): gap coverage completion, responsive scoped CSS generation, placement completion, prompt CSS honesty with a recomputed translation summary, the css QA family in capture_qa (css_counts), popup and pill summary parity, and privacy and provenance re-verification; no Blueprint shape change beyond the css QA group and counts. Phase 5 Groups A-D (2026-12-10): assets is the flat-discovery-or-library-record union (assetFlat before mapping, assetRecord after mapping with variants, usage locations, dimension/format evidence, provenance, download status and destination placeholder), asset_library summary beside it after mapping, capture_record.asset_discovery cap/Not Detected honesty, component asset_refs_excluded/truncated marking; additive under schema_version 1.0, old flat records validate unchanged. Phase 5 Groups E-H (2026-12-10): classification with basis, provenance/licence honesty with third-party host flags, download status transitions recorded only from user-triggered outcomes, possibly-expired stripped-URL labelling, Elementor destination instructions validated against the pack whitelist, CSS url() labels merged into records with asset_id cross-references both ways, and the deterministic JSON/CSV asset manifest with reference resolution; no Blueprint shape break, additive under schema_version 1.0. Phase 5 Groups I-L (2026-12-10): user-triggered download outcomes recorded on asset records (download object gains sanitized and validation fields), capture_qa gains the assets group and asset_counts; additive under schema_version 1.0, old Blueprints validate unchanged. Phase 6 Groups B-L (2026-12-10): exports is the placeholder-or-recorded union (exportsRecord: last export filenames/kinds, bundle filename, header/footer captured flags, screenshot byte count, export QA counts, evidence/confidence); guide content is never stored in the Blueprint, additive under schema_version 1.0.",
   "type": "object",
   "required": [
     "schema_version",
@@ -128,6 +128,10 @@
         "$ref": "#/$defs/asset"
       }
     },
+    "asset_library": {
+      "$ref": "#/$defs/assetLibrary",
+      "description": "Phase 5 B3: Asset Library summary after a mapping run; absent on a fresh capture (flat discovery entries only) and on old Blueprints."
+    },
     "header": {
       "anyOf": [
         {
@@ -205,19 +209,33 @@
       "description": "Phase 3 E1/F7: derived placeholder on a fresh capture, or recorded six-step decision records after a mapping run. Additive under schema_version 1.0; placeholder Blueprints validate unchanged."
     },
     "css_translations": {
-      "$ref": "#/$defs/derivedPlaceholder",
-      "description": "Derived in Phase 4."
+      "anyOf": [
+        {
+          "$ref": "#/$defs/derivedPlaceholder"
+        },
+        {
+          "$ref": "#/$defs/cssTranslationsRecord"
+        }
+      ],
+      "description": "Phase 4 B2: derived placeholder on a fresh capture, or recorded CSS translation records after a mapping run. Additive under schema_version 1.0; placeholder Blueprints validate unchanged."
     },
     "exports": {
-      "$ref": "#/$defs/derivedPlaceholder",
-      "description": "Produced in Phase 6."
+      "anyOf": [
+        {
+          "$ref": "#/$defs/derivedPlaceholder"
+        },
+        {
+          "$ref": "#/$defs/exportsRecord"
+        }
+      ],
+      "description": "Phase 6 B3: derived placeholder on a fresh capture or the recorded last-export record after an export run (filenames, kinds, QA counts; guide content itself is never stored). Additive under schema_version 1.0; placeholder Blueprints validate unchanged."
     },
     "confidence_summary": {
       "$ref": "#/$defs/confidenceSummary"
     },
     "capture_qa": {
       "$ref": "#/$defs/captureQa",
-      "description": "Capture/measurement/responsive QA self-checks (v4 24.1/24.2, Phase 2 Group N) plus Elementor mapping QA (v4 24.3, Phase 3 Group L, group mapping). Refreshed after each pass merge and at mapping time; failures mirrored into limitations and confidence_summary.not_detected."
+      "description": "Capture/measurement/responsive QA self-checks (v4 24.1/24.2, Phase 2 Group N) plus Elementor mapping QA (v4 24.3, Phase 3 Group L, group mapping) plus CSS translation QA (Phase 4 Group J, group css). Refreshed after each pass merge and at mapping time; failures mirrored into limitations and confidence_summary.not_detected."
     },
     "limitations": {
       "type": "array",
@@ -584,6 +602,17 @@
       "description": "Frequency/role tokens are Inferred from Measured styles."
     },
     "asset": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/assetFlat"
+        },
+        {
+          "$ref": "#/$defs/assetRecord"
+        }
+      ],
+      "description": "Phase 5 B3: flat capture discovery entry before mapping, or deduplicated library record after mapping. Malformed kind/download_status/classification values are rejected in both shapes."
+    },
+    "assetFlat": {
       "type": "object",
       "required": [
         "type"
@@ -592,11 +621,27 @@
         "type": {
           "type": "string"
         },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "image",
+            "video",
+            "svg",
+            "font",
+            "icon",
+            "background",
+            "poster",
+            "embed"
+          ]
+        },
         "url": {
           "type": "string"
         },
         "alt": {
           "type": "string"
+        },
+        "alt_present": {
+          "type": "boolean"
         },
         "family": {
           "type": "string"
@@ -623,9 +668,733 @@
             "before",
             "after"
           ]
+        },
+        "intrinsic": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "rendered": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "visibility": {
+          "type": "string"
+        },
+        "declared_type": {
+          "type": "string"
+        },
+        "sizes": {
+          "type": "string"
+        },
+        "descriptor": {
+          "type": "string"
+        },
+        "media": {
+          "type": "string"
+        },
+        "stripped_parameters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "css_value": {
+          "type": "string"
+        },
+        "embedded": {
+          "type": "boolean"
+        },
+        "font_family": {
+          "type": "string"
+        },
+        "font_weight": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "font_style": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "host_class": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "download_status": {
+          "type": "string",
+          "enum": [
+            "downloadable",
+            "downloaded",
+            "restricted",
+            "missing",
+            "generated_css",
+            "inline_vector",
+            "external_embed",
+            "not_verified"
+          ]
         }
       },
-      "additionalProperties": true
+      "additionalProperties": true,
+      "description": "Phase 5 B3 flat discovery entry recorded by capture (Groups C/D input): type/url/context/usage/evidence plus measured dimensions, visibility, declared type and stripped parameter names where known. Old flat records validate unchanged; mapping replaces them with assetRecord entries."
+    },
+    "assetRecord": {
+      "type": "object",
+      "required": [
+        "asset_id",
+        "kind",
+        "source_url",
+        "file_type",
+        "mime_type",
+        "intrinsic",
+        "rendered",
+        "file_size",
+        "alt",
+        "used_in",
+        "classification",
+        "variants",
+        "download_status",
+        "download",
+        "provenance",
+        "suggested_elementor_target",
+        "evidence",
+        "confidence"
+      ],
+      "properties": {
+        "asset_id": {
+          "type": "string",
+          "pattern": "^(asset|excluded-asset)-[0-9]+$"
+        },
+        "id": {
+          "type": "string",
+          "description": "Legacy alias of asset_id for pre-Phase-5 consumers."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "image",
+            "video",
+            "svg",
+            "font",
+            "icon",
+            "background",
+            "poster",
+            "embed"
+          ]
+        },
+        "source_url": {
+          "type": "string",
+          "description": "Cleaned source URL as recorded (token-bearing parameters stripped); empty only for inline/generated assets."
+        },
+        "url": {
+          "type": "string",
+          "description": "Legacy alias of source_url."
+        },
+        "resolved_url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Absolute form when source_url was relative; null when identical or unresolvable."
+        },
+        "file_type": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidenceLabel"
+            },
+            "basis": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "mime_type": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidenceLabel"
+            },
+            "basis": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "intrinsic": {
+          "type": "object",
+          "required": [
+            "width",
+            "height",
+            "evidence",
+            "basis"
+          ],
+          "properties": {
+            "width": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "height": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidenceLabel"
+            },
+            "basis": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "rendered": {
+          "type": "object",
+          "required": [
+            "width",
+            "height",
+            "evidence",
+            "basis"
+          ],
+          "properties": {
+            "width": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "height": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidenceLabel"
+            },
+            "basis": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "file_size": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "Null unless measured by a recorded user-triggered download; never estimated."
+        },
+        "alt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Alt text; empty string is a recorded empty alt, null means no alt was recorded."
+        },
+        "used_in": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "location",
+              "usage"
+            ],
+            "properties": {
+              "location": {
+                "type": "string",
+                "enum": [
+                  "header",
+                  "footer",
+                  "section",
+                  "page",
+                  "unknown"
+                ]
+              },
+              "section_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "section_name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "component_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "usage": {
+                "type": "string"
+              },
+              "context": {
+                "type": "string"
+              },
+              "pseudo": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "visibility": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "classification": {
+          "type": "object",
+          "required": [
+            "value",
+            "evidence",
+            "basis"
+          ],
+          "properties": {
+            "value": {
+              "type": "string",
+              "enum": [
+                "foreground",
+                "background",
+                "logo",
+                "favicon",
+                "poster",
+                "icon",
+                "font",
+                "decoration",
+                "unclassified"
+              ]
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidenceLabel"
+            },
+            "basis": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "variants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "url",
+              "descriptor",
+              "current",
+              "evidence"
+            ],
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "resolved_url": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "descriptor": {
+                "type": "string"
+              },
+              "sizes": {
+                "type": "string"
+              },
+              "media": {
+                "type": "string"
+              },
+              "declared_type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "context": {
+                "type": "string"
+              },
+              "current": {
+                "type": "boolean"
+              },
+              "evidence": {
+                "$ref": "#/$defs/evidenceLabel"
+              },
+              "asset_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "download_status": {
+          "type": "string",
+          "enum": [
+            "downloadable",
+            "downloaded",
+            "restricted",
+            "missing",
+            "generated_css",
+            "inline_vector",
+            "external_embed",
+            "not_verified"
+          ]
+        },
+        "download": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "Recorded user-triggered download outcome; null until attempted. A downloaded status without this record is rejected by store/service-worker validation."
+        },
+        "provenance": {
+          "type": "object",
+          "required": [
+            "origin_class",
+            "host",
+            "hotlink_risk",
+            "licence_note",
+            "evidence",
+            "basis"
+          ],
+          "properties": {
+            "origin_class": {
+              "type": "string",
+              "enum": [
+                "same-origin",
+                "cross-origin",
+                "data",
+                "inline",
+                "unknown"
+              ]
+            },
+            "host": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "hotlink_risk": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "licence_note": {
+              "type": "string",
+              "description": "Always 'unknown - confirm authorization' (Group E2); a page-declared licence is recorded separately under licence.declared_text as Source evidence and never upgrades this note."
+            },
+            "licence": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Group E2 licence honesty: status unknown or declared-by-page, declared_text, evidence, basis."
+            },
+            "third_party_host": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            },
+            "host_category": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Group E2 host category: stock, cdn, hosted-font, embed-host or cross-origin-host; null for same-origin/data/inline."
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidenceLabel"
+            },
+            "basis": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "suggested_elementor_target": {
+          "type": "object",
+          "required": [
+            "instruction",
+            "widget",
+            "evidence",
+            "basis"
+          ],
+          "properties": {
+            "instruction": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "widget": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Group F1 whitelist widget slug (image, video, icon, button, theme-site-logo) or null for a WordPress location / container background / Custom CSS url() replacement. The HTML widget is never suggested."
+            },
+            "control": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "location": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "widget_validation": {
+              "type": "object",
+              "additionalProperties": true,
+              "description": "Group F1 whitelist validation: validated-against-pack, missing-from-pack, not-validated-no-pack or no-widget, with basis."
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidenceLabel"
+            },
+            "basis": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "stripped_parameters": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "possibly_expired": {
+          "type": "boolean",
+          "description": "Group E4: true when token/signature parameters were stripped; the cleaned URL may be expired or restricted and stripped values never return."
+        },
+        "translation_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Group G2: CSS translation record ids whose labelled url() references resolved to this asset; labels carry asset_id back."
+        },
+        "url_warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "exclusion": {
+          "type": "object",
+          "required": [
+            "reason",
+            "basis",
+            "evidence"
+          ],
+          "properties": {
+            "reason": {
+              "type": "string"
+            },
+            "basis": {
+              "type": "string"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidenceLabel"
+            }
+          },
+          "additionalProperties": true
+        },
+        "evidence": {
+          "type": "object",
+          "required": [
+            "label",
+            "basis"
+          ],
+          "properties": {
+            "label": {
+              "$ref": "#/$defs/evidenceLabel"
+            },
+            "basis": {
+              "type": "string"
+            },
+            "fields": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidenceLevel"
+        }
+      },
+      "additionalProperties": true,
+      "description": "Phase 5 deduplicated Asset Library record: one per asset after mapping, with variants, usage locations, dimension/format evidence, classification with basis (Group E1), provenance and licence honesty (E2: licence_note always unknown - confirm authorization, third-party/stock/CDN host flags, hotlink risk), download status model (E3), possibly-expired labelling for stripped URLs (E4), Elementor destination instruction validated against the pack whitelist (Group F, HTML widget never suggested), and CSS translation cross-references (Group G). Additive under schema_version 1.0; Batch 1 placeholder records still validate."
+    },
+    "assetLibrary": {
+      "type": "object",
+      "required": [
+        "status",
+        "kind",
+        "evidence",
+        "confidence",
+        "reason",
+        "total",
+        "excluded_count",
+        "counts_by_kind",
+        "counts_by_status",
+        "excluded",
+        "groups",
+        "limitations"
+      ],
+      "properties": {
+        "status": {
+          "const": "recorded"
+        },
+        "kind": {
+          "const": "derived"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidenceLevel"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "total": {
+          "type": "number",
+          "minimum": 0
+        },
+        "excluded_count": {
+          "type": "number",
+          "minimum": 0
+        },
+        "counts_by_kind": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "counts_by_status": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "counts_by_location": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "cross_origin_count": {
+          "type": "number",
+          "minimum": 0
+        },
+        "counts_by_classification": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "unknown_origin_count": {
+          "type": "number",
+          "minimum": 0
+        },
+        "possibly_expired_count": {
+          "type": "number",
+          "minimum": 0
+        },
+        "css_url_labels_merged": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Group G1: labelled CSS url() references merged into library records."
+        },
+        "css_url_labels_pending": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Kept for Batch 1 compatibility; 0 since Group G merged the labels."
+        },
+        "css_unknown_origin_count": {
+          "type": "number",
+          "minimum": 0
+        },
+        "truncated_count": {
+          "type": "number",
+          "minimum": 0
+        },
+        "cap": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "excluded": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/assetRecord"
+          }
+        },
+        "groups": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "not_detected": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true,
+      "description": "Phase 5 B3 Asset Library summary beside blueprint.assets after mapping: status, counts by kind/status/location, excluded tracking/hidden records with reasons, header/footer/section grouping and limitations. Absent on a fresh capture and on old Blueprints."
     },
     "notCapturedContainer": {
       "type": "object",
@@ -1404,6 +2173,13 @@
               "$ref": "#/$defs/dependencyRecord"
             }
           ]
+        },
+        "css_translation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Phase 4 B3: ids of this decision translation records in css_translations.translations; each record points back with decision_ref."
         }
       },
       "additionalProperties": true,
@@ -1508,6 +2284,405 @@
       },
       "additionalProperties": true,
       "description": "Recorded mapping decisions (F7). decision_count matches decisions length by engine construction; the service-worker validator enforces the inner shape on store."
+    },
+    "cssTranslationRecord": {
+      "type": "object",
+      "required": [
+        "id",
+        "decision_ref",
+        "component_ref",
+        "gap_name",
+        "gap_kind",
+        "limitation",
+        "properties",
+        "chosen_values",
+        "pairing",
+        "source_context",
+        "selector",
+        "placement",
+        "responsive_behaviour",
+        "css",
+        "status",
+        "sanitization",
+        "validation",
+        "custom_css_gate",
+        "evidence",
+        "confidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decision_ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "component_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "section_ref": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
+        "gap_name": {
+          "type": "string"
+        },
+        "gap_kind": {
+          "type": "string"
+        },
+        "limitation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limitation_reference": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
+        "properties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "chosen_values": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "property",
+              "value",
+              "evidence",
+              "basis"
+            ],
+            "properties": {
+              "property": {
+                "type": "string"
+              },
+              "value": {},
+              "evidence": {
+                "$ref": "#/$defs/evidenceLabel"
+              },
+              "basis": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "pairing": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "property",
+              "authored",
+              "computed",
+              "chosen_value",
+              "basis",
+              "evidence",
+              "confidence"
+            ],
+            "properties": {
+              "property": {
+                "type": "string"
+              },
+              "authored": {
+                "type": "array"
+              },
+              "computed": {},
+              "chosen_value": {},
+              "basis": {
+                "type": "string"
+              },
+              "evidence": {
+                "$ref": "#/$defs/evidenceLabel"
+              },
+              "confidence": {
+                "$ref": "#/$defs/confidenceLevel"
+              },
+              "conflict": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "source_context": {
+          "type": "object",
+          "required": [
+            "never_to_paste",
+            "source_selectors",
+            "owning_component"
+          ],
+          "properties": {
+            "never_to_paste": {
+              "const": true
+            },
+            "source_selectors": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "owning_component": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        },
+        "selector": {
+          "type": "object",
+          "required": [
+            "text",
+            "flavour",
+            "verification_status",
+            "unverified"
+          ],
+          "properties": {
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "selectors": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "slot": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "flavour": {
+              "type": "string"
+            },
+            "verification_status": {
+              "type": "string"
+            },
+            "unverified": {
+              "type": "boolean"
+            },
+            "inner_classes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": true
+        },
+        "placement": {
+          "type": "object",
+          "required": [
+            "target_name",
+            "paste_location",
+            "uses_selector",
+            "responsive_behaviour",
+            "left_to_native"
+          ],
+          "properties": {
+            "target_name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "target_kind": {
+              "type": "string"
+            },
+            "hierarchy_path": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "paste_location": {
+              "type": "string",
+              "minLength": 1
+            },
+            "class_assignment": {
+              "type": [
+                "object",
+                "string",
+                "null"
+              ]
+            },
+            "uses_selector": {
+              "type": "boolean"
+            },
+            "responsive_behaviour": {
+              "type": "string"
+            },
+            "left_to_native": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": true
+        },
+        "responsive_behaviour": {
+          "type": "string"
+        },
+        "css": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "enum": [
+            "emitted",
+            "reference-only",
+            "unfillable",
+            "no-css-yet"
+          ]
+        },
+        "unfillable_reason": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sanitization": {
+          "type": "object",
+          "required": [
+            "verdicts",
+            "counts",
+            "url_labels"
+          ],
+          "properties": {
+            "verdicts": {
+              "type": "array"
+            },
+            "counts": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "url_labels": {
+              "type": "array"
+            },
+            "justified_important": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": true
+        },
+        "validation": {
+          "type": "object",
+          "required": [
+            "selector"
+          ],
+          "properties": {
+            "selector": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "syntax": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        },
+        "custom_css_gate": {
+          "type": "object",
+          "required": [
+            "state"
+          ],
+          "properties": {
+            "state": {
+              "enum": [
+                "available",
+                "unknown",
+                "unavailable"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidenceLevel"
+        }
+      },
+      "additionalProperties": true,
+      "description": "Phase 4 B1 translation record: one per classified gap. Placement and limitation are required; source context is evidence only and marked never-to-paste; sanitization verdicts reconcile with input declarations; selector verification status travels with the record."
+    },
+    "cssTranslationsRecord": {
+      "type": "object",
+      "required": [
+        "status",
+        "kind",
+        "evidence",
+        "confidence",
+        "reason",
+        "translation_count",
+        "translations"
+      ],
+      "properties": {
+        "status": {
+          "const": "recorded"
+        },
+        "kind": {
+          "const": "derived"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidenceLevel"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "pack_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "translation_count": {
+          "type": "number",
+          "minimum": 0
+        },
+        "summary": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "translations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cssTranslationRecord"
+          }
+        }
+      },
+      "additionalProperties": true,
+      "description": "Recorded CSS translations (Phase 4 B2/B3). translation_count matches translations length by engine construction; the service-worker and store validators enforce the safety contract on store."
     },
     "notDetectedRecord": {
       "type": "object",
@@ -1823,6 +2998,20 @@
           "items": {
             "type": "string"
           }
+        },
+        "asset_refs_excluded": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Phase 5 D4: references to excluded tracking/hidden assets, marked excluded instead of dangling."
+        },
+        "asset_refs_truncated": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Phase 5 C5: references truncated by the asset cap, recorded instead of silently dropped."
         },
         "form": {
           "type": "object",
@@ -2313,6 +3502,11 @@
           "minimum": 0,
           "description": "D7: PixelForge own UI elements excluded by explicit identity (data-pixelforge-ui / pf-pill-host)."
         },
+        "asset_discovery": {
+          "type": "object",
+          "description": "Phase 5 C5 discovery honesty: per-kind counts, cap/truncation and Not Detected asset discovery records (cross-origin stylesheet, possible closed shadow content).",
+          "additionalProperties": true
+        },
         "privacy": {
           "$ref": "#/$defs/privacyRecord",
           "description": "Group Q privacy record: URL policy (D5), stripped-parameter counts (names only), visible-text policy, form-value rule."
@@ -2457,6 +3651,28 @@
         },
         "class_names": {
           "type": "object",
+          "required": [
+            "limit",
+            "hit",
+            "count"
+          ],
+          "properties": {
+            "limit": {
+              "type": "number"
+            },
+            "hit": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": true
+        },
+        "assets": {
+          "type": "object",
+          "description": "Phase 5 C5 asset discovery cap (500 records); count is truncated sightings.",
           "required": [
             "limit",
             "hit",
@@ -5550,7 +6766,9 @@
             "capture",
             "measurement",
             "responsive",
-            "mapping"
+            "mapping",
+            "css",
+            "assets"
           ]
         },
         "status": {
@@ -5638,10 +6856,57 @@
             }
           },
           "additionalProperties": true
+        },
+        "css_counts": {
+          "type": "object",
+          "required": [
+            "pass",
+            "fail",
+            "not-applicable"
+          ],
+          "properties": {
+            "pass": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fail": {
+              "type": "number",
+              "minimum": 0
+            },
+            "not-applicable": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": true
+        },
+        "asset_counts": {
+          "type": "object",
+          "required": [
+            "pass",
+            "fail",
+            "not-applicable"
+          ],
+          "properties": {
+            "pass": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fail": {
+              "type": "number",
+              "minimum": 0
+            },
+            "not-applicable": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": true,
+          "description": "Phase 5 Group K1 asset QA family counts (group assets)."
         }
       },
       "additionalProperties": true,
-      "description": "Group R capture/measurement QA plus Phase 2 Group N responsive QA plus Phase 3 Group L Elementor mapping QA (group mapping, v4 24.3): recommended widget exists in the selected pack version, no blacklisted/shared/Atomic recommendation, target availability or unverified with fallback, native preferred over CSS, selector scope, content editable, addon justified, one-addon-pack consistency, capability claims traceable, confidence within the E5 cap. Mapping failures mirror into limitations (Mapping QA: prefix) and confidence_summary.not_detected (kind mapping-qa)."
+      "description": "Group R capture/measurement QA plus Phase 2 Group N responsive QA plus Phase 3 Group L Elementor mapping QA (group mapping, v4 24.3): recommended widget exists in the selected pack version, no blacklisted/shared/Atomic recommendation, target availability or unverified with fallback, native preferred over CSS, selector scope, content editable, addon justified, one-addon-pack consistency, capability claims traceable, confidence within the E5 cap. Mapping failures mirror into limitations (Mapping QA: prefix) and confidence_summary.not_detected (kind mapping-qa). Phase 4 Group J adds the css group (v4 24.3 and 24.4 CSS parts): scoped-with-selector, flavour match, unsafe filtered, placement complete, limitation labelled, duplicate documented, media labelled, content not in CSS with the pseudo-decoration exception named, url labelled, syntax valid; failures mirror as CSS QA limitations and kind css-qa, counts in css_counts. Phase 5 Group K1 adds the assets group (v4 24.4 asset parts): references resolve, manifest complete, statuses honest, URLs token-free, usage locations present, dedupe holds, destinations valid, licence note present, summary counts agree; failures mirror as Asset QA limitations and kind asset-qa, counts in asset_counts."
     },
     "responsiveEmulationProfile": {
       "type": "object",
@@ -7468,6 +8733,109 @@
       },
       "additionalProperties": true,
       "description": "Phase 3 H1/I3 recorded target environment. Declared fields carry source user-declared with Inferred evidence and Medium confidence; detected fields are presence observed on a user-designated page (Measured or Inferred, never absence, registry, version, licence, breakpoint enablement or Custom CSS); export fields are user-provided-export. Sources stay separate per field with conflicts recorded; unknown fields carry Not Detected."
+    },
+    "exportsRecord": {
+      "type": "object",
+      "required": [
+        "status",
+        "generated_at",
+        "files",
+        "export_qa_counts",
+        "evidence",
+        "confidence"
+      ],
+      "properties": {
+        "status": {
+          "const": "recorded"
+        },
+        "generated_at": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "filename"
+            ],
+            "properties": {
+              "kind": {
+                "enum": [
+                  "main",
+                  "header",
+                  "footer",
+                  "manifest_json",
+                  "manifest_csv"
+                ]
+              },
+              "filename": {
+                "type": "string",
+                "pattern": "^[^/\\\\?#]+$"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "bundle_filename": {
+          "type": "string",
+          "pattern": "^[^/\\\\?#]+$"
+        },
+        "main_part_count": {
+          "type": "number"
+        },
+        "header_captured": {
+          "type": "boolean"
+        },
+        "footer_captured": {
+          "type": "boolean"
+        },
+        "screenshot_bytes_included": {
+          "type": "number",
+          "minimum": 0
+        },
+        "export_qa_counts": {
+          "type": "object",
+          "required": [
+            "pass",
+            "fail"
+          ],
+          "properties": {
+            "pass": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fail": {
+              "type": "number",
+              "minimum": 0
+            },
+            "not-applicable": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": true
+        },
+        "evidence": {
+          "enum": [
+            "Source",
+            "Measured",
+            "Inferred",
+            "Not Detected"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "High",
+            "Medium",
+            "Low",
+            "Not Detected"
+          ]
+        }
+      },
+      "additionalProperties": true,
+      "description": "Phase 6 last-export record. Filenames are token-free by construction and validation; screenshot bytes are counted, never embedded."
     }
   }
 }

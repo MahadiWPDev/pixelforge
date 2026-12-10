@@ -2099,6 +2099,18 @@ With no recorded decisions the family is not-applicable, never a soft
 pass. The prompt limitations part keeps capture and mapping counts
 visible separately.
 
+Phase 5 Group K1 adds the `assets` QA group and `asset_counts`
+beside `mapping_counts`/`css_counts`, additive under schema_version
+1.0: references resolve, manifest complete, statuses honest, URLs
+token-free, usage locations present, dedupe holds, destinations
+valid, licence note present and summary counts agree, computed from
+the asset library records at mapping time, preserved across capture
+refreshes, failures mirrored with the `Asset QA:` prefix and kind
+`asset-qa`. Recorded download outcomes (Groups I2/I3) ride on the
+asset record `download` object, which gains `sanitized` and
+`validation` fields; downloaded bytes are never stored in the
+Blueprint.
+
 ### Decision regression corpus and schema contract (L3/L4)
 
 `tests/capture/decision-regression-corpus.json` stores fabricated
@@ -2113,3 +2125,220 @@ placeholders and old shapes keep validating, while a decision without
 a pack version, an availability claim without a source, and an addon
 record without justification are rejected by schema and by the
 service-worker store validator.
+
+## Phase 4 Groups A-H: CSS translation records (A1-H4)
+
+`css_translations` becomes the placeholder-or-recorded union
+(`cssTranslationsRecord`), additive under schema_version 1.0 in the
+same pattern as `mapping_decisions`: capture keeps the derived
+placeholder, a mapping run fills recorded translation records, and
+old Blueprints validate unchanged.
+
+One `cssTranslationRecord` exists per classified gap, cross-referenced
+both ways: the record carries `decision_ref` and `component_ref`, the
+decision carries `css_translation_ids`, and each gap classification
+carries `translation_id`. Required record fields: `id`,
+`decision_ref`, `component_ref`, `gap_name`, `gap_kind`, `limitation`
+(the limitation the block covers), `properties`, `chosen_values`
+(property, exact value, evidence label, basis), `pairing`,
+`source_context`, `selector`, `placement`, `responsive_behaviour`,
+`css`, `status`, `sanitization`, `validation`, `custom_css_gate`,
+`evidence` and `confidence`. A record missing placement or limitation
+is rejected by schema, by `validateTranslationRecord` in
+`extension/css-translation.js`, and by the store and service-worker
+validators.
+
+Status values: `emitted` (pasteable sanitized CSS), `reference-only`
+(Custom CSS unavailable on the target, CSS shown for reference with a
+native approximation) and `unfillable` (filtering dropped every
+declaration, an unsupported effect, or no generatable value, so no
+empty paste block exists). `no-css-yet` remains in the schema enum
+for old Blueprints only; Group G generation means new records never
+carry it.
+
+Pairing (Group C): per gap property, authored declarations with source
+selector, media-query context, origin, importance and cascade order
+(Source), the computed value (Measured), the chosen value, and the
+basis (`authored-exact-expression`, `authored-declaration`,
+`computed-measured-value`, `captured-state-value`,
+`determinable-conflict-winner`,
+`indeterminable-conflict-cascade-order`,
+`generated-translation-value` or `not-detected`). Indeterminable
+conflicts keep both values, name the value used and why, and lower
+confidence. Source selectors and DOM context live only in
+`source_context` with `never_to_paste: true`; generated CSS never
+contains a source class, ID or selector fragment. A value authored
+only inside a media query is wrapped in a generated `@media` rule
+carrying the captured query, never emitted as an unconditional rule.
+
+Sanitization (Group D): `sanitization.verdicts` holds one verdict per
+input declaration (`kept`, `rewritten`, `dropped` or `labelled`) with
+reasons and labels, so counts reconcile with the input. Dangerous
+declarations (`expression()`, `behavior`, `-moz-binding`, script and
+non-image data URLs), at-rules other than generated `@media`, global
+or source selectors, content-hiding rules on the element itself and
+unknown properties are dropped and recorded. `!important` is stripped
+unless the pairing record justifies it (determinable conflict winner),
+recorded in `sanitization.justified_important`. `url()` values carry
+`sanitization.url_labels`: data-image, relative and same-origin URLs
+are labelled with a Phase 5 Asset Library reference, unknown-origin
+URLs are kept only with the explicit unknown-origin label (owner
+decision D2), and token-bearing query parameters are stripped through
+the privacy rules before emission. Stored CSS must be a fixed point of
+the sanitizer; a record carrying unfiltered unsafe CSS is rejected on
+store.
+
+Selector validation (Group E): selectors are built by one construction
+function from the flavour base (`selector` or
+`selector > .elementor-widget-container`) plus a known inner target,
+state suffix or pseudo suffix. `selector` records the text, slot,
+flavour, verification status (`render-sample-verified`,
+`pack-note-supported`, `selector-keyword-only`,
+`hand-written-unverified` or `Not Detected`) and the unverified flag;
+`validation` carries the render-structure verdicts, syntax verdict and
+duplicate-overlap re-check over the final CSS. No inner class is
+invented: a class absent from the widget record targets fails
+validation, and an invalid target falls back to the flavour base with
+the fidelity loss recorded.
+
+Placement (Group H, completed in Batch 2): target name and kind,
+hierarchy path (section label plus mapped container chain plus
+widget, stamped by `map()`; header and footer named as Theme
+Builder locations), paste location (`Advanced > Custom CSS`),
+class assignment, `uses_selector` with a selector statement,
+responsive behaviour, and the properties intentionally left to
+native controls reconciled with the Phase 3 assignments (a gap
+property is listed only where the overlap is documented).
+`class_assignment` is `{required: false, instruction}` where the
+selector keyword and known inner target suffice, and
+`{required: true, class_name, role, assign_location,
+suggested_by: "PixelForge", source_copied: false, instruction}`
+only where no inner target exists at all and the gap needs a child
+element (owner decision D4); unverified inner targets keep
+selector plus flag instead. The suggested class validates with
+verification status `pixelforge-suggested-class`.
+
+Gap coverage (Group F): background pattern (repeating, conic or
+hard-stop radial gradients), multi-layer backgrounds, blend and
+clip complications, mask layers, compound or unsupported filters,
+computed or complex transforms, text stroke, border-image, opacity,
+positioning remainders and unsupported effects are classified gap
+kinds with a native check first; single-layer backgrounds, single
+image masks, decomposed filters, authored single-function
+transforms, native text stroke, single spread shadows and sticky
+positioning stay native where the pack record verifies the control.
+Every record carries `fidelity` `{label, alternative, reason}`;
+keyframe and GSAP effects are `unfillable` with label
+`not reproducible natively` and no keyframe CSS is generated.
+
+Responsive generation (Group G): a responsive property gap emits
+the exact measured device value inside a media query chosen per
+owner decision D3: a confirmed authored threshold first
+(`responsive_generation.basis: "confirmed-authored-threshold"`,
+Source), otherwise the baseline device query labelled
+unverified-for-target, or a target-declared device value labelled
+user-declared. Bounded or inferred thresholds never become exact
+media queries (`bounded_threshold_never_exact: true`). The record
+carries `responsive_generation` with media query, basis, label,
+evidence, device mode, base value and return-to-base flag;
+return-to-base values emit explicitly, inherited-equal values emit
+nothing and are recorded in `responsive_inherited_skip_records`.
+A scoped-media-query mapping that generated CSS flips
+`css_generated: true` with `css_translation_id`; a threshold-only
+recommendation stays false with a `css_generation_note`. Per-device
+state and pseudo differences carry their media context, and hover
+rules are touch-labelled. The `css_translations.summary` counts
+emitted, reference-only, unfillable, no-css-yet (zero for new
+records), media-scoped, responsive-generated, unsupported effects
+and required class assignments.
+
+## Phase 5 Groups A-H: Asset Library records (2026-12-10)
+
+`assets` is a union under schema_version 1.0. Before mapping it
+carries flat discovery entries (`assetFlat`): capture records
+`type`/`kind`, cleaned `url`, `context`, `usage`, `evidence`, and
+where known measured `intrinsic`/`rendered` dimensions,
+`visibility`, `declared_type`, `sizes`, variant `descriptor`/`media`,
+font family/weight/style linkage, `css_value` for generated
+gradients, and `stripped_parameters` (names only, never values).
+Discovery covers images with srcset/picture candidates, video and
+poster, backgrounds and pseudo backgrounds, inline SVG, favicon and
+touch/mask icons, Open Graph/Twitter images, preload images, sprite
+`<use>` references, mask/border/list/cursor URLs, image inputs,
+embed/object/iframe media, declared `@font-face` files and material
+hidden imagery. Nothing is fetched or downloaded during discovery.
+
+After a mapping run, `assets` carries deduplicated library records
+(`assetRecord`, built by the pure `extension/asset-library.js`
+core): `asset_id`, `kind`
+(image/video/svg/font/icon/background/poster/embed), cleaned
+`source_url` plus `resolved_url` where different, `file_type` and
+`mime_type` each with evidence and basis (declared type Source,
+extension Inferred, otherwise Not Detected), `intrinsic` and
+`rendered` dimensions with evidence, `file_size` null unless a
+recorded user-triggered download measured it, `alt` (empty string
+is a recorded empty alt, null is none recorded), `used_in[]` naming
+header/footer/section/page/unknown with section name, component id,
+usage, context and visibility (CSS url() usages also carry
+`translation_id`, `decision_ref` and `hierarchy_path`),
+`classification` (Group E1: foreground/background/logo/favicon/
+poster/icon/font/decoration, each Inferred with the basis named;
+ambiguous cases stay `unclassified` with the reason), `variants[]`
+with
+descriptors, sizes, media, declared type and the candidate current
+at capture, `download_status` (v4 3.4 values; discovery alone yields
+`not_verified`, `generated_css`, `inline_vector` or
+`external_embed`; `downloadable`/`downloaded`/`restricted`/
+`missing` exist only through a recorded user-triggered outcome,
+Group E3), `download` null until attempted, `provenance` (Group
+E2: origin class, host, hotlink risk, `third_party_host`,
+`host_category` stock/cdn/hosted-font/embed-host, warnings, and
+licence honesty: `licence_note` always
+`unknown - confirm authorization`; a page-declared licence is
+recorded under `licence.declared_text` as Source evidence and
+never upgrades the note), `suggested_elementor_target` (Group F:
+instruction plus whitelist widget slug/control/location where
+applicable, validated against the pack whitelist at mapping time,
+HTML widget never suggested; every instruction states upload own
+copy, never hotlink, alt text, variant choice by rendered size,
+responsive guidance and the licence confirmation step), stripped
+parameter names with `possibly_expired` and `url_warnings` (Group
+E4), `translation_refs` naming CSS translation records whose
+labelled url() references resolved to this asset (Group G; labels
+carry `asset_id`/`asset_status` back), per-field evidence and
+confidence. Legacy `id`
+and `url` aliases mirror `asset_id` and `source_url`.
+
+`asset_library` beside `assets` is the recorded summary after
+mapping: status, counts by kind/status/classification/location,
+cross-origin and unknown-origin counts, possibly-expired count,
+CSS url label merge counts (`css_url_labels_merged`,
+`css_unknown_origin_count`; `css_url_labels_pending` stays 0 for
+Batch 1 compatibility), cap and truncated count, the excluded tracking/hidden
+records with exclusion reasons (decision D5, never silently
+dropped), header/footer/section grouping, Not Detected discovery
+records and limitations. It is absent on a fresh capture and on old
+Blueprints, which validate unchanged. Component references to
+excluded assets move to `asset_refs_excluded` (marked, not
+dangling); cap-truncated references are recorded in
+`asset_refs_truncated`. `capture_record.asset_discovery` carries
+discovery per-kind counts, the 500-record cap with truncation
+count, hidden-scan counts and Not Detected reasons (cross-origin
+stylesheet assets, possible closed shadow assets, pseudo-element
+and hidden-subtree backgrounds). Store and service-worker
+validation reject a `downloaded`/`downloadable` claim without a
+download record, `restricted`/`missing` without error detail, a
+licence note claiming more than unknown, a cross-origin record
+without the hotlink flag, a destination suggesting the HTML
+widget, a token-bearing asset URL, malformed
+kind/status/classification values, duplicate ids, summary counts
+that disagree with the records, and references (including CSS url
+label `asset_id`s) resolving to no record. The Group H manifest
+(`buildManifest`/`buildManifestCsv` in the pure core) is a
+deterministic export shape beside the Blueprint, not a Blueprint
+field: manifest version, source, capture id, generated-from
+evidence, per-asset entries, excluded list, recomputed summary
+counts and limitations; CSV mirrors the essentials one row per
+asset. `checkReferenceResolution` proves every Blueprint and
+prompt asset reference resolves to a manifest entry. Screenshot bytes
+stay separate in IndexedDB and are never asset records.

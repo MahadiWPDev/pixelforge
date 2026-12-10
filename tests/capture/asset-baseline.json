@@ -1,0 +1,832 @@
+{
+  "_meta": {
+    "recorded": "2026-12-10",
+    "phase": "Phase 5 Group A3",
+    "reason": "Baseline flat asset list shape before Phase 5 normalization: capture discovery entries (type/url/context/usage/evidence, measured dimensions and visibility where known) as fabricated in tests/capture/asset-harness.js. Phase 5 changes to this shape must be deliberate and reviewable.",
+    "regenerate_rule": "Regenerating requires an explicit recorded reason: update this reason text in the same change and name the Group/item that changed the flat shape. A silent regeneration to make a failing test pass is not allowed.",
+    "source": "tests/capture/asset-harness.js flatAssets()"
+  },
+  "asset_count": 38,
+  "keys_by_type": {
+    "image": [
+      [
+        "alt",
+        "alt_present",
+        "evidence",
+        "id",
+        "intrinsic",
+        "kind",
+        "rendered",
+        "type",
+        "url",
+        "usage",
+        "visibility"
+      ],
+      [
+        "alt",
+        "alt_present",
+        "context",
+        "descriptor",
+        "evidence",
+        "id",
+        "kind",
+        "sizes",
+        "type",
+        "url",
+        "usage",
+        "visibility"
+      ],
+      [
+        "alt",
+        "alt_present",
+        "context",
+        "declared_type",
+        "descriptor",
+        "evidence",
+        "id",
+        "kind",
+        "media",
+        "sizes",
+        "type",
+        "url",
+        "usage",
+        "visibility"
+      ],
+      [
+        "context",
+        "evidence",
+        "id",
+        "kind",
+        "type",
+        "url",
+        "usage",
+        "visibility"
+      ],
+      [
+        "component_id",
+        "context",
+        "evidence",
+        "id",
+        "kind",
+        "pseudo",
+        "type",
+        "url",
+        "usage",
+        "visibility"
+      ],
+      [
+        "context",
+        "evidence",
+        "id",
+        "kind",
+        "stripped_parameters",
+        "type",
+        "url",
+        "usage"
+      ],
+      [
+        "context",
+        "evidence",
+        "id",
+        "kind",
+        "type",
+        "url",
+        "usage"
+      ],
+      [
+        "component_id",
+        "context",
+        "evidence",
+        "id",
+        "kind",
+        "type",
+        "url",
+        "usage",
+        "visibility"
+      ],
+      [
+        "alt",
+        "alt_present",
+        "component_id",
+        "context",
+        "evidence",
+        "id",
+        "kind",
+        "rendered",
+        "type",
+        "url",
+        "usage",
+        "visibility"
+      ],
+      [
+        "component_id",
+        "context",
+        "css_value",
+        "evidence",
+        "id",
+        "kind",
+        "type",
+        "url",
+        "usage",
+        "visibility"
+      ],
+      [
+        "alt",
+        "alt_present",
+        "component_id",
+        "context",
+        "evidence",
+        "id",
+        "intrinsic",
+        "kind",
+        "rendered",
+        "type",
+        "url",
+        "usage",
+        "visibility"
+      ],
+      [
+        "alt",
+        "alt_present",
+        "context",
+        "declared_type",
+        "descriptor",
+        "evidence",
+        "id",
+        "kind",
+        "type",
+        "url",
+        "usage",
+        "visibility"
+      ]
+    ],
+    "video": [
+      [
+        "declared_type",
+        "evidence",
+        "id",
+        "intrinsic",
+        "kind",
+        "rendered",
+        "type",
+        "url",
+        "usage",
+        "visibility"
+      ]
+    ],
+    "svg-inline": [
+      [
+        "component_id",
+        "context",
+        "evidence",
+        "id",
+        "intrinsic",
+        "kind",
+        "rendered",
+        "type",
+        "url",
+        "usage",
+        "visibility"
+      ]
+    ],
+    "font": [
+      [
+        "evidence",
+        "family",
+        "id",
+        "type"
+      ]
+    ],
+    "font-file": [
+      [
+        "context",
+        "evidence",
+        "font_family",
+        "font_style",
+        "font_weight",
+        "host_class",
+        "id",
+        "kind",
+        "type",
+        "url",
+        "usage"
+      ],
+      [
+        "context",
+        "embedded",
+        "evidence",
+        "font_family",
+        "font_style",
+        "font_weight",
+        "host_class",
+        "id",
+        "kind",
+        "type",
+        "url",
+        "usage"
+      ]
+    ],
+    "icon": [
+      [
+        "context",
+        "declared_type",
+        "evidence",
+        "id",
+        "kind",
+        "sizes",
+        "type",
+        "url",
+        "usage"
+      ]
+    ],
+    "svg-sprite": [
+      [
+        "component_id",
+        "context",
+        "evidence",
+        "id",
+        "kind",
+        "rendered",
+        "type",
+        "url",
+        "usage",
+        "visibility"
+      ]
+    ],
+    "embed": [
+      [
+        "component_id",
+        "context",
+        "declared_type",
+        "evidence",
+        "id",
+        "kind",
+        "type",
+        "url",
+        "usage",
+        "visibility"
+      ],
+      [
+        "component_id",
+        "context",
+        "evidence",
+        "id",
+        "kind",
+        "rendered",
+        "type",
+        "url",
+        "usage",
+        "visibility"
+      ]
+    ]
+  },
+  "assets": [
+    {
+      "id": "asset-1",
+      "type": "image",
+      "kind": "image",
+      "url": "/assets/logo.svg",
+      "alt": "Fixture Co logo",
+      "alt_present": true,
+      "usage": "image source",
+      "evidence": "Measured",
+      "intrinsic": {
+        "width": 480,
+        "height": 120
+      },
+      "rendered": {
+        "width": 160,
+        "height": 40
+      },
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-2",
+      "type": "image",
+      "kind": "image",
+      "url": "https://example.invalid/assets/hero-1200.jpg",
+      "alt": "Hero product photo",
+      "alt_present": true,
+      "usage": "image source",
+      "evidence": "Measured",
+      "intrinsic": {
+        "width": 1200,
+        "height": 800
+      },
+      "rendered": {
+        "width": 900,
+        "height": 600
+      },
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-3",
+      "type": "image",
+      "kind": "image",
+      "url": "https://example.invalid/assets/hero-600.jpg",
+      "alt": "Hero product photo",
+      "alt_present": true,
+      "context": "srcset",
+      "usage": "srcset candidate",
+      "descriptor": "600w",
+      "sizes": "(max-width: 700px) 100vw, 900px",
+      "evidence": "Source",
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-4",
+      "type": "image",
+      "kind": "image",
+      "url": "https://example.invalid/assets/hero-1200.jpg",
+      "alt": "Hero product photo",
+      "alt_present": true,
+      "context": "srcset",
+      "usage": "srcset candidate",
+      "descriptor": "1200w",
+      "sizes": "(max-width: 700px) 100vw, 900px",
+      "evidence": "Source",
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-5",
+      "type": "image",
+      "kind": "image",
+      "url": "https://example.invalid/assets/hero-mobile.webp",
+      "alt": "Hero product photo",
+      "alt_present": true,
+      "context": "picture-source",
+      "usage": "picture source candidate",
+      "descriptor": "700w",
+      "sizes": "100vw",
+      "declared_type": "image/webp",
+      "media": "(max-width: 700px)",
+      "evidence": "Source",
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-6",
+      "type": "video",
+      "kind": "video",
+      "url": "https://example.invalid/assets/demo.mp4",
+      "usage": "video source",
+      "evidence": "Measured",
+      "declared_type": "video/mp4",
+      "intrinsic": {
+        "width": 1280,
+        "height": 720
+      },
+      "rendered": {
+        "width": 640,
+        "height": 360
+      },
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-7",
+      "type": "image",
+      "kind": "poster",
+      "url": "https://example.invalid/assets/demo-poster.jpg",
+      "context": "video-poster",
+      "usage": "video poster",
+      "evidence": "Source",
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-8",
+      "type": "image",
+      "kind": "background",
+      "url": "https://example.invalid/assets/texture.png",
+      "context": "background",
+      "usage": "background image",
+      "evidence": "Measured",
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-9",
+      "type": "image",
+      "kind": "background",
+      "url": "https://example.invalid/assets/sparkle.png",
+      "context": "pseudo-before-background",
+      "usage": "::before background of cmp-hero-root",
+      "component_id": "cmp-hero-root",
+      "pseudo": "before",
+      "evidence": "Measured",
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-10",
+      "type": "svg-inline",
+      "kind": "svg",
+      "url": "",
+      "context": "inline-svg",
+      "usage": "inline SVG markup withheld (over 2000 chars); referenced as an asset for Phase 5",
+      "component_id": "cmp-diagram",
+      "evidence": "Source",
+      "intrinsic": {
+        "width": 800,
+        "height": 400
+      },
+      "rendered": {
+        "width": 400,
+        "height": 200
+      },
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-11",
+      "type": "font",
+      "family": "Fixture Sans",
+      "evidence": "Measured"
+    },
+    {
+      "id": "asset-12",
+      "type": "font-file",
+      "kind": "font",
+      "url": "https://example.invalid/fonts/fixture-sans.woff2",
+      "context": "font-face",
+      "usage": "@font-face source for Fixture Sans",
+      "font_family": "Fixture Sans",
+      "font_weight": "400",
+      "font_style": "normal",
+      "host_class": "self-hosted",
+      "evidence": "Source"
+    },
+    {
+      "id": "asset-13",
+      "type": "font-file",
+      "kind": "font",
+      "url": "https://fonts.gstatic.com/s/fixturesans/v1/fixture.woff2",
+      "context": "font-face",
+      "usage": "@font-face source for Hosted Sans",
+      "font_family": "Hosted Sans",
+      "font_weight": "700",
+      "font_style": "normal",
+      "host_class": "google-fonts",
+      "evidence": "Source"
+    },
+    {
+      "id": "asset-14",
+      "type": "font-file",
+      "kind": "font",
+      "url": "data:font/woff2",
+      "context": "font-face-embedded",
+      "usage": "embedded @font-face source for Embedded Sans",
+      "font_family": "Embedded Sans",
+      "font_weight": "400",
+      "font_style": "italic",
+      "embedded": true,
+      "host_class": "embedded-data",
+      "evidence": "Source"
+    },
+    {
+      "id": "asset-15",
+      "type": "font-file",
+      "kind": "font",
+      "url": "https://example.invalid/fonts/fixture-icons.woff",
+      "context": "font-face",
+      "usage": "@font-face source for Fixture Icons",
+      "font_family": "Fixture Icons",
+      "font_weight": "400",
+      "font_style": "normal",
+      "host_class": "icon-font",
+      "evidence": "Source"
+    },
+    {
+      "id": "asset-16",
+      "type": "icon",
+      "kind": "icon",
+      "url": "/favicon-32.png",
+      "context": "favicon",
+      "usage": "favicon (link rel=icon)",
+      "sizes": "32x32",
+      "declared_type": "image/png",
+      "evidence": "Source"
+    },
+    {
+      "id": "asset-17",
+      "type": "icon",
+      "kind": "icon",
+      "url": "/apple-touch-icon.png",
+      "context": "apple-touch-icon",
+      "usage": "touch icon (link rel=apple-touch-icon)",
+      "sizes": "180x180",
+      "declared_type": "image/png",
+      "evidence": "Source"
+    },
+    {
+      "id": "asset-18",
+      "type": "image",
+      "kind": "image",
+      "url": "https://example.invalid/assets/og-share.jpg",
+      "context": "og-image",
+      "usage": "Open Graph image (og:image)",
+      "stripped_parameters": [
+        "token"
+      ],
+      "evidence": "Source"
+    },
+    {
+      "id": "asset-19",
+      "type": "image",
+      "kind": "image",
+      "url": "https://example.invalid/assets/twitter-share.jpg",
+      "context": "twitter-image",
+      "usage": "Twitter card image (twitter:image)",
+      "evidence": "Source"
+    },
+    {
+      "id": "asset-20",
+      "type": "image",
+      "kind": "image",
+      "url": "https://example.invalid/assets/hero-1200.jpg",
+      "context": "preload-image",
+      "usage": "preloaded image (link rel=preload as=image)",
+      "evidence": "Source"
+    },
+    {
+      "id": "asset-21",
+      "type": "svg-sprite",
+      "kind": "svg",
+      "url": "/assets/sprite.svg#check",
+      "context": "svg-use",
+      "usage": "external SVG sprite reference (<use>)",
+      "component_id": "cmp-check-icon",
+      "evidence": "Source",
+      "rendered": {
+        "width": 24,
+        "height": 24
+      },
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-22",
+      "type": "image",
+      "kind": "icon",
+      "url": "https://example.invalid/assets/mask-shape.png",
+      "context": "mask-image",
+      "usage": "mask image",
+      "component_id": "cmp-masked",
+      "evidence": "Measured",
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-23",
+      "type": "image",
+      "kind": "background",
+      "url": "https://example.invalid/assets/border-frame.png",
+      "context": "border-image",
+      "usage": "border image",
+      "component_id": "cmp-framed",
+      "evidence": "Measured",
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-24",
+      "type": "image",
+      "kind": "icon",
+      "url": "https://example.invalid/assets/bullet.png",
+      "context": "list-style-image",
+      "usage": "list marker image",
+      "component_id": "cmp-list",
+      "evidence": "Measured",
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-25",
+      "type": "image",
+      "kind": "icon",
+      "url": "https://example.invalid/assets/cursor.cur",
+      "context": "cursor",
+      "usage": "custom cursor image",
+      "component_id": "cmp-cursor-zone",
+      "evidence": "Measured",
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-26",
+      "type": "image",
+      "kind": "image",
+      "url": "https://example.invalid/assets/go-button.png",
+      "alt": "Go",
+      "alt_present": true,
+      "context": "image-input",
+      "usage": "image input source",
+      "component_id": "cmp-go",
+      "evidence": "Source",
+      "rendered": {
+        "width": 80,
+        "height": 32
+      },
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-27",
+      "type": "embed",
+      "kind": "embed",
+      "url": "https://example.invalid/assets/brochure.pdf",
+      "context": "object",
+      "usage": "object media source",
+      "component_id": "cmp-brochure",
+      "declared_type": "application/pdf",
+      "evidence": "Source",
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-28",
+      "type": "embed",
+      "kind": "embed",
+      "url": "https://player.example.invalid/embed/42",
+      "context": "iframe",
+      "usage": "iframe embed source (record-only)",
+      "component_id": "cmp-player",
+      "evidence": "Source",
+      "rendered": {
+        "width": 560,
+        "height": 315
+      },
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-29",
+      "type": "image",
+      "kind": "image",
+      "url": "https://cdn.example.invalid/photos/team.jpg",
+      "alt": "Team photo",
+      "alt_present": true,
+      "usage": "image source",
+      "evidence": "Measured",
+      "intrinsic": {
+        "width": 1600,
+        "height": 900
+      },
+      "rendered": {
+        "width": 800,
+        "height": 450
+      },
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-30",
+      "type": "image",
+      "kind": "image",
+      "url": "data:image/png",
+      "alt": "Inline badge",
+      "alt_present": true,
+      "usage": "image source",
+      "evidence": "Measured",
+      "intrinsic": {
+        "width": 64,
+        "height": 64
+      },
+      "rendered": {
+        "width": 32,
+        "height": 32
+      },
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-31",
+      "type": "image",
+      "kind": "background",
+      "url": "",
+      "context": "background-gradient",
+      "usage": "CSS gradient background (generated, no file)",
+      "css_value": "linear-gradient(90deg, rgb(37, 99, 235), rgb(16, 185, 129))",
+      "component_id": "cmp-hero-root",
+      "evidence": "Measured",
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-32",
+      "type": "image",
+      "kind": "image",
+      "url": "https://tracker.example.invalid/pixel.gif",
+      "alt": "",
+      "alt_present": true,
+      "usage": "image source",
+      "evidence": "Measured",
+      "intrinsic": {
+        "width": 1,
+        "height": 1
+      },
+      "rendered": {
+        "width": 1,
+        "height": 1
+      },
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-33",
+      "type": "image",
+      "kind": "image",
+      "url": "https://example.invalid/assets/zero-spacer.gif",
+      "alt": "",
+      "alt_present": true,
+      "context": "hidden-image",
+      "component_id": "cmp-hero-root",
+      "usage": "hidden image source",
+      "evidence": "Source",
+      "intrinsic": {
+        "width": 1,
+        "height": 1
+      },
+      "rendered": {
+        "width": 0,
+        "height": 0
+      },
+      "visibility": "zero-size"
+    },
+    {
+      "id": "asset-34",
+      "type": "image",
+      "kind": "image",
+      "url": "https://example.invalid/assets/menu-promo.jpg",
+      "alt": "Menu promotion",
+      "alt_present": true,
+      "context": "hidden-image",
+      "usage": "hidden image source",
+      "component_id": "cmp-header-root",
+      "evidence": "Source",
+      "intrinsic": {
+        "width": 600,
+        "height": 400
+      },
+      "rendered": {
+        "width": 0,
+        "height": 0
+      },
+      "visibility": "display-none"
+    },
+    {
+      "id": "asset-35",
+      "type": "image",
+      "kind": "image",
+      "url": "https://example.invalid/assets/query-variant.jpg?w=800",
+      "alt": "Query variant",
+      "alt_present": true,
+      "usage": "image source",
+      "evidence": "Measured",
+      "intrinsic": {
+        "width": 800,
+        "height": 500
+      },
+      "rendered": {
+        "width": 400,
+        "height": 250
+      },
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-36",
+      "type": "image",
+      "kind": "image",
+      "url": "https://example.invalid/assets/query-variant.jpg?w=1600",
+      "alt": "Query variant",
+      "alt_present": true,
+      "usage": "image source",
+      "evidence": "Measured",
+      "intrinsic": {
+        "width": 1600,
+        "height": 1000
+      },
+      "rendered": {
+        "width": 400,
+        "height": 250
+      },
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-37",
+      "type": "image",
+      "kind": "image",
+      "url": "https://example.invalid/assets/extensionless",
+      "alt": "Extensionless image",
+      "alt_present": true,
+      "usage": "image source",
+      "evidence": "Measured",
+      "intrinsic": {
+        "width": 300,
+        "height": 200
+      },
+      "rendered": {
+        "width": 300,
+        "height": 200
+      },
+      "visibility": "visible"
+    },
+    {
+      "id": "asset-38",
+      "type": "image",
+      "kind": "image",
+      "url": "https://example.invalid/assets/misleading.jpg",
+      "alt": "Declared webp, jpg extension",
+      "alt_present": true,
+      "context": "picture-source",
+      "usage": "picture source candidate",
+      "descriptor": "900w",
+      "declared_type": "image/webp",
+      "evidence": "Source",
+      "visibility": "visible"
+    }
+  ]
+}

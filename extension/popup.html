@@ -28,11 +28,33 @@
 
     <div id="summary" class="summary" hidden></div>
 
+    <div class="settings" id="asset-panel">
+      <div class="settings-title">Asset Library</div>
+      <div id="asset-summary" class="summary">No capture stored yet. Capture a page first; the asset library, manifest export and downloads stay disabled until then.</div>
+      <div class="actions secondary">
+        <button id="btn-asset-manifest-json" type="button" disabled>Download Asset Manifest (JSON)</button>
+        <button id="btn-asset-manifest-csv" type="button" disabled>Download Asset Manifest (CSV)</button>
+      </div>
+      <div class="actions secondary">
+        <button id="btn-asset-bulk" type="button" disabled>Bulk Download Same-Origin Assets</button>
+        <button id="btn-asset-bulk-cancel" type="button" disabled>Cancel Bulk Download</button>
+      </div>
+      <p class="deferred-note" id="asset-bulk-note">Bulk download saves same-origin asset files only, after a licence warning. Cross-origin assets are skipped and listed; download them individually with their warnings. Licence for every file is unknown - confirm authorization.</p>
+      <div id="asset-progress" class="deferred-note" role="status"></div>
+      <div id="asset-list" class="asset-list"></div>
+      <p class="deferred-note">Thumbnails are lazy previews loaded from the source host with no referrer; private and token-bearing URLs are never previewed. A file is downloaded only when you click Download or Bulk Download, with credentials omitted, and the real outcome is recorded on the stored Blueprint. Upload your own copy to the target Media Library instead of hotlinking the source.</p>
+    </div>
+
     <div class="actions secondary">
       <button id="btn-download" type="button" disabled>Download Blueprint</button>
-      <button id="btn-prompt" type="button" disabled>Download Master Build Prompt (.md)</button>
+      <button id="btn-prompt" type="button" disabled>Download Main Page Guide (.md)</button>
+      <button id="btn-guide-header" type="button" disabled>Download Header Guide (.md)</button>
+      <button id="btn-guide-footer" type="button" disabled>Download Footer Guide (.md)</button>
+      <button id="btn-export-bundle" type="button" disabled>Download Export Bundle (.zip)</button>
       <button id="btn-send" type="button" disabled>Send to WordPress (deferred)</button>
     </div>
+
+    <p class="deferred-note">The export set is four deliverables: the Main Page Master Build Prompt (nineteen parts), a standalone Header Builder Guide, a standalone Footer Builder Guide, and the Asset Library manifest (JSON and CSV above). The bundle zip contains all of them plus, from this popup only, the captured screenshot images stored on this device; screenshots can show whatever was visible on the captured page, so check before sharing the bundle. Asset files are never included or downloaded by exporting.</p>
 
     <p class="deferred-note">WordPress building is <strong>deferred and not part of v1</strong> (plan v4, section 39). The companion plugin is frozen at 0.0.02. The Send button and the WordPress fields below remain only for sites already running that frozen plugin.</p>
 
@@ -169,12 +191,14 @@
   <script src="capture-qa.js"></script>
   <script src="auto-menu.js"></script>
   <script src="responsive.js"></script>
+  <script src="privacy.js"></script>
+  <script src="asset-library.js"></script>
+  <script src="css-translation.js"></script>
   <script src="mapper.js"></script>
   <script src="target-ui.js"></script>
   <script src="prompt-generator.js"></script>
   <script src="hifi.js"></script>
   <script src="compare.js"></script>
-  <script src="privacy.js"></script>
   <script src="capture-store.js"></script>
   <script src="screenshots.js"></script>
   <script src="popup.js"></script>
