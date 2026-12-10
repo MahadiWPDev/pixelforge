@@ -126,10 +126,10 @@ function parseSimpleSelector(text) {
   }
   while (rest.length) {
     var m;
-    if ((m = rest.match(/^\[([a-zA-Z-]+)(?:="([^"]*)")?\]/))) {
+    if ((m = rest.match(/^\[([a-zA-Z0-9_-]+)(?:="([^"]*)")?\]/))) {
       parsed.attrs.push({ name: m[1], value: m[2] });
       rest = rest.slice(m[0].length);
-    } else if ((m = rest.match(/^:not\(\[([a-zA-Z-]+)\]\)/))) {
+    } else if ((m = rest.match(/^:not\(\[([a-zA-Z0-9_-]+)\]\)/))) {
       parsed.notAttrs.push(m[1]);
       rest = rest.slice(m[0].length);
     } else if ((m = rest.match(/^#([a-zA-Z0-9_-]+)/))) {

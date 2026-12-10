@@ -40,6 +40,14 @@
  *   btn-clear    -> clear-capture control (D8): deletes the stored
  *                   Blueprint, screenshot bytes and compare marks.
  * Settings (wp-url, wp-token) persist in chrome.storage.local.
+ * Phase 3 Group N1: target Elementor declaration controls
+ * (unknown defaults, invalid input rejected with the reason
+ * before save), one-line known/declared/unverified summary,
+ * designated-page signal reading on the Read Target Signals
+ * gesture, and prompt export with the stored target snapshot.
+ * Profile storage goes through the service worker contract
+ * (PF_GET/SAVE/CLEAR_TARGET_PROFILE, PF_SAVE_TARGET_DETECTION)
+ * so popup and pill share one validated store (N2/N3).
  */
 'use strict';
 
@@ -268,6 +276,12 @@ function init() {
    'ladder-custom', 'btn-ladder-save', 'ladder-message',
    'btn-mark-source', 'btn-mark-clone', 'btn-compare', 'compare-info',
    'btn-clear',
+   'target-summary', 'target-elementor-version', 'target-pro',
+   'target-pro-version', 'target-custom-css',
+   'target-theme-builder', 'target-editor-mode',
+   'target-breakpoints', 'target-breakpoints-complete',
+   'btn-target-save', 'btn-target-clear', 'btn-target-detect',
+   'target-message',
    'compare-result', 'wp-url', 'wp-token', 'status', 'summary'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
@@ -322,6 +336,13 @@ function init() {
     refreshControls();
   });
   els['btn-clear'].addEventListener('click', onClearCapture);
+  els['btn-target-save'].addEventListener('click',
+    onSaveTargetProfile);
+  els['btn-target-clear'].addEventListener('click',
+    onClearTargetProfile);
+  els['btn-target-detect'].addEventListener('click',
+    onReadTargetSignals);
+  loadTargetProfileUi();
   els['btn-mark-source'].addEventListener('click', function () { onMarkShot('source'); });
   els['btn-mark-clone'].addEventListener('click', function () { onMarkShot('clone'); });
   els['btn-compare'].addEventListener('click', onCompare);
@@ -398,6 +419,7 @@ function setBusy(value) {
   if (!value) cancelRequested = false;
   ['btn-scan', 'btn-capture', 'btn-section', 'btn-header', 'btn-footer',
    'btn-pick-header', 'btn-pick-footer', 'btn-pill', 'btn-clear',
+   'btn-target-save', 'btn-target-clear', 'btn-target-detect',
    'btn-ladder-save', 'ladder-preset', 'ladder-custom',
    'btn-mark-source',
    'btn-mark-clone', 'btn-compare'].forEach(function (id) {
@@ -556,9 +578,13 @@ async function onClearCapture() {
       setStatus('Clear finished with problems: ' +
         report.errors.join('; '), 'error');
     } else {
+      applyTargetEnvelope(null, null);
       setStatus('Stored capture cleared: Blueprint, ' +
-        report.screenshots_cleared + ' screenshot(s) and compare ' +
-        'marks deleted from this device. Settings kept.', 'ok');
+        report.screenshots_cleared + ' screenshot(s), compare ' +
+        'marks and the stored target profile (with any ' +
+        'designated-page detection) deleted from this device. ' +
+        'Other settings kept. Exports already made keep the ' +
+        'target snapshot they used.', 'ok');
     }
   } catch (err) {
     setStatus('Clear failed: ' + err.message, 'error');
@@ -1193,7 +1219,7 @@ async function onShowPill() {
     } catch (e) { /* The bar still renders unstyled rather than not at all. */ }
     await chrome.scripting.executeScript({
       target: { tabId: tab.id },
-      files: ['pill/pill.js']
+      files: ['target-ui.js', 'pill/pill.js']
     });
     await chrome.scripting.executeScript({
       target: { tabId: tab.id },
@@ -1240,7 +1266,193 @@ function onDownload() {
   setStatus('Blueprint downloaded.', 'ok');
 }
 
-function onDownloadPrompt() {
+
+/* ------------------------------------------------------------------ */
+/* Phase 3 Group N1: target environment controls. Only the plain     */
+/* declaration fields above are read, and only when the user saves.  */
+/* Detection runs only on the Read Target Signals gesture, which    */
+/* designates the active tab page; it reads rendered markup and     */
+/* asset hints through mapper.readTargetSignals, never page form    */
+/* values, and never clicks, submits or logs in.                    */
+/* ------------------------------------------------------------------ */
+function targetMessage(text) {
+  if (els['target-message']) {
+    els['target-message'].textContent = text || '';
+  }
+}
+function sendTargetMessage(message) {
+  return new Promise(function (resolve) {
+    try {
+      chrome.runtime.sendMessage(message, function (response) {
+        if (chrome.runtime.lastError) {
+          resolve({ ok: false,
+            error: chrome.runtime.lastError.message });
+        } else {
+          resolve(response || { ok: false,
+            error: 'No response from the extension.' });
+        }
+      });
+    } catch (e) {
+      resolve({ ok: false, error: e.message });
+    }
+  });
+}
+function applyTargetEnvelope(envelope, summary) {
+  var values = PixelForgeTargetUi.valuesFromRecord(
+    envelope && envelope.environment);
+  els['target-elementor-version'].value =
+    values.elementor_version;
+  els['target-pro'].value = values.elementor_pro;
+  els['target-pro-version'].value =
+    values.elementor_pro_version;
+  els['target-custom-css'].value = values.custom_css;
+  els['target-theme-builder'].value = values.theme_builder;
+  els['target-editor-mode'].value = values.editor_mode;
+  els['target-breakpoints'].value = values.breakpoints;
+  els['target-breakpoints-complete'].checked =
+    values.breakpoints_complete;
+  els['target-summary'].textContent = summary ||
+    PixelForgeTargetUi.targetSummaryLine(
+      envelope && envelope.environment,
+      envelope && envelope.detection);
+}
+async function loadTargetProfileUi() {
+  if (typeof PixelForgeTargetUi === 'undefined') return;
+  var res = await sendTargetMessage(
+    { type: 'PF_GET_TARGET_PROFILE' });
+  if (res.ok) {
+    applyTargetEnvelope(res.envelope, res.summary);
+  } else {
+    els['target-summary'].textContent =
+      PixelForgeTargetUi.targetSummaryLine(null, null) +
+      ' Stored profile could not be read (' + res.error +
+      '); export stays unverified for the target.';
+  }
+}
+function targetValuesFromUi() {
+  return {
+    elementor_version: els['target-elementor-version'].value,
+    elementor_pro: els['target-pro'].value,
+    elementor_pro_version: els['target-pro-version'].value,
+    custom_css: els['target-custom-css'].value,
+    theme_builder: els['target-theme-builder'].value,
+    editor_mode: els['target-editor-mode'].value,
+    breakpoints: els['target-breakpoints'].value,
+    breakpoints_complete:
+      !!els['target-breakpoints-complete'].checked
+  };
+}
+async function onSaveTargetProfile() {
+  if (busy) return;
+  var shaped = PixelForgeTargetUi
+    .declarationInputFromValues(targetValuesFromUi());
+  if (!shaped.ok) {
+    targetMessage('Target profile not saved: ' +
+      shaped.errors.join('; '));
+    return;
+  }
+  var parsed = PixelForgeMapper.parseTargetDeclaration(
+    shaped.input, { pack: PF_PACK });
+  if (!parsed.ok) {
+    targetMessage('Target profile not saved: ' +
+      parsed.errors.join('; '));
+    return;
+  }
+  var res = await sendTargetMessage({
+    type: 'PF_SAVE_TARGET_PROFILE',
+    environment: parsed.record });
+  if (!res.ok) {
+    targetMessage(res.error ||
+      'Target profile could not be saved.');
+    return;
+  }
+  applyTargetEnvelope(res.envelope, res.summary);
+  targetMessage('Target profile saved on this device. ' +
+    'Declared facts stay labelled user-declared in every ' +
+    'export; they are not detected facts.' +
+    (parsed.record.warnings.length
+      ? ' Warnings: ' + parsed.record.warnings.join(' ')
+      : ''));
+}
+async function onClearTargetProfile() {
+  if (busy) return;
+  var res = await sendTargetMessage(
+    { type: 'PF_CLEAR_TARGET_PROFILE' });
+  if (!res.ok) {
+    targetMessage(res.error ||
+      'Target profile could not be cleared.');
+    return;
+  }
+  applyTargetEnvelope(null, res.summary);
+  targetMessage(res.message);
+}
+var TARGET_STACK_FILES = [
+  'knowledge/elementor-knowledge.js',
+  'knowledge/pack-knowledge.js',
+  'knowledge/pack-widgets-1.js', 'knowledge/pack-widgets-2.js',
+  'knowledge/pack-widgets-3.js', 'knowledge/pack-widgets-4.js',
+  'knowledge/pack-widgets-5.js', 'knowledge/pack-widgets-6.js',
+  'knowledge/pack-widgets-7.js', 'knowledge/pack-widgets-8.js',
+  'knowledge/pack-widgets-9.js', 'knowledge/pack-widgets-10.js',
+  'knowledge/pack-widgets-11.js', 'knowledge/pack-widgets-12.js',
+  'knowledge/pack-widgets-13.js', 'knowledge/pack-widgets-14.js',
+  'knowledge/pack-widgets-15.js',
+  'mapper.js', 'target-ui.js', 'prompt-generator.js'
+];
+async function onReadTargetSignals() {
+  if (busy) return;
+  setBusy(true);
+  targetMessage('Reading target signals from this page ' +
+    '(designated by your click)...');
+  try {
+    var tab = await getActiveTab();
+    assertCapturable(tab);
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id }, files: TARGET_STACK_FILES });
+    var results = await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      func: function () {
+        return window.PixelForgeMapper.readTargetSignals(
+          document, {
+            designated: true, user_gesture: true,
+            pack: window.PF_PACK,
+            page_url: window.location.href });
+      } });
+    var detection = results && results[0] &&
+      results[0].result;
+    if (!detection) {
+      throw new Error('No signal record came back from ' +
+        'the page; nothing was stored.');
+    }
+    var res = await sendTargetMessage({
+      type: 'PF_SAVE_TARGET_DETECTION',
+      detection: detection });
+    if (!res.ok) {
+      targetMessage(res.error ||
+        'Target detection could not be stored.');
+      return;
+    }
+    applyTargetEnvelope(res.envelope, res.summary);
+    targetMessage('Target signals stored: ' +
+      detection.status + '. ' +
+      (detection.warnings || []).join(' '));
+  } catch (err) {
+    targetMessage('Target signal reading failed: ' +
+      err.message + ' Nothing was stored; declare the ' +
+      'target facts above instead (ask-and-label).');
+  } finally {
+    setBusy(false);
+  }
+}
+async function targetExportOptions() {
+  if (typeof PixelForgeTargetUi === 'undefined') return {};
+  var res = await sendTargetMessage(
+    { type: 'PF_GET_TARGET_PROFILE' });
+  if (!res.ok) return {};
+  return PixelForgeTargetUi.exportOptions(res.envelope);
+}
+
+async function onDownloadPrompt() {
   if (!lastBlueprint) return;
   if (typeof PixelForgeMasterPrompt === 'undefined' || typeof PixelForgeMapper === 'undefined' ||
       typeof PF_PACK === 'undefined') {
@@ -1249,7 +1461,8 @@ function onDownloadPrompt() {
   }
   var md;
   try {
-    md = PixelForgeMasterPrompt.generate(lastBlueprint, PF_PACK);
+    md = PixelForgeMasterPrompt.generate(lastBlueprint,
+      PF_PACK, await targetExportOptions());
   } catch (err) {
     setStatus('Master Build Prompt failed: ' + err.message, 'error');
     return;

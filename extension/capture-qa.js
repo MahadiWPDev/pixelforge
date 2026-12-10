@@ -1035,11 +1035,27 @@
   }
 
   function buildCaptureQa(blueprint) {
+    /* Phase 3 Group L: existing mapping QA checks (group
+     * mapping, computed by the mapper at mapping time) are
+     * preserved across a capture refresh, because a capture
+     * refresh does not change mapping decisions. Re-mapping
+     * replaces them. */
+    var mappingChecks = blueprint.capture_qa &&
+      Array.isArray(blueprint.capture_qa.checks)
+      ? blueprint.capture_qa.checks.filter(function (check) {
+          return check.group === 'mapping';
+        }) : [];
     var checks = qaCaptureChecks(blueprint)
       .concat(qaMeasurementChecks(blueprint))
-      .concat(qaResponsiveChecks(blueprint));
+      .concat(qaResponsiveChecks(blueprint))
+      .concat(mappingChecks);
     var counts = { pass: 0, fail: 0, 'not-applicable': 0 };
     checks.forEach(function (check) { counts[check.status]++; });
+    var mappingCounts = { pass: 0, fail: 0,
+      'not-applicable': 0 };
+    mappingChecks.forEach(function (check) {
+      mappingCounts[check.status]++;
+    });
     return {
       status: counts.fail ? 'fail' : 'pass',
       evidence: 'Measured',
@@ -1048,8 +1064,12 @@
         'capture and refreshed after the screenshot, responsive ' +
         'and high-fidelity merges. Responsive checks (Phase 2 ' +
         'Group N) cover differences, threshold classes, ladder ' +
-        'conditions, partial honesty, open states and privacy.',
+        'conditions, partial honesty, open states and privacy. ' +
+        'Mapping checks (v4 section 24.3, Phase 3 Group L) are ' +
+        'computed by the mapper at mapping time and preserved ' +
+        'here across capture refreshes.',
       counts: counts,
+      mapping_counts: mappingCounts,
       checks: checks
     };
   }
@@ -1065,21 +1085,29 @@
     });
     blueprint.limitations = (blueprint.limitations || []).filter(
       function (line) {
-        return line.indexOf('Capture QA:') !== 0;
+        return line.indexOf('Capture QA:') !== 0 &&
+          line.indexOf('Mapping QA:') !== 0;
       });
     failures.forEach(function (check) {
-      blueprint.limitations.push('Capture QA: ' + check.id +
+      blueprint.limitations.push(
+        (check.group === 'mapping' ? 'Mapping QA: '
+          : 'Capture QA: ') + check.id +
         ' failed - ' + check.detail);
     });
     var summary = blueprint.confidence_summary;
     if (summary && Array.isArray(summary.not_detected)) {
       summary.not_detected = summary.not_detected.filter(
-        function (rec) { return rec.kind !== 'capture-qa'; });
+        function (rec) {
+          return rec.kind !== 'capture-qa' &&
+            rec.kind !== 'mapping-qa';
+        });
       failures.forEach(function (check) {
         summary.not_detected.push({
-          kind: 'capture-qa',
+          kind: check.group === 'mapping' ? 'mapping-qa'
+            : 'capture-qa',
           label: 'Not Detected',
-          reason: 'QA check ' + check.id + ' failed: ' + check.detail,
+          reason: (check.group === 'mapping' ? 'Mapping QA check '
+            : 'QA check ') + check.id + ' failed: ' + check.detail,
           count: 1,
           affects_reconstruction: true,
           examples: [{ check_id: check.id, group: check.group }]

@@ -24,9 +24,15 @@
  *   - Retention (D8): only the last capture is kept. Saving a new
  *     capture deletes the previous capture's screenshots. The
  *     clear-capture control deletes the stored Blueprint, all
- *     screenshot bytes, the manual compare marks and the meta/error
- *     records. User settings (WordPress URL/token, high-fidelity
- *     toggle) are not capture data and are kept.
+ *     screenshot bytes, the manual compare marks, the meta/error
+ *     records and the stored target profile with any designated-
+ *     page detection (Phase 3 Group O2: declared and detected
+ *     target facts follow the same clear behaviour; the separate
+ *     Clear Target Profile control removes only the target data).
+ *     User settings (WordPress URL/token, high-fidelity toggle,
+ *     responsive ladder) are not capture or target data and are
+ *     kept. Exports already made keep the target snapshot they
+ *     used; clearing never rewrites a downloaded file.
  *
  * Loaded by popup.html and imported by the service worker. The pill
  * bar runs in page context, where IndexedDB would belong to the
@@ -44,6 +50,10 @@
   var LAST_CAPTURE_META_KEY = 'pf_last_capture_meta';
   var LAST_ERROR_KEY = 'pf_last_capture_error';
   var COMPARE_KEYS = ['pf_shot_source', 'pf_shot_clone'];
+  /* Phase 3 target profile key (target-ui.js TARGET_PROFILE_KEY;
+   * duplicated here so the store can clear it without loading
+   * the target module; a Group O test asserts the two agree). */
+  var TARGET_PROFILE_KEY = 'pixelforge.targetProfile.v1';
   /* Conservative ceiling for the chrome.storage.local fallback: the
    * quota is about 10 MB shared with settings and compare marks. */
   var FALLBACK_MAX_BYTES = 8500000;
@@ -314,6 +324,7 @@
         screenshots_cleared: 0,
         compare_marks_cleared: false,
         meta_cleared: false,
+        target_profile_cleared: false,
         errors: []
       };
       var idbPart = listScreenshots().then(function (records) {
@@ -333,10 +344,11 @@
       });
       var chromePart = chromeStorage
         ? chromeStorage.remove([LAST_CAPTURE_KEY, LAST_CAPTURE_META_KEY,
-            LAST_ERROR_KEY].concat(COMPARE_KEYS))
+            LAST_ERROR_KEY, TARGET_PROFILE_KEY].concat(COMPARE_KEYS))
           .then(function () {
             report.compare_marks_cleared = true;
             report.meta_cleared = true;
+            report.target_profile_cleared = true;
             report.blueprint_cleared = true;
           }).catch(function (err) {
             report.errors.push('chrome.storage clear failed: ' +

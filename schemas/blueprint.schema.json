@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "pixelforge/blueprint.schema.json",
   "title": "PixelForge Design Blueprint (schema_version 1.0, additive Phase 1 fields)",
-  "description": "Owner decision D1 (2026-12-10): Phase 1 fields are additive under schema_version \"1.0\"; old-shape and new-shape 1.0 Blueprints are both accepted, a future additive 1.x is accepted, a breaking 2.x is not. Derived placeholders (elementor_environment, elementor_knowledge_version, mapping_decisions, css_translations, exports) are present-but-labelled unverified/not-yet-produced until Phases 3/4/6 fill them, so raw capture evidence stays visibly separate from derived decisions. Evidence labels are exactly Source / Measured / Inferred / Not Detected (v4 section 17); confidence levels are exactly High / Medium / Low / Not Detected (v4 section 18). See schemas/README.md for the evidence attachment design and counting method. additionalProperties is true at most levels because the 1.x line is additive by design; required keys and types are the contract. Groups D/E/F (2026-12-10): capture_status/capture_record (progress, cancellation, scroll honesty, cap counts, hidden inventory), per-component selector_evidence/child_ids/depth, allowlisted attributes, accessible_name, media candidates, background layers, expanded computed styles. Computed-value normalization (F6): values stored exactly as the browser reports them (trimmed only), including none/auto/normal/transparent/rgba(0, 0, 0, 0)/zero; a property absent from styles means Not Detected, never an implied zero or none. Margin/padding/border-radius shorthands are convenience copies; per-side/per-corner longhands are authoritative. Groups G/H/I (2026-12-10): authored CSS capture with media-query context, origin, cascade order, conflicts and coverage/truncation flags (inline style in the base capture, matched rules only via the opt-in high-fidelity pass); per-component box_model and geometry with spacing attribution and caveats; filled page_geometry; container layout classification, flex/grid item rules, alignment summaries and repeated-pattern exceptions. Computed values are Measured and are never presented as authored declarations; authored values are Source; layout classification, summaries, visual-space attribution and conflict winners are Inferred. Groups J/K/L (2026-12-10): section records completed to v4 5.5 (suggested_name/name_basis, boundary with confidence, dom_root, dimensions, per-side margin/padding, gap, layout direction, alignment, content width, background + background_analysis, border/per-corner radius, shadow, position/overflow, child_ids, screenshot/responsive/interaction slots explicit null + Not Detected until Groups P/Phase 2/Group O, mapping_recommendation); component detail record to v4 5.6 in compact array forms; full pseudo-element capture with classification, asset references and checked-absent vs not-inspected honesty (pseudo_status); design tokens with occurrence samples, spacing scale + exceptions, widths, section paddings, button/icon tokens, colour roles and type scale; filled fonts inventory with source classification; per-section background/decorative analysis with parsed gradient stops, overlay and pattern classification. Groups M/N/O (2026-12-10): ranked header/footer detection with candidates and chosen confidence (landmark_detection, section.selection.detection, user-override disagreement), header/footer structure records (logo, navigation levels/dropdown/mega/mobile toggle/CTAs; footer columns/link groups/copyright/social/newsletter), open shadow roots walked with the same caps/privacy and possible-closed hosts labelled Not Detected, iframes record-only for same- and cross-origin (D7, origin class from the src URL, interior never read), canvas/WebGL presence not-reconstructable, inline SVG size/viewBox/role with markup only when small and script-free else an asset reference, video playback attributes, third-party overlay inventory separate from sections, and the filled interactions inventory (dropdowns, mega menus, accordions, tabs, carousels with active slide, modals/drawers, mobile nav, sticky, scroll-triggered, animation/transition evidence, library presence only, hover/focus/active tested-or-not state records). Nothing is clicked, opened or advanced by capture. Groups P/Q (2026-12-10): screenshot engine (viewport via captureVisibleTab, header/section/footer scroll-and-crop with marked seams and sticky interference or CDP clip when high-fidelity is on, full-page CDP beyond-viewport only with high-fidelity and an honest Not Detected standard fallback), normalization record (fonts/images wait with timeout, load failures, animation state recorded not frozen, carousel active slide, visible overlays named, only PixelForge own UI masked and recorded), screenshot bytes and the Blueprint in IndexedDB with budget/quota degradation to downscaled or metadata-only entries, every failed shot a Not Detected entry with reason; privacy hardening (D5 token-bearing URL parameters stripped everywhere URLs are recorded with counts in capture_record.privacy, visible email/phone kept as design content, form values/hidden/password/autocomplete contents never read, clear-capture retention control). Groups R/S (2026-12-10): capture_qa self-checks (v4 24.1 capture checks and 24.2 measurement checks, each pass/fail/not-applicable) computed at the end of capture and refreshed after the screenshot, responsive and high-fidelity merges; every failure also appears in limitations and in confidence_summary.not_detected so exports cannot hide it. Responsive-difference checks land in Phase 2 Group N. Phase 2 Groups A-D (2026-12-10): responsive_capture inner contract (ladder/test widths, per-width conditions, authored/observed/threshold/mapping/screenshot-reference shapes, honest not-run/failed/partial/cancelled/complete states), additive under schema_version 1.0; bounded or inferred thresholds must carry exact_value null, so an exact breakpoint claimed from sampled widths is rejected. Phase 2 Groups I-L (2026-12-10): classified observed changes (category/classification/summary, fluid collapsed over its observed range, visibility/overflow/truncation/wrap/nav-mode transitions), nav modes per tested width, user-opened state captures (owner decision D3: user opens by hand, extension never clicks; not-captured inventory explicit), Elementor mappings against the baseline device model labelled unverified-for-target (confirmed non-aligned threshold = scoped CSS media query recommendation with css_generated false, owner decision D6; straddling bounds flagged, never silently assigned; widescreen min-width layer separate from desktop), key-width viewport+header screenshots under emulation (owner decision D4) and state screenshots sharing the IndexedDB budget, screenshot references resolving to entries with explicit absence. Phase 2 Groups E-H (2026-12-10): roots plus key components capped at 300 with identity anchors and visibility/root-set records, expanded per-width measurement (container/typography/image/page geometry), authored media-query extraction with deduplication/ranking and cross-origin Not Detected scope, basic observed-change records with bounded ranges, confirmed authored thresholds (exact Source value only there), bounded/inferred thresholds with exact_value null, refinement probes either side of authored thresholds capped at 12, and the breakpoint summary with all four classes explicit. Phase 2 Groups M-P (2026-12-10): prompt responsive honesty, responsive QA checks, Responsive Scan interface wiring; no Blueprint shape change beyond the capture_qa responsive check group. Auto-menu (owner order 2026-12-10, D3 reversed for menu toggles only; Device View preview deferred by owner, not built): additive open_states.auto_attempts detection records (signals, score, confidence, refusals, before/after, close verification, navigation abort) and open_states.captures with method auto-toggle (extension_clicked true only there, with confident detection evidence); manual captures keep method user-opened and extension_clicked false. Per-width auto_menu summaries and auto-opened state screenshots (shot-state-auto-<width>) are additive.",
+  "description": "Owner decision D1 (2026-12-10): Phase 1 fields are additive under schema_version \"1.0\"; old-shape and new-shape 1.0 Blueprints are both accepted, a future additive 1.x is accepted, a breaking 2.x is not. Derived placeholders (elementor_environment, elementor_knowledge_version, mapping_decisions, css_translations, exports) are present-but-labelled unverified/not-yet-produced until Phases 3/4/6 fill them, so raw capture evidence stays visibly separate from derived decisions. Evidence labels are exactly Source / Measured / Inferred / Not Detected (v4 section 17); confidence levels are exactly High / Medium / Low / Not Detected (v4 section 18). See schemas/README.md for the evidence attachment design and counting method. additionalProperties is true at most levels because the 1.x line is additive by design; required keys and types are the contract. Groups D/E/F (2026-12-10): capture_status/capture_record (progress, cancellation, scroll honesty, cap counts, hidden inventory), per-component selector_evidence/child_ids/depth, allowlisted attributes, accessible_name, media candidates, background layers, expanded computed styles. Computed-value normalization (F6): values stored exactly as the browser reports them (trimmed only), including none/auto/normal/transparent/rgba(0, 0, 0, 0)/zero; a property absent from styles means Not Detected, never an implied zero or none. Margin/padding/border-radius shorthands are convenience copies; per-side/per-corner longhands are authoritative. Groups G/H/I (2026-12-10): authored CSS capture with media-query context, origin, cascade order, conflicts and coverage/truncation flags (inline style in the base capture, matched rules only via the opt-in high-fidelity pass); per-component box_model and geometry with spacing attribution and caveats; filled page_geometry; container layout classification, flex/grid item rules, alignment summaries and repeated-pattern exceptions. Computed values are Measured and are never presented as authored declarations; authored values are Source; layout classification, summaries, visual-space attribution and conflict winners are Inferred. Groups J/K/L (2026-12-10): section records completed to v4 5.5 (suggested_name/name_basis, boundary with confidence, dom_root, dimensions, per-side margin/padding, gap, layout direction, alignment, content width, background + background_analysis, border/per-corner radius, shadow, position/overflow, child_ids, screenshot/responsive/interaction slots explicit null + Not Detected until Groups P/Phase 2/Group O, mapping_recommendation); component detail record to v4 5.6 in compact array forms; full pseudo-element capture with classification, asset references and checked-absent vs not-inspected honesty (pseudo_status); design tokens with occurrence samples, spacing scale + exceptions, widths, section paddings, button/icon tokens, colour roles and type scale; filled fonts inventory with source classification; per-section background/decorative analysis with parsed gradient stops, overlay and pattern classification. Groups M/N/O (2026-12-10): ranked header/footer detection with candidates and chosen confidence (landmark_detection, section.selection.detection, user-override disagreement), header/footer structure records (logo, navigation levels/dropdown/mega/mobile toggle/CTAs; footer columns/link groups/copyright/social/newsletter), open shadow roots walked with the same caps/privacy and possible-closed hosts labelled Not Detected, iframes record-only for same- and cross-origin (D7, origin class from the src URL, interior never read), canvas/WebGL presence not-reconstructable, inline SVG size/viewBox/role with markup only when small and script-free else an asset reference, video playback attributes, third-party overlay inventory separate from sections, and the filled interactions inventory (dropdowns, mega menus, accordions, tabs, carousels with active slide, modals/drawers, mobile nav, sticky, scroll-triggered, animation/transition evidence, library presence only, hover/focus/active tested-or-not state records). Nothing is clicked, opened or advanced by capture. Groups P/Q (2026-12-10): screenshot engine (viewport via captureVisibleTab, header/section/footer scroll-and-crop with marked seams and sticky interference or CDP clip when high-fidelity is on, full-page CDP beyond-viewport only with high-fidelity and an honest Not Detected standard fallback), normalization record (fonts/images wait with timeout, load failures, animation state recorded not frozen, carousel active slide, visible overlays named, only PixelForge own UI masked and recorded), screenshot bytes and the Blueprint in IndexedDB with budget/quota degradation to downscaled or metadata-only entries, every failed shot a Not Detected entry with reason; privacy hardening (D5 token-bearing URL parameters stripped everywhere URLs are recorded with counts in capture_record.privacy, visible email/phone kept as design content, form values/hidden/password/autocomplete contents never read, clear-capture retention control). Groups R/S (2026-12-10): capture_qa self-checks (v4 24.1 capture checks and 24.2 measurement checks, each pass/fail/not-applicable) computed at the end of capture and refreshed after the screenshot, responsive and high-fidelity merges; every failure also appears in limitations and in confidence_summary.not_detected so exports cannot hide it. Responsive-difference checks land in Phase 2 Group N. Phase 2 Groups A-D (2026-12-10): responsive_capture inner contract (ladder/test widths, per-width conditions, authored/observed/threshold/mapping/screenshot-reference shapes, honest not-run/failed/partial/cancelled/complete states), additive under schema_version 1.0; bounded or inferred thresholds must carry exact_value null, so an exact breakpoint claimed from sampled widths is rejected. Phase 2 Groups I-L (2026-12-10): classified observed changes (category/classification/summary, fluid collapsed over its observed range, visibility/overflow/truncation/wrap/nav-mode transitions), nav modes per tested width, user-opened state captures (owner decision D3: user opens by hand, extension never clicks; not-captured inventory explicit), Elementor mappings against the baseline device model labelled unverified-for-target (confirmed non-aligned threshold = scoped CSS media query recommendation with css_generated false, owner decision D6; straddling bounds flagged, never silently assigned; widescreen min-width layer separate from desktop), key-width viewport+header screenshots under emulation (owner decision D4) and state screenshots sharing the IndexedDB budget, screenshot references resolving to entries with explicit absence. Phase 2 Groups E-H (2026-12-10): roots plus key components capped at 300 with identity anchors and visibility/root-set records, expanded per-width measurement (container/typography/image/page geometry), authored media-query extraction with deduplication/ranking and cross-origin Not Detected scope, basic observed-change records with bounded ranges, confirmed authored thresholds (exact Source value only there), bounded/inferred thresholds with exact_value null, refinement probes either side of authored thresholds capped at 12, and the breakpoint summary with all four classes explicit. Phase 2 Groups M-P (2026-12-10): prompt responsive honesty, responsive QA checks, Responsive Scan interface wiring; no Blueprint shape change beyond the capture_qa responsive check group. Auto-menu (owner order 2026-12-10, D3 reversed for menu toggles only; Device View preview deferred by owner, not built): additive open_states.auto_attempts detection records (signals, score, confidence, refusals, before/after, close verification, navigation abort) and open_states.captures with method auto-toggle (extension_clicked true only there, with confident detection evidence); manual captures keep method user-opened and extension_clicked false. Per-width auto_menu summaries and auto-opened state screenshots (shot-state-auto-<width>) are additive. Phase 3 Groups A-B (2026-12-10): elementor_knowledge_version is the placeholder-or-filled union (knowledgeVersionRecord: pack_version derived per owner D1 from baseline versions, dump date and SHA-256 content fingerprint, pack_schema_version, baseline Elementor/Pro provenance required, baseline_status unverified-for-target); capture keeps the placeholder, mapping runs fill it, old Blueprints validate unchanged. Phase 3 Groups E-F (2026-12-10): mapping_decisions is the placeholder-or-recorded union; recorded decisions carry the six v4 8.4 checks, chosen structure, rejected alternatives, traced capability claims, native controls used, exact unsupported properties, addon justification reference, target availability, evidence/confidence and pack_version per decision (E1 design in schemas/README.md). Capture keeps the placeholder; mapping fills it; raw capture fields are never rewritten. Phase 3 Groups G-H (2026-12-10): elementor_environment is the placeholder-or-recorded union (ask-and-label target record: per-field value/source/evidence/confidence/date, unknown first-class, declared never upgraded to detected, baseline separate and unverified-for-target, drift records); mapping decisions additionally carry property_assignments, gap_classifications, duplicate_css_check, advanced_matching and responsive_decisions. Detection is Group I; no H record claims detected facts. Phase 3 Groups I-J (2026-12-10): designated-page signal detection merged with declarations under recorded precedence (detected presence wins, losing source visible, suggestions never field values, registry only from user-provided slug-list export), editor_mode field, availability gates and dependency records on decisions, Custom CSS and breakpoint gating, Atomic warning. Detection is passive observation only; no network, click, login or secret reading. Phase 3 Groups K-L (2026-12-10): addon recommendations exist only as justified catalogue records (addonJustification: trigger evidence, failed native check, category-first with example-only unverified brands, dependency cost, no-addon fallback, one-addon-pack consistency) with a page addon_summary; capture_qa gains the mapping group (v4 24.3 mapping QA computed at mapping time, failures mirrored, never hidden).",
   "type": "object",
   "required": [
     "schema_version",
@@ -172,16 +172,37 @@
       }
     },
     "elementor_environment": {
-      "$ref": "#/$defs/derivedPlaceholder",
-      "description": "Derived/unverified until Phase 3 target-environment detection. Never captured evidence."
+      "anyOf": [
+        {
+          "$ref": "#/$defs/derivedPlaceholder"
+        },
+        {
+          "$ref": "#/$defs/targetEnvironmentRecord"
+        }
+      ],
+      "description": "Phase 3 H1/I3: derived placeholder on a fresh capture, or the recorded target environment snapshot after a mapping run (declared, detected on a user-designated page, or both with sources separate and conflicts recorded). Unknown is first-class per field; baseline pack values live under baseline, unverified for the target, and are never target facts."
     },
     "elementor_knowledge_version": {
-      "$ref": "#/$defs/derivedPlaceholder",
-      "description": "Derived/unverified until Phase 3."
+      "anyOf": [
+        {
+          "$ref": "#/$defs/derivedPlaceholder"
+        },
+        {
+          "$ref": "#/$defs/knowledgeVersionRecord"
+        }
+      ],
+      "description": "Phase 3 B4/B5: derived placeholder on a fresh capture (runtime knowledge not loaded in the content script) or the filled knowledgeVersionRecord after a mapping run. Additive under schema_version 1.0; pre-Phase-3 placeholder Blueprints validate unchanged. Baseline versions are pack provenance, unverified for the target, never target versions."
     },
     "mapping_decisions": {
-      "$ref": "#/$defs/derivedPlaceholder",
-      "description": "Derived in Phase 3/4. Per-component elementor_mapping strings are hints only."
+      "anyOf": [
+        {
+          "$ref": "#/$defs/derivedPlaceholder"
+        },
+        {
+          "$ref": "#/$defs/mappingDecisionsRecord"
+        }
+      ],
+      "description": "Phase 3 E1/F7: derived placeholder on a fresh capture, or recorded six-step decision records after a mapping run. Additive under schema_version 1.0; placeholder Blueprints validate unchanged."
     },
     "css_translations": {
       "$ref": "#/$defs/derivedPlaceholder",
@@ -196,7 +217,7 @@
     },
     "capture_qa": {
       "$ref": "#/$defs/captureQa",
-      "description": "Capture/measurement/responsive QA self-checks (v4 24.1/24.2, Phase 2 Group N). Refreshed after each pass merge; failures mirrored into limitations and confidence_summary.not_detected."
+      "description": "Capture/measurement/responsive QA self-checks (v4 24.1/24.2, Phase 2 Group N) plus Elementor mapping QA (v4 24.3, Phase 3 Group L, group mapping). Refreshed after each pass merge and at mapping time; failures mirrored into limitations and confidence_summary.not_detected."
     },
     "limitations": {
       "type": "array",
@@ -659,6 +680,834 @@
       },
       "additionalProperties": true,
       "description": "Present-but-labelled derived placeholder (B4/D1). kind derived marks it as never captured evidence."
+    },
+    "knowledgeVersionRecord": {
+      "type": "object",
+      "required": [
+        "status",
+        "kind",
+        "evidence",
+        "confidence",
+        "reason",
+        "pack_version",
+        "pack_schema_version",
+        "fingerprint",
+        "baseline_elementor_version",
+        "baseline_elementor_pro_version",
+        "baseline_status"
+      ],
+      "properties": {
+        "status": {
+          "const": "recorded"
+        },
+        "kind": {
+          "const": "derived"
+        },
+        "evidence": {
+          "const": "Source"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidenceLevel"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "string"
+        },
+        "pack_version": {
+          "type": "string",
+          "pattern": "^kp-e[0-9][^-]*-pro[0-9][^-]*-[0-9]{8}-[0-9a-f]{12}$",
+          "description": "Owner decision D1 derivation: baseline Elementor/Pro versions, dump date, fingerprint prefix. Never the extension version."
+        },
+        "pack_schema_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+$"
+        },
+        "fingerprint": {
+          "type": "object",
+          "required": [
+            "algorithm",
+            "value"
+          ],
+          "properties": {
+            "algorithm": {
+              "const": "sha256"
+            },
+            "value": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          "additionalProperties": true,
+          "description": "Content fingerprint over knowledge-pack/ (integrity record, not a security claim)."
+        },
+        "baseline_elementor_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseline_elementor_pro_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseline_status": {
+          "const": "unverified-for-target"
+        }
+      },
+      "additionalProperties": true,
+      "description": "Phase 3 B4/B5 filled elementor_knowledge_version: which Knowledge Pack a mapping run used, with baseline provenance required. A pack version claim without baseline Elementor/Pro provenance does not validate."
+    },
+    "addonJustification": {
+      "type": "object",
+      "required": [
+        "reference",
+        "catalogue_id",
+        "status",
+        "capability_gap",
+        "feature_needed",
+        "category",
+        "examples",
+        "trigger_evidence",
+        "native_checks_failed",
+        "dependency_cost",
+        "fallback",
+        "no_addon_fallback",
+        "assumed_installed",
+        "evidence",
+        "confidence",
+        "source",
+        "pack_consistency"
+      ],
+      "properties": {
+        "reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "catalogue_id": {
+          "enum": [
+            "mega-menu-panel",
+            "conditional-form-logic",
+            "form-without-pro",
+            "search-without-pro",
+            "login-without-pro",
+            "slider-beyond-native",
+            "absence-widget"
+          ]
+        },
+        "status": {
+          "const": "justified"
+        },
+        "capability_gap": {
+          "type": "string",
+          "minLength": 1
+        },
+        "feature_needed": {
+          "type": "string",
+          "minLength": 1
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1
+        },
+        "examples": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "role",
+              "verified"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "const": "example-only"
+              },
+              "verified": {
+                "const": false
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "example_disclaimer": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "trigger_evidence": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "signal",
+              "detail",
+              "evidence"
+            ],
+            "properties": {
+              "signal": {
+                "type": "string",
+                "minLength": 1
+              },
+              "detail": {
+                "type": "string",
+                "minLength": 1
+              },
+              "evidence": {
+                "$ref": "#/$defs/evidenceLabel"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "native_checks_failed": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "step",
+              "name",
+              "outcome",
+              "detail"
+            ],
+            "properties": {
+              "step": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 6
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "outcome": {
+                "enum": [
+                  "fail",
+                  "gap",
+                  "fail-for-feature"
+                ]
+              },
+              "detail": {
+                "type": "string",
+                "minLength": 1
+              },
+              "references": {
+                "type": "array"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "dependency_cost": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fallback": {
+          "type": "string",
+          "minLength": 1
+        },
+        "no_addon_fallback": {
+          "type": "string",
+          "minLength": 1
+        },
+        "assumed_installed": {
+          "const": false
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidenceLevel"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "pack_consistency": {
+          "type": "object",
+          "required": [
+            "pack_family",
+            "recommended_pack_slot",
+            "consistency",
+            "second_pack_reason"
+          ],
+          "properties": {
+            "pack_family": {
+              "type": "string",
+              "minLength": 1
+            },
+            "recommended_pack_slot": {
+              "type": "string",
+              "minLength": 1
+            },
+            "consistency": {
+              "enum": [
+                "single-pack",
+                "primary-of-justified-multiple",
+                "justified-additional-dependency"
+              ]
+            },
+            "second_pack_reason": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "needed": {
+          "type": "string"
+        },
+        "why_native_cannot": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true,
+      "description": "Phase 3 K1 justified addon recommendation: catalogued situation only (K2), exact capability gap, trigger evidence, failed native check with decision step reference, category-first wording with brand names example-only and unverified (D5), dependency cost, no-addon fallback, assumed_installed false, one-addon-pack consistency slot (K3). A record without justification does not validate."
+    },
+    "dependencyRecord": {
+      "type": "object",
+      "required": [
+        "needed",
+        "why_native_cannot",
+        "fallback",
+        "assumed_installed",
+        "source"
+      ],
+      "properties": {
+        "needed": {
+          "type": "string",
+          "minLength": 1
+        },
+        "why_native_cannot": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fallback": {
+          "type": "string",
+          "minLength": 1
+        },
+        "assumed_installed": {
+          "const": false
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1
+        },
+        "catalogue_id": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "dependency_cost": {
+          "type": "string"
+        },
+        "pack_consistency": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "detail": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true,
+      "description": "Phase 3 J4/K1 dependency record mirroring the addon justification: what is needed, why native cannot cover it, no-dependency fallback, nothing assumed installed."
+    },
+    "mappingDecision": {
+      "type": "object",
+      "required": [
+        "id",
+        "component_ref",
+        "source_pattern",
+        "source_evidence",
+        "checks",
+        "chosen",
+        "rejected_alternatives",
+        "capability_claims",
+        "native_controls_used",
+        "unsupported_properties",
+        "addon_justification",
+        "target_availability",
+        "content_dynamism",
+        "evidence",
+        "confidence",
+        "confidence_inputs",
+        "evidence_needed",
+        "pack_version",
+        "reason"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "component_ref": {
+          "type": "object",
+          "required": [
+            "component_id"
+          ],
+          "properties": {
+            "component_id": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "tag": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "role": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "source_pattern": {
+          "type": "string"
+        },
+        "source_evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "signal",
+              "detail",
+              "evidence"
+            ],
+            "properties": {
+              "signal": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              },
+              "evidence": {
+                "$ref": "#/$defs/evidenceLabel"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "checks": {
+          "type": "array",
+          "minItems": 6,
+          "items": {
+            "type": "object",
+            "required": [
+              "step",
+              "name",
+              "outcome",
+              "evidence",
+              "detail"
+            ],
+            "properties": {
+              "step": {
+                "type": "number",
+                "minimum": 1,
+                "maximum": 6
+              },
+              "name": {
+                "enum": [
+                  "native-control",
+                  "control-combination",
+                  "container-reconstruction",
+                  "third-party-dependency",
+                  "custom-css-gap",
+                  "final-decision"
+                ]
+              },
+              "outcome": {
+                "enum": [
+                  "pass",
+                  "fail",
+                  "not-applicable",
+                  "gap"
+                ]
+              },
+              "evidence": {
+                "$ref": "#/$defs/evidenceLabel"
+              },
+              "detail": {
+                "type": "string"
+              },
+              "references": {
+                "type": "array"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "chosen": {
+          "type": "object",
+          "required": [
+            "kind",
+            "widget",
+            "pattern"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "widget",
+                "container-pattern",
+                "combination",
+                "addon-discussion"
+              ]
+            },
+            "widget": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "pattern": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "tier": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "rejected_alternatives": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "candidate",
+              "reason"
+            ],
+            "properties": {
+              "candidate": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "evidence": {
+                "$ref": "#/$defs/evidenceLabel"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "capability_claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "claim",
+              "reference",
+              "evidence"
+            ],
+            "properties": {
+              "claim": {
+                "type": "string"
+              },
+              "reference": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "evidence": {
+                "$ref": "#/$defs/evidenceLabel"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "native_controls_used": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "control_id"
+            ],
+            "properties": {
+              "control_id": {
+                "type": "string"
+              },
+              "property": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "unsupported_properties": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "property"
+            ],
+            "properties": {
+              "property": {
+                "type": "string"
+              },
+              "value": {},
+              "evidence": {
+                "$ref": "#/$defs/evidenceLabel"
+              },
+              "gap_name": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "addon_justification": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/addonJustification"
+            }
+          ]
+        },
+        "target_availability": {
+          "type": "object",
+          "required": [
+            "status",
+            "source"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "unverified-for-target",
+                "declared",
+                "verified",
+                "declared-and-detected",
+                "known-absent"
+              ]
+            },
+            "pro": {
+              "type": "string"
+            },
+            "custom_css": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": true
+        },
+        "content_dynamism": {
+          "type": "object",
+          "required": [
+            "kind"
+          ],
+          "properties": {
+            "kind": {
+              "enum": [
+                "static",
+                "dynamic-query",
+                "ambiguous"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidenceLevel"
+        },
+        "confidence_inputs": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "evidence_needed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pack_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string"
+        },
+        "property_assignments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "gap_classifications": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "responsive_decisions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "duplicate_css_check": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
+        "advanced_matching": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
+        "dependency_record": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/dependencyRecord"
+            }
+          ]
+        }
+      },
+      "additionalProperties": true,
+      "description": "Phase 3 E1 mapping decision record: six v4 8.4 checks, traced capability claims (E2), exact unsupported properties, target availability unverified unless declared/detected, pack version used. Raw capture evidence stays in the capture tree; this record only references it."
+    },
+    "mappingDecisionsRecord": {
+      "type": "object",
+      "required": [
+        "status",
+        "kind",
+        "evidence",
+        "confidence",
+        "reason",
+        "pack_version",
+        "target_status",
+        "decision_count",
+        "decisions"
+      ],
+      "properties": {
+        "status": {
+          "const": "recorded"
+        },
+        "kind": {
+          "const": "derived"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidenceLevel"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "pack_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "target_status": {
+          "enum": [
+            "unverified-for-target",
+            "declared",
+            "verified",
+            "declared-and-detected"
+          ]
+        },
+        "decision_count": {
+          "type": "number",
+          "minimum": 0
+        },
+        "decisions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mappingDecision"
+          }
+        },
+        "addon_summary": {
+          "type": "object",
+          "required": [
+            "recommendation_count",
+            "dependency_count",
+            "pack_slots",
+            "one_pack_consistent",
+            "native_coverage_sufficient",
+            "detail"
+          ],
+          "properties": {
+            "recommendation_count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "dependency_count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "pack_slots": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "one_pack_consistent": {
+              "type": "boolean"
+            },
+            "native_coverage_sufficient": {
+              "type": "boolean"
+            },
+            "detail": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "mapping_qa_counts": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Recorded mapping decisions (F7). decision_count matches decisions length by engine construction; the service-worker validator enforces the inner shape on store."
     },
     "notDetectedRecord": {
       "type": "object",
@@ -4700,7 +5549,8 @@
           "enum": [
             "capture",
             "measurement",
-            "responsive"
+            "responsive",
+            "mapping"
           ]
         },
         "status": {
@@ -4765,10 +5615,33 @@
           "items": {
             "$ref": "#/$defs/captureQaCheck"
           }
+        },
+        "mapping_counts": {
+          "type": "object",
+          "required": [
+            "pass",
+            "fail",
+            "not-applicable"
+          ],
+          "properties": {
+            "pass": {
+              "type": "number",
+              "minimum": 0
+            },
+            "fail": {
+              "type": "number",
+              "minimum": 0
+            },
+            "not-applicable": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": true
         }
       },
       "additionalProperties": true,
-      "description": "Group R capture/measurement QA plus Phase 2 Group N responsive QA: requested area, viewport, fonts/images, lazy reach, screenshot seams/missing, overlays, privacy (24.1); geometry/bbox, spacing distinction, per-corner radii, unknowns (24.2); responsive differences, threshold classes, no exact value from bounded evidence, identity mismatches, width screenshots, ladder/conditions, partial honesty, user-opened states, responsive privacy."
+      "description": "Group R capture/measurement QA plus Phase 2 Group N responsive QA plus Phase 3 Group L Elementor mapping QA (group mapping, v4 24.3): recommended widget exists in the selected pack version, no blacklisted/shared/Atomic recommendation, target availability or unverified with fallback, native preferred over CSS, selector scope, content editable, addon justified, one-addon-pack consistency, capability claims traceable, confidence within the E5 cap. Mapping failures mirror into limitations (Mapping QA: prefix) and confidence_summary.not_detected (kind mapping-qa)."
     },
     "responsiveEmulationProfile": {
       "type": "object",
@@ -6403,6 +7276,198 @@
       },
       "additionalProperties": true,
       "description": "H3 refinement probes (owner decision D2): test widths immediately either side of authored thresholds, authored first by rank, strict cap 12, same conditions record as ladder widths; wide structural bounded ranges may be bisected only with cap left."
+    },
+    "targetEnvironmentField": {
+      "type": "object",
+      "required": [
+        "value",
+        "source",
+        "evidence",
+        "confidence",
+        "date"
+      ],
+      "properties": {
+        "value": {},
+        "source": {
+          "enum": [
+            "user-declared",
+            "not-detected",
+            "baseline-assumed",
+            "detected",
+            "user-provided-export"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidenceLevel"
+        },
+        "date": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "targetEnvironmentRecord": {
+      "type": "object",
+      "required": [
+        "status",
+        "kind",
+        "evidence",
+        "confidence",
+        "reason",
+        "value",
+        "source",
+        "declared_at",
+        "pack_version",
+        "fields",
+        "baseline",
+        "drift",
+        "warnings"
+      ],
+      "properties": {
+        "status": {
+          "const": "recorded"
+        },
+        "kind": {
+          "const": "derived"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidenceLevel"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "type": "null"
+        },
+        "source": {
+          "enum": [
+            "user-declared",
+            "not-declared",
+            "detected",
+            "declared-and-detected"
+          ]
+        },
+        "declared_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pack_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fields": {
+          "type": "object",
+          "required": [
+            "elementor_version",
+            "elementor_pro",
+            "elementor_pro_version",
+            "available_widgets",
+            "unavailable_widgets",
+            "experiments",
+            "enabled_breakpoints",
+            "third_party_widgets",
+            "custom_css",
+            "theme_builder",
+            "features"
+          ],
+          "properties": {
+            "elementor_version": {
+              "$ref": "#/$defs/targetEnvironmentField"
+            },
+            "elementor_pro": {
+              "$ref": "#/$defs/targetEnvironmentField"
+            },
+            "elementor_pro_version": {
+              "$ref": "#/$defs/targetEnvironmentField"
+            },
+            "available_widgets": {
+              "$ref": "#/$defs/targetEnvironmentField"
+            },
+            "unavailable_widgets": {
+              "$ref": "#/$defs/targetEnvironmentField"
+            },
+            "experiments": {
+              "$ref": "#/$defs/targetEnvironmentField"
+            },
+            "enabled_breakpoints": {
+              "$ref": "#/$defs/targetEnvironmentField"
+            },
+            "third_party_widgets": {
+              "$ref": "#/$defs/targetEnvironmentField"
+            },
+            "custom_css": {
+              "$ref": "#/$defs/targetEnvironmentField"
+            },
+            "theme_builder": {
+              "$ref": "#/$defs/targetEnvironmentField"
+            },
+            "features": {
+              "$ref": "#/$defs/targetEnvironmentField"
+            },
+            "editor_mode": {
+              "$ref": "#/$defs/targetEnvironmentField"
+            }
+          },
+          "additionalProperties": true
+        },
+        "baseline": {
+          "type": "object",
+          "required": [
+            "baseline_status"
+          ],
+          "properties": {
+            "baseline_status": {
+              "const": "unverified-for-target"
+            }
+          },
+          "additionalProperties": true
+        },
+        "drift": {
+          "type": "object",
+          "required": [
+            "status",
+            "records",
+            "warnings"
+          ],
+          "properties": {
+            "status": {
+              "type": "string"
+            },
+            "records": {
+              "type": "array"
+            },
+            "warnings": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": true
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true,
+      "description": "Phase 3 H1/I3 recorded target environment. Declared fields carry source user-declared with Inferred evidence and Medium confidence; detected fields are presence observed on a user-designated page (Measured or Inferred, never absence, registry, version, licence, breakpoint enablement or Custom CSS); export fields are user-provided-export. Sources stay separate per field with conflicts recorded; unknown fields carry Not Detected."
     }
   }
 }

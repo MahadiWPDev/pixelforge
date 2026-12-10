@@ -1014,7 +1014,7 @@ test('K1 authored pseudo rules link from hifi; state slot fills; mapper/prompt s
   /* Mapper + prompt smoke on the J/K/L shape with the real pack. */
   global.PF_PACK = require(path.join(
     ROOT, 'extension', 'knowledge', 'pack-knowledge.js'));
-  for (var i = 1; i <= 10; i++) {
+  for (var i = 1; i <= 15; i++) /* chunk count synced with PF_PACK.knowledge_files (Phase 3 C) */ {
     require(path.join(ROOT, 'extension', 'knowledge',
       'pack-widgets-' + i + '.js'));
   }

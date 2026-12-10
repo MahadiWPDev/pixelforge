@@ -207,3 +207,11 @@ button:disabled {
 }
 
 #responsive-summary { white-space: pre-line; }
+
+/* Phase 3 Group N1: target declaration controls reuse the
+ * settings styling; the completeness checkbox stays inline. */
+.settings .toggle-row input {
+  width: auto;
+  margin-bottom: 0;
+}
+#target-summary { white-space: pre-line; }

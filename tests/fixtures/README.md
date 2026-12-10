@@ -53,6 +53,11 @@ Group T protocol; nothing here is Chrome-verified (CV) yet. See
 | `device-view-navigating-toggle.html` | Device View: confident-looking toggle whose click navigates to another fixture; auto-menu must abort, record and restore, never report an open capture | Device View A/C |
 | `device-view-no-toggle.html` | Device View: header with logo/login/contact links and no toggle; result must be Not Detected, never a guess-click | Device View A/B |
 
+| `target-elementor-classic.html` | Phase 3 I2: designated page with classic Elementor markup, Pro widgets, Theme Builder locations, generated CSS, unknown-origin widget, privacy traps that must never be read | Phase 3 I/J |
+| `target-non-elementor.html` | Phase 3 I2: designated page with no Elementor signals; Not Detected, never proof of absence | Phase 3 I/J |
+| `target-ambiguous.html` | Phase 3 I2: class-only and asset-only Elementor-like signals; ambiguous reading degrades to ask-and-label | Phase 3 I/J |
+| `target-atomic.html` | Phase 3 I5/J5: Atomic element markup beside a classic widget; mixed editor mode warning | Phase 3 I/J |
+
 Rules that apply to every fixture:
 
 - Pre-filled and hidden form values in `form.html`, and the token-like

@@ -12,29 +12,223 @@ Version note: the project version is **0.0.02**. In `manifest.json` the display 
 
 - **In-page floating pill bar.** The popup's **Show PixelForge Bar** button injects a floating pill bar into the active page (bottom center, draggable, close button, rendered in a shadow root so page CSS cannot break it). Its buttons mirror the popup capture modes: **Scan Section** (click-to-pick, ArrowUp expands to the parent element, ArrowDown shrinks), **Scan Full Page**, **Scan Header** / **Scan Footer** (auto-detected candidate), **Pick Header** / **Pick Footer** (you choose the element), **Cancel**, **Responsive Scan** (the debugger test-width pass, run by the service worker against the stored Blueprint; hover it for the pre-run ladder/debugger/fallback summary), **Open State** / **Arm Open State (5s)** (records a dropdown, menu, accordion, tab or modal the user opens by hand; this manual flow never clicks), **Clear Capture**, and **Export Master Prompt**. A controls summary above the buttons shows the page, mode, target, viewport and data categories before capture starts, and the status line reports progress. High-fidelity is a popup toggle; pill captures use the stored toggle state for the screenshot pass but do not run the matched-rules pass.
 - **High-fidelity capture mode.** A new popup toggle. When on, Capture Page runs an extra CDP pass (DOM and CSS domains) over the section roots and their key children (headings, buttons, images, links, form fields; depth and node count capped): `CSS.getMatchedStylesForNode` records the matched author rules with exact units (%, vw, clamp()) plus ::before and ::after matched styles, `CSS.forcePseudoState` captures :hover and :focus computed values (every forced state is released again), and animation evidence (computed animation and transition properties, data-aos attributes, GSAP presence) is stored per component as `component.hifi`. Any CDP failure keeps the normal capture and adds a limitation note.
-- **Knowledge-Pack powered mapping.** The mapper no longer relies on a small hand-written widget list. `tools/distill-knowledge.js` (repo root) distils the live Elementor Knowledge Pack (`knowledge-pack/`: 130 classic whitelisted widgets, 10,664 widget controls, the 454-control container stack and the 295-control shared Advanced stack) into a small knowledge loader (`knowledge/pack-knowledge.js`: core data plus a widget index) and a series of chunk files (`knowledge/pack-widgets-1.js`, `pack-widgets-2.js`, and so on, each under 110 KB) that carry the full widget records. The split exists because a single generated file was too large to sync to GitHub; every consumer loads the loader first, then all chunks in order (the loader records the exact list in `PF_PACK.knowledge_files`). At runtime the mapper validates every widget choice against that pack (a missing or blacklisted widget falls back to the nearest whitelisted alternative or a container, and the fallback is noted), assigns captured properties only to native controls that actually exist in the widget's pack control list (responsive values carry the Elementor device suffixes), and turns the rest into gap Custom CSS scoped with the `selector` keyword per the widget's `advanced_selector_target` flavour. The HTML widget exists in the pack data only as a flagged blacklist record and is never mapped.
+- **Knowledge-Pack powered mapping.** The mapper no longer relies on a small hand-written widget list. `tools/distill-knowledge.js` (repo root) distils the live Elementor Knowledge Pack (`knowledge-pack/`: 130 classic whitelisted widgets, 10,664 widget controls, the 454-control container stack and the 295-control shared Advanced stack) into a small knowledge loader (`knowledge/pack-knowledge.js`: core data plus a widget index) and a series of chunk files (`knowledge/pack-widgets-1.js`, `pack-widgets-2.js`, and so on, 15 chunks, loader and each chunk under the 105,000-byte cap) that carry the full widget records with Phase 3 profiles. The split exists because a single generated file was too large to sync to GitHub; every consumer loads the loader first, then all chunks in order (the loader records the exact list in `PF_PACK.knowledge_files`). At runtime the mapper validates every widget choice against that pack (a missing or blacklisted widget falls back to the nearest whitelisted alternative or a container, and the fallback is noted), assigns captured properties only to native controls that actually exist in the widget's pack control list (responsive values carry the Elementor device suffixes), and turns the rest into gap Custom CSS scoped with the `selector` keyword per the widget's `advanced_selector_target` flavour. The HTML widget exists in the pack data only as a flagged blacklist record and is never mapped.
 - **Master Build Prompt v2.** The prompt generator was rebuilt on the mapper. Every widget block now states, in order: the widget and where it lives in Elementor, why it was chosen for that element, what it can do and its known limits (from the pack behaviour notes), the native settings with exact values per device mode (each naming the tested width behind it, untested modes labelled Not Detected), and the gap-filling Custom CSS with the limitation it covers. Gap CSS values come from the high-fidelity matched author rules when available, so exact authored units survive. Header and footer stay separate collapsible build parts; the form build detail, limitations and QA checklist close the document.
 - **Multi-breakpoint capture.** After the normal page capture, PixelForge measures the page again at a configurable ladder of test widths (Standard default: 1440, 1366, 1200, 1024, 880, 768, 600, 480, 375, 360; Wide adds 1920, 1600, 1280; Compact is shorter; custom widths are validated, saved as a setting, and overridable per run) using Chrome debugger device emulation, and merges the differences into Elementor device modes (laptop, tablet extra, tablet, mobile extra, mobile) on each section, header and footer root. Test widths are samples chosen for testing, not authored breakpoints. Emulation uses a fixed profile: height 900px (800px at widths up to 767px), device scale factor 1, mobile/touch emulation up to 767px, recorded per width with the actual inner width the page reported. Raw per width measurements and per-width test conditions are kept in the Blueprint under `responsive_capture`. The pass also re-measures selected key components below root level (nav, logo, headings, hero media, grid/flex containers, first-row cards, form fields, footer columns; capped at 300 with truncation recorded) with identity anchors so reordered or duplicated elements are counted as mismatches instead of merged onto the wrong element, and records appearing/disappearing elements with their hide mechanism. Authored media queries are read from accessible same-origin stylesheets (query text and redacted selector evidence only; declaration values are never read and stylesheet URLs are never fetched; cross-origin sheets that refuse access are counted Not Detected) and parsed into authored breakpoint records, deduplicated and ranked, with print-only queries labelled. Observed layout changes between tested widths are reported as bounded ranges, never as invented exact breakpoints: an exact threshold is claimed only for an authored value confirmed by behaviour on both sides, optionally tightened by refinement probes immediately either side of authored thresholds (strict cap 12, authored first, measured in the same debugger session with the same restore/detach cleanup). The only clicks in the pass are auto-menu clicks: at collapsed-nav widths (1024px and below) PixelForge scores header toggle candidates (aria-expanded/aria-controls, toggle classes, header location, visibility, menu label), clicks ONLY a confidently identified menu/nav toggle, captures the open panel structure/styles/geometry plus a screenshot, then clicks the same toggle to close and verifies closed. Links, submit/form controls, consent, login and purchase patterns are refused even with strong toggle signals; no confident toggle is recorded Not Detected with the detection evidence, never guess-clicked; a toggle click that navigates aborts the attempt, records it, and restores the original URL. This reverses Phase 2 decision D3 for menu toggles only (owner order 2026-12-10); every other state remains user-opened by hand. The Device View preview is deferred by owner and is not built. Layout changes between tested widths are classified (header/nav mode, grid/flex stacking and column counts, typography, spacing, alignment, visibility, overflow, button/form and image behaviour, fluid scaling collapsed over its observed range) and attached to their section and component records. Elementor mapping records assign each behaviour to a native responsive control on a device mode, flag bounded ranges that straddle a baseline device boundary instead of silently assigning them, keep widescreen as a separate min-width layer, and for a confirmed authored threshold that matches no baseline device value record a scoped CSS media query recommendation at the source threshold (no CSS is generated in this phase; Phase 4 writes it). The baseline Elementor device model is labelled unverified for the target site everywhere it appears; it is never presented as a confirmed target setting. The Master Build Prompt keeps the four classes apart: widths tested, authored breakpoints confirmed or authored-but-unverified, observed change ranges bounded by tested widths (exact threshold Not Detected), and the unverified baseline model, with per-section tablet/mobile summaries sourced only from change records and a QA checklist naming only widths actually tested (plus one pixel either side of confirmed authored thresholds). The pass lives in `responsive.js`, shared by the popup and the service worker.
 - **Responsive Scan as a named action (Phase 2 Group O).** The popup and the pill bar both expose **Responsive Scan** with the same pre-run summary: the ladder test widths (test samples, not breakpoints), the Chrome debugger use and banner, emulation restore/detach, and that standard capture remains available without it (base capture stands, responsive data Not Detected). Capture Page runs it automatically; the named button re-runs it on the stored Blueprint. The popup edits the ladder (Standard/Wide/Compact presets or custom widths, **Save Ladder**); invalid input is rejected with the recorded reason before a run or save, and the saved ladder persists across captures. Progress names the width being tested and its position in the ladder, **Cancel Capture** / **Cancel** leaves a clearly partial result, and the completion summary reports widths tested, changes found, thresholds confirmed versus bounded/inferred/unverified, and anything Not Detected, in plain language. Key-width viewport plus header screenshots are taken under emulation at key widths only (1440, 1024, 768, 375 intersected with tested widths); section shots stay at the base width. Auto-menu open-state screenshots (one per collapsed width where the menu was captured) and manual open-state screenshots share the same IndexedDB budget and degrade to metadata-only entries with reasons when it is full.
 - **Header and footer as separate Blueprint records.** The page header and footer no longer sit inside the normal section flow; they are stored as `blueprint.header` and `blueprint.footer`, because in Elementor they are built once as Theme Builder templates.
-- **Screenshot engine (Phase 1 Group P).** Capture Page and Scan Header/Footer take a viewport screenshot at capture time, header/section/footer crops (scroll-and-crop with marked seams and sticky-header interference recorded, or CDP clip when High-fidelity is on), and a full-page CDP beyond-viewport shot only when High-fidelity is on; without it the full-page entry is honestly Not Detected and the section shots are the record. A normalization record waits for fonts/images within a timeout and records load failures, animation state (recorded, not frozen), carousel active slides and visible overlays; nothing on the source page is hidden except PixelForge's own UI, and that mask is recorded. Every failed shot is a Not Detected entry with a reason; the rest of the capture completes. Screenshot bytes and the Blueprint live in this extension's IndexedDB on this device (the Blueprint JSON carries metadata and references, not image bytes), with quota degradation to downscaled or metadata-only shots. **Clear Stored Capture** (popup and pill bar) deletes the stored Blueprint, screenshot bytes and compare marks; settings are kept. The manual Screenshot Compare below stays a separate, distinct tool.
+- **Screenshot engine (Phase 1 Group P).** Capture Page and Scan Header/Footer take a viewport screenshot at capture time, header/section/footer crops (scroll-and-crop with marked seams and sticky-header interference recorded, or CDP clip when High-fidelity is on), and a full-page CDP beyond-viewport shot only when High-fidelity is on; without it the full-page entry is honestly Not Detected and the section shots are the record. A normalization record waits for fonts/images within a timeout and records load failures, animation state (recorded, not frozen), carousel active slides and visible overlays; nothing on the source page is hidden except PixelForge's own UI, and that mask is recorded. Every failed shot is a Not Detected entry with a reason; the rest of the capture completes. Screenshot bytes and the Blueprint live in this extension's IndexedDB on this device (the Blueprint JSON carries metadata and references, not image bytes), with quota degradation to downscaled or metadata-only shots. **Clear Stored Capture** (popup and pill bar) deletes the stored Blueprint, screenshot bytes, compare marks and the stored target profile with any designated-page detection; other settings are kept, and exports already made keep the target snapshot they used. The manual Screenshot Compare below stays a separate, distinct tool.
 - **Capture QA self-checks (Phase 1 Group R, Phase 2 Group N).** Every Blueprint carries a `capture_qa` record: 21 checks (requested area captured, viewport recorded, fonts/images load status, lazy sections reached or scroll cap noted, screenshot seams/missing areas, overlays recorded, privacy exclusions confirmed, geometry/bounding-box consistency, padding/margin/gap distinction, per-corner radii, unknowns labelled Not Detected, plus responsive checks: differences recorded, threshold classes, no exact value from bounded evidence, identity mismatches counted, width screenshots referenced or explicitly absent, ladder/conditions match, partial honesty, user-opened state honesty, responsive privacy), each `pass`, `fail` or `not-applicable`. The checks run at the end of capture and refresh after the screenshot, responsive and high-fidelity passes. Every failure also appears in the Blueprint limitations and confidence summary, and the popup summary shows the pass/fail counts, so a failed check cannot be hidden by an export.
 - **Privacy hardening (Phase 1 Group Q).** Token-bearing URL query/fragment parameters and URL userinfo are stripped from every recorded URL (source, hrefs, assets, backgrounds, fonts, form actions), with counts in the Blueprint; ordinary parameters are kept. Visible email/phone text is kept as design content. Form values, hidden fields, password contents and autocomplete contents are never read. Capture makes no network calls; the deferred WordPress send is unchanged and user-initiated.
 - **Elementor knowledge base.** `knowledge/elementor-knowledge.js` holds the hand-written core knowledge: breakpoints and the Additional Custom Breakpoints feature, the flex container model, exact inner CSS target classes and menu paths for the core widgets, and platform rules. The full 130-widget inventory now comes from the distilled pack (above).
+
+## Knowledge Pack identity and update discipline (Phase 3 Groups A-B)
+
+The Knowledge Pack has its own version identity, separate from the
+extension version (0.0.02) and from the Blueprint `schema_version`.
+The loader carries it as `PF_PACK.identity`: `pack_version` derived
+from the baseline Elementor/Pro versions, the dump date and a
+SHA-256 content fingerprint over every file under `knowledge-pack/`
+(for example `kp-e4.4.3-pro4.4.2-20261210-<fingerprint prefix>`),
+plus `pack_schema_version`, the baseline environment (WordPress,
+PHP, theme and parent theme, Elementor, Elementor Pro, Kit id,
+Atomic experiment state), dump and enrichment provenance, and
+counts. Baseline values are facts about the dump environment only
+and stay labelled unverified for any target site; they are never
+presented as a live inspection of a destination site. Every mapping
+run records the identity it used in the Blueprint
+`elementor_knowledge_version` field (a fresh capture keeps the
+labelled placeholder until a mapping run fills it).
+
+How a future pack is produced and adopted (discipline only; no
+update channel is built, that is Phase 8):
+
+1. Dump only from a dev or explicitly authorized environment, never
+   from a client live site as a test target. Record full provenance
+   in `knowledge-pack/meta.json`: WordPress, PHP, theme and parent
+   theme with versions, Elementor and Elementor Pro versions, Kit
+   id, experiment state, dump date and route, and any enrichment
+   date and method. Metadata and original behaviour notes only; no
+   plugin source code enters the pack or the repository.
+2. Re-read counts and behaviour coverage from the new files (widget
+   files, whitelist, excluded Atomic, full/partial coverage) instead
+   of copying numbers from prose.
+3. Run `node tools/distill-knowledge.js`. The fingerprint and
+   `pack_version` change automatically if any pack byte changed;
+   regenerating from an untouched pack reproduces the same identity.
+   Bump `pack_schema_version` in the distiller only if the pack data
+   shape or field meaning changed.
+4. Update the A3 integrity expectations in
+   `tests/capture/phase3-groups-a-b.test.js` deliberately, in the
+   same change, with the new counts re-read from the files; a
+   fingerprint mismatch against the shipped loader means the pack
+   drifted without regeneration and must be investigated, not
+   waved through.
+5. Keep the baseline-versus-target wording everywhere: new baseline
+   values replace old baseline values, never target facts, and
+   unverified-for-target labels stay until target evidence exists
+   (Phase 3 Groups H-J).
+6. Run the full Node suite and record the result in
+   `docs/validation-status.md` as LV; nothing becomes Chrome-verified
+   without the owner Chrome session.
+
+## Widget profiles and hand-written reconciliation (Phase 3 Groups C-D)
+
+Every runtime widget record carries a `profile` completing the v4
+section 8.2 fields from pack evidence: explicit status
+(whitelist/blacklist, classic/not-atomic, free/Pro, plugin
+dependency, present-in-baseline, unverified-for-target,
+placeable/recommendable, no-controls reason), purpose and ideal use
+cases (Inferred from behaviour notes + categories; partial coverage
+is Low confidence and stated), control classification counts plus a
+per-control role code, group-control types/parents, capped
+conditional evidence (owner D3: at most 6 conditional controls with
+conditions/short defaults for recommendable widgets, dropped counts
+recorded), render structure summary, output classes traced to the
+pack render structure or Not Detected, selector-target flavour
+(meanings stated once in `PF_PACK.profile_schema.selector_flavours`),
+render sample reference, structured limitations, sourced CSS
+fallback patterns, known-bugs `none-verified` (not a claim none
+exist), evidence sources, last validation date and baseline
+versions labelled unverified for the target. The 23
+partial-coverage widgets are labelled and lower-confidence in
+mapper decisions (full-coverage alternative preferred; shared
+stacks never recommended), and known absences (breadcrumbs, the 30
+WooCommerce widgets with individual slugs Not Detected) live in
+`PF_PACK.absence_records` as Not Detected records routed to
+container patterns, never fabricated profiles (owner D4).
+
+The hand-written base is reconciled against the pack at distill
+time (`tools/knowledge-profiles.js reconcile`, report fixture
+`tests/capture/hand-written-reconciliation.json`): pack control
+existence wins for availability, hand-written inner classes/menu
+paths stand only with their verification status
+(render-sample-verified / pack-note-supported /
+hand-written-unverified), and conflicts are recorded with both
+claims named on the affected records. Hand-written entries are
+merged into generated records as a labelled `hand_written_overlay`
+(owner D6); the mapper reads all knowledge through
+`mapper.knowledgeFor()` with provenance attached, and pattern
+(card-group/faq/nav) plus container profiles in the loader support
+container-pattern decisions like widget decisions.
+
+## Decision engine, addons and prompt honesty (Phase 3 Groups E-M)
+
+The mapper runs the six-step Widget Capability Decision Matrix
+per component (native control, control combination, container
+reconstruction, third-party dependency, Custom CSS gap, final
+decision) and stores the records in the Blueprint
+`mapping_decisions`, with candidate generation from captured
+evidence, low-confidence generic fallback, static-versus-dynamic
+rules and evidence-derived reasons. Native controls are matched
+before CSS across the widget, container and shared Advanced
+stacks (selector-target flavour respected); remaining properties
+become classified gaps, and a duplicate check proves no property
+is both native-assigned and emitted in gap CSS without a
+documented reason. Availability gates reroute or flag Pro
+widgets, Custom CSS gaps, breakpoint modes, third-party and
+absence-record needs and Atomic targets against the target facts
+below, always with the fallback named.
+
+Addon recommendations exist only as justified records: exact
+capability gap, trigger evidence, the native checks that failed,
+category-first wording with brand names as examples only,
+dependency cost and the no-addon fallback. The catalogue has
+seven entries (mega-menu panel, conditional form logic, form,
+search and login without Pro, slider beyond native, absence
+widget), recommendations prefer one addon pack across the page,
+and a page that maps natively gets zero recommendations with
+native coverage stated sufficient. A 10-check mapping QA family
+in `capture_qa` verifies widget existence, target availability
+or unverified flags, native-before-CSS, selector scope,
+editable content, addon justification and claim traceability;
+failures mirror into limitations and the confidence summary.
+
+The prompt states its knowledge honestly inside the existing
+structure (the 19-part export is Phase 6, not built): Part 1
+names the Knowledge Pack version
+`kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4`, the baseline
+environment it was observed in (Elementor 4.4.3, Elementor Pro
+4.4.2) and that baseline facts are unverified for the target
+until target evidence exists, asking the builder to confirm
+target versions when they are unknown. Every element block
+names its knowledge source (pack record, pattern or container
+profile, behaviour coverage full or partial, evidence sources,
+last validation date, decision confidence), traces capability
+and each limitation to that record, and says so for
+partial-coverage and known-absence decisions. Pro widgets,
+Custom CSS blocks, Motion Effects, Theme Builder instructions
+and breakpoint instructions carry the unverified flag until
+declared or detected evidence supports them, with the source
+named. A mapping summary recomputed from the decision records
+(widgets with confidence, container patterns, addon
+dependencies, CSS gaps, unverified count) closes the prompt.
+
+## Target declaration and detection (Phase 3 Groups H-J and N)
+
+The popup **Target Elementor site** section declares what the
+user knows about the destination: Elementor and Pro versions,
+Pro present/absent/unknown, Custom CSS and Theme Builder
+availability, editor mode and enabled breakpoints, all with
+unknown defaults. Invalid input is rejected with the reason
+before save. Declared facts are labelled user-declared in every
+record and export, never upgraded to detected, and capture and
+export keep working with the target entirely unknown. The
+profile is remembered locally in `chrome.storage.local` under
+`pixelforge.targetProfile.v1` (the storage permission already
+granted; no permission was added) until **Clear Target
+Profile** removes it (Clear Stored Capture removes it too,
+with the stored capture); each export snapshots the profile
+it used, so later changes never mutate an export already
+made.
+
+**Read Target Signals From This Page** (popup) and **Read
+Target Signals** (pill bar) designate that page as a target
+page on the user's click and passively read rendered Elementor
+markup, asset paths, generator meta and loaded-stylesheet
+media-query hints. Detection proves presence only: a rendered
+baseline-Pro widget shows Pro is present there, a rendered
+Theme Builder location shows Theme Builder is available there,
+and observed widgets are available there. It never proves a
+full widget registry, a version, licence state, breakpoint
+enablement or Custom CSS availability (Custom CSS has no
+detection path and stays declared or unknown), and widgets not
+observed are Not Detected, not absent. Nothing is read without
+the designation gesture; the reader never logs in, clicks,
+submits a form or reads input values, passwords, cookies or
+tokens. Declared and detected sources are kept separate with
+conflicts recorded, and an Atomic target gets a warning that
+the plan is classic containers and widgets, with no setting
+change recommended.
+
+The pill bar shows the same one-line target summary as the
+popup and exports with the same snapshot rules through the
+shared `target-ui.js` module and the service-worker profile
+contract (`PF_GET_TARGET_PROFILE`, `PF_SAVE_TARGET_PROFILE`,
+`PF_SAVE_TARGET_DETECTION`, `PF_CLEAR_TARGET_PROFILE`), which
+validates every payload before storage and rejects corrupt
+profiles or detections with the prior profile kept. Declaration
+editing stays in the popup; the pill summary says where to
+change it. All of this is locally verified only (LV: Node
+tests and fake Chrome stubs); popup and pill rendering and the
+real designated-page reading are not Chrome-verified and go to
+the owner Chrome protocol.
+
 
 ## What is in this folder
 
 | File | Purpose |
 | --- | --- |
 | `manifest.json` | Manifest V3 definition: popup, service worker, icons, permissions (`activeTab`, `scripting`, `storage`, `debugger`, plus http/https host access used by the deferred WordPress send path). The `debugger` permission powers the multi-breakpoint measurement passes and the high-fidelity CDP pass; Chrome shows a "PixelForge started debugging this browser" banner while they run, and the debugger is always detached when capture ends. No `web_accessible_resources`: the pill bar receives its stylesheet as text and renders it in a shadow root. |
-| `popup.html` / `popup.css` | The popup interface: a pre-capture controls summary, Scan Website, Capture Page, Capture Section, Scan Header, Scan Footer, Pick Header, Pick Footer, Cancel Capture, Download Blueprint, Download Master Build Prompt (.md), Send to WordPress (deferred), Show PixelForge Bar, Clear Stored Capture, Capture Open State (5s delay), the Responsive Scan summary/button and ladder settings (preset, custom widths, Save Ladder), the High-fidelity toggle, the WordPress settings fields, and the Screenshot Compare area. No sidebar. |
-| `popup.js` | Popup logic: runs captures in the active tab, runs Responsive Scan and the high-fidelity pass, validates and saves the test-width ladder, keeps the current Blueprint, saves settings, downloads the Blueprint JSON and the Master Build Prompt, sends the Blueprint to the frozen WordPress plugin, injects the pill bar, and wires the screenshot marking and Compare buttons. |
+| `popup.html` / `popup.css` | The popup interface: a pre-capture controls summary, Scan Website, Capture Page, Capture Section, Scan Header, Scan Footer, Pick Header, Pick Footer, Cancel Capture, Download Blueprint, Download Master Build Prompt (.md), Send to WordPress (deferred), Show PixelForge Bar, Clear Stored Capture, Capture Open State (5s delay), the Responsive Scan summary/button and ladder settings (preset, custom widths, Save Ladder), the Target Elementor site declaration controls with Save/Clear Target Profile and Read Target Signals, the High-fidelity toggle, the WordPress settings fields, and the Screenshot Compare area. No sidebar. |
+| `popup.js` | Popup logic: runs captures in the active tab, runs Responsive Scan and the high-fidelity pass, validates and saves the test-width ladder, keeps the current Blueprint, saves settings, downloads the Blueprint JSON and the Master Build Prompt, sends the Blueprint to the frozen WordPress plugin, injects the pill bar, wires the screenshot marking and Compare buttons, and wires the target declaration controls, designated-page signal reading and target-snapshot prompt export through the service-worker profile contract. |
 | `responsive.js` | The shared Responsive Scan pass (configurable test-width ladder, debugger emulation, per-width measurement, authored media-query extraction, layout-change detection, threshold bound reporting, Elementor breakpoint mapping, width/state screenshot planning, auto-menu open/close capture at collapsed widths, manual user-opened state records, UI summary shaping). Used by the popup and by the service worker (for the pill bar's Responsive Scan button). |
 | `auto-menu.js` | Pure menu/nav toggle detection: candidate scoring, refusal rules (links, form/submit, consent, login, purchase, search), confident/ambiguous/Not Detected detection records with signals and confidence. No DOM access, never clicks itself. |
 | `hifi.js` | The optional high-fidelity CDP pass: matched author rules, pseudo-element styles, forced hover and focus states, animation evidence. Popup context only. |
-| `mapper.js` | The Knowledge-Pack mapper and Custom CSS gap engine: widget choice with whitelist validation, native control assignment (pack control lists, device suffixes), gap detection and gap CSS generation. |
+| `mapper.js` | The Knowledge-Pack mapper and Custom CSS gap engine: widget choice with whitelist validation, native control assignment (pack control lists, device suffixes), gap detection and gap CSS generation. Every mapping run stamps the Blueprint `elementor_knowledge_version` with the pack identity it used. |
+| `target-ui.js` | Phase 3 Group N shared target wiring for popup, pill and service worker: declaration shaping from plain UI values, one-line known/declared/unverified summary, stored-profile and detection validation before storage, chrome.storage.local load/save/clear under `pixelforge.targetProfile.v1`, and the export snapshot options both surfaces pass to prompt generation. |
 | `prompt-generator.js` | The Master Build Prompt v2 generator: mapping plan in, structured Markdown out (global setup, header and footer as separate collapsible parts, sections with container hierarchy, per widget blocks with capability, limits, native settings and gap CSS, form detail, limitations, QA checklist). |
-| `knowledge/pack-knowledge.js` + `knowledge/pack-widgets-N.js` | GENERATED by `tools/distill-knowledge.js` from `knowledge-pack/`. The loader (`pack-knowledge.js`) carries the core data: provenance, the container stack, the shared Advanced stack summary, the breakpoint model, the style-system essentials, and a widget index without controls. The chunk files (`pack-widgets-1.js` onwards, each under 110 KB) append the full records for the 130 classic whitelisted widgets: minimal control lists (id, tab, type, selector and responsive flags), capability summaries and limitations from the pack behaviour notes. Load order matters: loader first, then every chunk in numeric order. Do not edit by hand; regenerate with `node tools/distill-knowledge.js`. |
+| `knowledge/pack-knowledge.js` + `knowledge/pack-widgets-N.js` | GENERATED by `tools/distill-knowledge.js` (+ `tools/knowledge-profiles.js`) from `knowledge-pack/`. The loader carries the pack identity, `profile_schema` (v4 8.2 fields, classification rule/role codes, selector flavour meanings, 16 group types, D3/D4/D6 policies), `absence_records`, `pattern_profiles`, hand-written reconciliation summary, provenance, container stack + profile, shared Advanced stack, breakpoint model, style-system essentials and a lean widget index. The 15 chunk files (loader and chunks each under 105,000 bytes) append full records for the 130 classic whitelisted widgets: minimal controls with role codes, capability/render summaries, structured limitations, sourced CSS fallbacks, the full `profile` record, hand-written overlay and conflicts where present. Load order matters: loader first, then every chunk in numeric order (`PF_PACK.knowledge_files`). Do not edit by hand; regenerate with `node tools/distill-knowledge.js`. |
 | `knowledge/elementor-knowledge.js` | The hand-written core knowledge base: breakpoints, container model, exact inner CSS target classes and menu paths for the core widgets, native limits and CSS fallback approaches. |
 | `pill/pill.js` / `pill/pill-ui.css` | The in-page floating pill bar (shadow DOM, draggable) and its stylesheet, injected programmatically by the popup or the service worker. |
 | `compare.js` | The simple Phase 0 screenshot compare: downscales screenshots for storage and computes the pixel mismatch percentage between a marked Source and Clone screenshot. A separate manual tool, distinct from the Group P screenshot engine. |
@@ -43,7 +237,7 @@ Version note: the project version is **0.0.02**. In `manifest.json` the display 
 | `privacy.js` | The D5 URL policy: strips token-bearing parameters and userinfo from recorded URLs. `content/capture.js` carries an identical copy. |
 | `capture-qa.js` | The capture/measurement/responsive QA self-checks over a Blueprint (pure functions, no page or Chrome access). `content/capture.js` carries an identical copy; the screenshot, responsive and high-fidelity merges refresh the checks after they run. |
 | `content/capture.js` | The capture engine injected into the page: auto-scroll, DOM walk, computed styles, section detection and classification, header and footer routing into their own Blueprint records, per root responsive measurement (`measure` mode), form structure capture, Blueprint assembly, the click-to-pick section picker, and the high-fidelity element tagging modes (`hifi-tag` / `hifi-untag`). |
-| `background/service-worker.js` | Receives Blueprints from the section picker and the pill bar, runs the screenshot pass for that tab and stores Blueprint plus screenshot bytes in IndexedDB; injects the capture engine and the prompt stack on pill requests; runs Responsive Scan, serves the saved ladder summary, and runs the clear-capture control for the pill bar. |
+| `background/service-worker.js` | Receives Blueprints from the section picker and the pill bar, runs the screenshot pass for that tab and stores Blueprint plus screenshot bytes in IndexedDB; injects the capture engine and the prompt stack on pill requests; runs Responsive Scan, serves the saved ladder summary, runs the clear-capture control for the pill bar, and serves the validated target profile contract (get/save profile, save detection, clear) for popup and pill. |
 | `icons/` | Extension icons, a gold "P" on a navy rounded square. |
 
 ## Load the extension (unpacked)
@@ -70,7 +264,7 @@ Screenshot parity note: Capture Page, Scan Header/Footer and the pill bar's Scan
 
 **High-fidelity capture** (popup toggle, off by default) means one extra opt-in debugger pass: matched authored CSS rules with exact units (`%`, `vw`, `clamp()`), media-query context and rule origin, pseudo-element rules, and forced hover/focus/active values that are always released afterwards. Chrome shows its standard debugging banner while it runs. With the toggle off, authored rules are labelled Not Detected and the Blueprint works from computed styles plus inline style attributes. Standard capture never needs the debugger for its base evidence; Responsive Scan and the CDP full-page screenshot are the other debugger uses, and each degrades with a limitation when the debugger cannot attach.
 
-**Validation status, honestly:** this build is locally verified only (LV: syntax checks and 290 Node tests over fabricated pages and fake Chrome harnesses). It is **not Chrome-verified** (not CV): no capture mode, screenshot, debugger pass, storage round-trip or popup/pill rendering has been confirmed in a real Chrome session yet. The owner-run checklist in `docs/chrome-validation-protocol.md` is the step that changes that, per module, with dated evidence in `docs/validation-status.md`.
+**Validation status, honestly:** this build is locally verified only (LV: syntax checks and 423 Node tests over fabricated pages and fake Chrome harnesses). It is **not Chrome-verified** (not CV): no capture mode, screenshot, debugger pass, storage round-trip, target declaration/detection flow or popup/pill rendering has been confirmed in a real Chrome session yet. The owner-run checklist in `docs/chrome-validation-protocol.md` is the step that changes that, per module, with dated evidence in `docs/validation-status.md`.
 
 ## The capture flow
 
@@ -111,7 +305,7 @@ Click **Show PixelForge Bar** in the popup and a floating pill bar appears at th
 - **Cancel** cancels the running capture or pass; the result is stored explicitly partial.
 - **Responsive Scan** runs the debugger test-width pass against the stored Blueprint and merges device mode differences, observed changes, thresholds, mappings and the auto-opened mobile/tablet menu (toggle clicked, captured, closed and verified at collapsed widths) into it; hover it first for the pre-run summary (ladder widths, debugger use, no-debugger fallback), and the status line ends with the plain-language completion summary. Ladder editing (presets/custom, Save Ladder) lives in the popup; the pill uses the saved ladder.
 - **Open State** / **Arm Open State (5s)** records a dropdown, mega menu, mobile menu, accordion, tab or modal that the user opens by hand (the armed variant gives 5 seconds to open it after clicking the button). This manual flow never clicks anything open; a closed menu is never reported as captured open, and inventoried states not yet captured stay listed as not captured. Responsive Scan separately auto-captures the mobile/tablet menu as described above, with no manual step.
-- **Clear Capture** deletes the stored Blueprint, screenshot bytes and compare marks; settings are kept.
+- **Clear Capture** deletes the stored Blueprint, screenshot bytes, compare marks and the stored target profile with any designated-page detection; other settings are kept.
 - **Export Master Prompt** builds the Master Build Prompt from the latest stored capture and downloads `pixelforge-master-prompt.md`.
 
 ### 5. Download or send

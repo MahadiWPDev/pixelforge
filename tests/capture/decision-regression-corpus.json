@@ -1,0 +1,876 @@
+{
+  "description": "Phase 3 L3 decision regression corpus. Fabricated components only (LV). Each case stores the component overrides, target declaration and expected decision; an engine change that alters a decision fails until the expectation is updated on purpose with the reason recorded in the case reason field.",
+  "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+  "cases": [
+    {
+      "name": "section-wrapper",
+      "reason": "8.6 section/row/column wrapper -> Flexbox Container",
+      "component": {
+        "type": "section",
+        "tag": "section",
+        "text": "",
+        "children": [
+          {
+            "type": "heading",
+            "tag": "h2",
+            "text": "Inside"
+          }
+        ]
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "container",
+        "chosen_kind": "container-pattern",
+        "chosen_widget": null,
+        "pattern": "generic-content-stack",
+        "confidence": "Medium",
+        "addon_catalogue_id": null,
+        "gate_outcome": "not-applicable",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "hero-overlay",
+      "reason": "8.6 hero -> parent container background/overlay + nested content",
+      "component": {
+        "type": "hero",
+        "tag": "section",
+        "text": "",
+        "styles": {
+          "display": "flex",
+          "background-color": "rgb(15, 23, 42)",
+          "padding": "80px 24px"
+        },
+        "children": [
+          {
+            "type": "heading",
+            "tag": "h1",
+            "text": "Hero"
+          },
+          {
+            "type": "button",
+            "tag": "a",
+            "text": "Go",
+            "href": "https://example.invalid"
+          }
+        ]
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "container",
+        "chosen_kind": "container-pattern",
+        "chosen_widget": null,
+        "pattern": "hero-overlay",
+        "confidence": "Medium",
+        "addon_catalogue_id": null,
+        "gate_outcome": "not-applicable",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "heading",
+      "reason": "8.6 heading -> Heading",
+      "component": {
+        "type": "heading",
+        "tag": "h2",
+        "text": "Title"
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "heading",
+        "chosen_kind": "widget",
+        "chosen_widget": "heading",
+        "pattern": "heading",
+        "confidence": "Medium",
+        "addon_catalogue_id": null,
+        "gate_outcome": "not-applicable",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "paragraph",
+      "reason": "8.6 paragraph -> Text Editor",
+      "component": {
+        "type": "text",
+        "tag": "p",
+        "text": "Body."
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "text-editor",
+        "chosen_kind": "widget",
+        "chosen_widget": "text-editor",
+        "pattern": "text",
+        "confidence": "Medium",
+        "addon_catalogue_id": null,
+        "gate_outcome": "not-applicable",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "cta",
+      "reason": "8.6 CTA -> Button",
+      "component": {
+        "type": "button",
+        "tag": "a",
+        "text": "Buy",
+        "href": "https://example.invalid"
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "button",
+        "chosen_kind": "widget",
+        "chosen_widget": "button",
+        "pattern": "button",
+        "confidence": "Medium",
+        "addon_catalogue_id": null,
+        "gate_outcome": "not-applicable",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "responsive-image",
+      "reason": "8.6 responsive image -> Image",
+      "component": {
+        "type": "image",
+        "tag": "img",
+        "text": "",
+        "src": "https://example.invalid/a.jpg",
+        "alt": "A"
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "image",
+        "chosen_kind": "widget",
+        "chosen_widget": "image",
+        "pattern": "image",
+        "confidence": "Medium",
+        "addon_catalogue_id": null,
+        "gate_outcome": "not-applicable",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "card-grid-static",
+      "reason": "8.6/8.5 static card grid -> container pattern, never Loop",
+      "component": {
+        "type": "card-group",
+        "tag": "section",
+        "text": "",
+        "children": [
+          {
+            "type": "card",
+            "tag": "article",
+            "text": "",
+            "children": [
+              {
+                "type": "heading",
+                "tag": "h3",
+                "text": "One"
+              }
+            ]
+          },
+          {
+            "type": "card",
+            "tag": "article",
+            "text": "",
+            "children": [
+              {
+                "type": "heading",
+                "tag": "h3",
+                "text": "Two"
+              }
+            ]
+          }
+        ]
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "card-group",
+        "chosen_kind": "container-pattern",
+        "chosen_widget": null,
+        "pattern": "card-grid",
+        "confidence": "Medium",
+        "addon_catalogue_id": null,
+        "gate_outcome": "not-applicable",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "pill-badge",
+      "reason": "8.6 pill/badge -> small container",
+      "component": {
+        "type": "badge",
+        "tag": "span",
+        "text": "New",
+        "children": []
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "container",
+        "chosen_kind": "container-pattern",
+        "chosen_widget": null,
+        "pattern": "pill-badge",
+        "confidence": "Medium",
+        "addon_catalogue_id": null,
+        "gate_outcome": "not-applicable",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "contact-form-unknown",
+      "reason": "8.6 contact form, Pro unknown -> Pro Form flagged unverified with fallback",
+      "component": {
+        "type": "form",
+        "tag": "form",
+        "text": "",
+        "form": {
+          "fields": [
+            {
+              "type": "text",
+              "name": "n",
+              "label": "Name"
+            }
+          ],
+          "submit_text": "Send"
+        }
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "form",
+        "chosen_kind": "widget",
+        "chosen_widget": "form",
+        "pattern": "form",
+        "confidence": "Medium",
+        "addon_catalogue_id": null,
+        "gate_outcome": "proceed-unverified-with-fallback",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "contact-form-pro-present",
+      "reason": "8.5 verified/declared form path -> Pro Form labelled declared",
+      "component": {
+        "type": "form",
+        "tag": "form",
+        "text": "",
+        "form": {
+          "fields": [
+            {
+              "type": "text",
+              "name": "n",
+              "label": "Name"
+            }
+          ],
+          "submit_text": "Send"
+        }
+      },
+      "target": {
+        "elementor_pro": "present",
+        "source": "user-declared"
+      },
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "form",
+        "chosen_kind": "widget",
+        "chosen_widget": "form",
+        "pattern": "form",
+        "confidence": "High",
+        "addon_catalogue_id": null,
+        "gate_outcome": "proceed-declared",
+        "target_status": "declared"
+      }
+    },
+    {
+      "name": "contact-form-pro-absent",
+      "reason": "J1/K2 form without Pro -> justified dedicated form plugin discussion",
+      "component": {
+        "type": "form",
+        "tag": "form",
+        "text": "",
+        "form": {
+          "fields": [
+            {
+              "type": "text",
+              "name": "n",
+              "label": "Name"
+            }
+          ],
+          "submit_text": "Send"
+        }
+      },
+      "target": {
+        "elementor_pro": "absent",
+        "source": "user-declared"
+      },
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "form-addon-discussion",
+        "chosen_kind": "addon-discussion",
+        "chosen_widget": null,
+        "pattern": "contact-form",
+        "confidence": "Low",
+        "addon_catalogue_id": "form-without-pro",
+        "gate_outcome": "addon-discussion",
+        "target_status": "known-absent"
+      }
+    },
+    {
+      "name": "conditional-form",
+      "reason": "K2 captured conditional logic -> justified conditional-form-logic record",
+      "component": {
+        "type": "form",
+        "tag": "form",
+        "text": "",
+        "form": {
+          "fields": [
+            {
+              "type": "text",
+              "name": "n",
+              "label": "Name",
+              "conditional": true
+            }
+          ],
+          "submit_text": "Send"
+        }
+      },
+      "target": {
+        "elementor_pro": "present",
+        "source": "user-declared"
+      },
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "form",
+        "chosen_kind": "widget",
+        "chosen_widget": "form",
+        "pattern": "form",
+        "confidence": "High",
+        "addon_catalogue_id": "conditional-form-logic",
+        "gate_outcome": "proceed-declared",
+        "target_status": "declared"
+      }
+    },
+    {
+      "name": "faq-accordion",
+      "reason": "8.6 FAQ -> Accordion when behaviour matches",
+      "component": {
+        "type": "faq",
+        "tag": "div",
+        "text": "",
+        "interaction": {
+          "kind": "accordion",
+          "evidence": "Inferred"
+        },
+        "children": [
+          {
+            "type": "generic",
+            "tag": "div",
+            "text": "Q1?"
+          },
+          {
+            "type": "generic",
+            "tag": "div",
+            "text": "Q2?"
+          }
+        ]
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "accordion",
+        "chosen_kind": "widget",
+        "chosen_widget": "accordion",
+        "pattern": "faq",
+        "confidence": "Medium",
+        "addon_catalogue_id": null,
+        "gate_outcome": "not-applicable",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "tabs",
+      "reason": "8.6 tabs -> Tabs when behaviour matches",
+      "component": {
+        "type": "tabs",
+        "tag": "div",
+        "text": "",
+        "interaction": {
+          "kind": "tabs",
+          "evidence": "Inferred"
+        },
+        "children": [
+          {
+            "type": "generic",
+            "tag": "div",
+            "text": "One"
+          },
+          {
+            "type": "generic",
+            "tag": "div",
+            "text": "Two"
+          }
+        ]
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "tabs",
+        "chosen_kind": "widget",
+        "chosen_widget": "tabs",
+        "pattern": "tabs",
+        "confidence": "Medium",
+        "addon_catalogue_id": null,
+        "gate_outcome": "not-applicable",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "navigation-unknown",
+      "reason": "8.6 navigation -> Nav Menu + real WP menu, Pro unverified flagged",
+      "component": {
+        "type": "nav",
+        "tag": "nav",
+        "text": "Home About",
+        "children": []
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "nav-menu",
+        "chosen_kind": "widget",
+        "chosen_widget": "nav-menu",
+        "pattern": "nav",
+        "confidence": "Medium",
+        "addon_catalogue_id": null,
+        "gate_outcome": "proceed-unverified-with-fallback",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "navigation-pro-absent",
+      "reason": "J1 nav without Pro -> menu-link-list pattern, known-absent Low",
+      "component": {
+        "type": "nav",
+        "tag": "nav",
+        "text": "Home About",
+        "children": []
+      },
+      "target": {
+        "elementor_pro": "absent",
+        "source": "user-declared"
+      },
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "container",
+        "chosen_kind": "container-pattern",
+        "chosen_widget": null,
+        "pattern": "menu-link-list",
+        "confidence": "Low",
+        "addon_catalogue_id": null,
+        "gate_outcome": "rerouted-container-pattern",
+        "target_status": "known-absent"
+      }
+    },
+    {
+      "name": "mega-menu-unverified",
+      "reason": "8.6/K2 mega menu unverified -> nested approximation + justified mega-menu-panel record",
+      "component": {
+        "type": "mega-menu",
+        "tag": "nav",
+        "text": "Home Products",
+        "interaction": {
+          "kind": "mega-menu",
+          "evidence": "Inferred"
+        },
+        "children": []
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "nav-menu",
+        "chosen_kind": "widget",
+        "chosen_widget": "nav-menu",
+        "pattern": "nested-menu-approximation",
+        "confidence": "Medium",
+        "addon_catalogue_id": "mega-menu-panel",
+        "gate_outcome": "proceed-unverified-with-fallback",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "slider-unknown",
+      "reason": "8.6 slider -> Slides, Pro unverified flagged, no addon by default",
+      "component": {
+        "type": "slider",
+        "tag": "div",
+        "text": "",
+        "interaction": {
+          "kind": "carousel",
+          "evidence": "Inferred"
+        },
+        "children": [
+          {
+            "type": "generic",
+            "tag": "div",
+            "text": "",
+            "children": [
+              {
+                "type": "heading",
+                "tag": "h3",
+                "text": "Slide 1"
+              }
+            ]
+          },
+          {
+            "type": "generic",
+            "tag": "div",
+            "text": "",
+            "children": [
+              {
+                "type": "heading",
+                "tag": "h3",
+                "text": "Slide 2"
+              }
+            ]
+          }
+        ]
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "slides",
+        "chosen_kind": "widget",
+        "chosen_widget": "slides",
+        "pattern": "slider",
+        "confidence": "Medium",
+        "addon_catalogue_id": null,
+        "gate_outcome": "proceed-unverified-with-fallback",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "slider-pro-absent",
+      "reason": "K2 slider beyond native after gate reroute -> justified slider-beyond-native record",
+      "component": {
+        "type": "slider",
+        "tag": "div",
+        "text": "",
+        "interaction": {
+          "kind": "carousel",
+          "evidence": "Inferred"
+        },
+        "children": [
+          {
+            "type": "generic",
+            "tag": "div",
+            "text": "",
+            "children": [
+              {
+                "type": "heading",
+                "tag": "h3",
+                "text": "Slide 1"
+              }
+            ]
+          },
+          {
+            "type": "generic",
+            "tag": "div",
+            "text": "",
+            "children": [
+              {
+                "type": "heading",
+                "tag": "h3",
+                "text": "Slide 2"
+              }
+            ]
+          }
+        ]
+      },
+      "target": {
+        "elementor_pro": "absent",
+        "source": "user-declared"
+      },
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "image-carousel",
+        "chosen_kind": "widget",
+        "chosen_widget": "image-carousel",
+        "pattern": "slider",
+        "confidence": "Low",
+        "addon_catalogue_id": "slider-beyond-native",
+        "gate_outcome": "rerouted-free-alternative",
+        "target_status": "known-absent"
+      }
+    },
+    {
+      "name": "pricing-table",
+      "reason": "8.6 pricing -> Price Table",
+      "component": {
+        "type": "pricing-table",
+        "tag": "div",
+        "text": "Pro $29/month",
+        "children": [
+          {
+            "type": "heading",
+            "tag": "h3",
+            "text": "Pro"
+          },
+          {
+            "type": "list",
+            "tag": "ul",
+            "text": "Feature A"
+          },
+          {
+            "type": "button",
+            "tag": "a",
+            "text": "Choose"
+          }
+        ]
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "price-table",
+        "chosen_kind": "widget",
+        "chosen_widget": "price-table",
+        "pattern": "pricing-table",
+        "confidence": "Medium",
+        "addon_catalogue_id": null,
+        "gate_outcome": "proceed-unverified-with-fallback",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "footer-columns",
+      "reason": "8.6 footer -> Theme Builder footer guide pattern",
+      "component": {
+        "type": "footer",
+        "tag": "footer",
+        "text": "",
+        "children": [
+          {
+            "type": "generic",
+            "tag": "div",
+            "text": "Col 1"
+          },
+          {
+            "type": "generic",
+            "tag": "div",
+            "text": "Col 2"
+          }
+        ]
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "container",
+        "chosen_kind": "container-pattern",
+        "chosen_widget": null,
+        "pattern": "footer-columns",
+        "confidence": "Medium",
+        "addon_catalogue_id": null,
+        "gate_outcome": "not-applicable",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "cms-dynamic-listing",
+      "reason": "8.6/8.5 dynamic CMS listing -> Loop Grid with evidence",
+      "component": {
+        "type": "cms-listing",
+        "tag": "section",
+        "text": "",
+        "dynamic_content": true,
+        "content_source": {
+          "kind": "dynamic-query-posts"
+        },
+        "children": [
+          {
+            "type": "card",
+            "tag": "article",
+            "text": "Post"
+          }
+        ]
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "loop-grid",
+        "chosen_kind": "widget",
+        "chosen_widget": "loop-grid",
+        "pattern": "cms-listing",
+        "confidence": "Medium",
+        "addon_catalogue_id": null,
+        "gate_outcome": "proceed-unverified-with-fallback",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "product-listing-absence",
+      "reason": "C10/K2 product listing absence -> container + Not Detected absence record",
+      "component": {
+        "type": "product-listing",
+        "tag": "section",
+        "text": "",
+        "children": [
+          {
+            "type": "card",
+            "tag": "article",
+            "text": "Product"
+          }
+        ]
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "container",
+        "chosen_kind": "container-pattern",
+        "chosen_widget": null,
+        "pattern": "generic-content-stack",
+        "confidence": "Low",
+        "addon_catalogue_id": "absence-widget",
+        "gate_outcome": "rerouted-container-pattern",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "breadcrumbs-absence",
+      "reason": "C10/K2 breadcrumbs absence -> container + Not Detected absence record",
+      "component": {
+        "type": "breadcrumbs",
+        "tag": "nav",
+        "text": "Home / Shop",
+        "children": []
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "container",
+        "chosen_kind": "container-pattern",
+        "chosen_widget": null,
+        "pattern": "generic-content-stack",
+        "confidence": "Low",
+        "addon_catalogue_id": "absence-widget",
+        "gate_outcome": "rerouted-container-pattern",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "search-pro-absent",
+      "reason": "K2 search without Pro -> justified search discussion",
+      "component": {
+        "type": "search-form",
+        "tag": "form",
+        "text": "",
+        "form": {
+          "fields": [
+            {
+              "type": "search",
+              "name": "s",
+              "label": "Search"
+            }
+          ],
+          "submit_text": "Search"
+        }
+      },
+      "target": {
+        "elementor_pro": "absent",
+        "source": "user-declared"
+      },
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "search-form-addon-discussion",
+        "chosen_kind": "addon-discussion",
+        "chosen_widget": null,
+        "pattern": "search-form",
+        "confidence": "Low",
+        "addon_catalogue_id": "search-without-pro",
+        "gate_outcome": "addon-discussion",
+        "target_status": "known-absent"
+      }
+    },
+    {
+      "name": "partial-heading",
+      "reason": "C9 partial-coverage profile -> chosen only Low with partial flag",
+      "component": {
+        "type": "heading",
+        "tag": "h2",
+        "text": "Partial title"
+      },
+      "target": null,
+      "pack_simulation": "partial:heading",
+      "expected": {
+        "widget_key": "heading",
+        "chosen_kind": "widget",
+        "chosen_widget": "heading",
+        "pattern": "heading",
+        "confidence": "Low",
+        "addon_catalogue_id": null,
+        "gate_outcome": "not-applicable",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "low-confidence-generic",
+      "reason": "8.5/F3 ambiguous low-confidence -> generic container stack",
+      "component": {
+        "type": "generic",
+        "tag": "div",
+        "text": "",
+        "confidence_level": "Low",
+        "interaction": {
+          "kind": "unknown-interactive",
+          "evidence": "Not Detected"
+        },
+        "children": []
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "container",
+        "chosen_kind": "container-pattern",
+        "chosen_widget": null,
+        "pattern": "generic-content-stack",
+        "confidence": "Low",
+        "addon_catalogue_id": null,
+        "gate_outcome": "not-applicable",
+        "target_status": "unverified-for-target"
+      }
+    },
+    {
+      "name": "weak-tabs",
+      "reason": "F3 single weak signal -> generic, specialized widget not guessed",
+      "component": {
+        "type": "generic",
+        "tag": "div",
+        "text": "",
+        "interaction": {
+          "kind": "tabs",
+          "evidence": "Inferred"
+        },
+        "children": []
+      },
+      "target": null,
+      "pack_simulation": null,
+      "expected": {
+        "widget_key": "container",
+        "chosen_kind": "container-pattern",
+        "chosen_widget": null,
+        "pattern": "generic-content-stack",
+        "confidence": "Medium",
+        "addon_catalogue_id": null,
+        "gate_outcome": "not-applicable",
+        "target_status": "unverified-for-target"
+      }
+    }
+  ]
+}

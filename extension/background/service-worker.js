@@ -22,8 +22,15 @@
  *   PF_CAPTURE_RESULT    {blueprint} picker/pill capture; validated,
  *                        screenshot pass, stored, badge set
  *   PF_CAPTURE_ERROR     {error} picker failure note
+ *   PF_GET_TARGET_PROFILE / PF_SAVE_TARGET_PROFILE /
+ *   PF_SAVE_TARGET_DETECTION / PF_CLEAR_TARGET_PROFILE
+ *                        Phase 3 Group N target profile contract:
+ *                        validated before store, corrupt payloads
+ *                        rejected with the prior profile kept
  *   PF_GET_CAPTURE       pill reads the stored Blueprint
  *   PF_CLEAR_CAPTURE     D8 clear: Blueprint, screenshots, compare
+ *                        marks and the stored target profile with
+ *                        any designated-page detection (Phase 3 O2)
  *   PF_CANCEL_SCREENSHOTS / PF_CANCEL_RESPONSIVE_SCAN  D3 cancel
  *                        flags (PF_CANCEL_BREAKPOINTS kept as alias)
  *   PF_ENSURE_CAPTURE / PF_INJECT_PROMPT_STACK /
@@ -44,7 +51,10 @@
  *   IndexedDB "pixelforge": blueprints/last, screenshots/<ref>
  *   chrome.storage.local: pf_last_capture (legacy fallback copy),
  *     pf_last_capture_meta (capture-landed bell for an open popup),
- *     pf_last_capture_error, pf_shot_source/pf_shot_clone (manual
+ *     pf_last_capture_error, pixelforge.targetProfile.v1 (Phase 3
+ *     Group N target profile + designated-page detection, cleared
+ *     by Clear Target Profile or by Clear Stored Capture, O2),
+ *     pf_shot_source/pf_shot_clone (manual
  *     compare marks), pf_hifi, pf_responsive_ladder (Phase 2 C3 saved test-width
  *     ladder), pf_wp_url/pf_wp_token (deferred
  *     WordPress settings, kept across clear).
@@ -62,7 +72,8 @@ if (typeof importScripts === 'function' &&
     typeof PixelForgeCaptureStore === 'undefined') {
   try {
     importScripts('../privacy.js', '../capture-store.js',
-      '../capture-qa.js', '../screenshots.js');
+      '../capture-qa.js', '../screenshots.js',
+      '../target-ui.js');
   } catch (e) { /* storage falls back to chrome.storage.local */ }
 }
 
@@ -326,6 +337,164 @@ function validateBlueprint(blueprint) {
         isPlainObject(blueprint.landmark_detection))) {
     errors.push('landmark_detection present but not an object or null');
   }
+  /* Phase 3 F7: recorded mapping decisions validated on store, so a
+   * malformed decision payload cannot overwrite a good capture.
+   * The Phase 1 placeholder shape (status not-yet-produced /
+   * unverified) still passes unchanged. */
+  if (isPlainObject(blueprint.mapping_decisions) &&
+      blueprint.mapping_decisions.status === 'recorded') {
+    var md = blueprint.mapping_decisions;
+    if (md.kind !== 'derived' || !Array.isArray(md.decisions) ||
+        md.decision_count !== (Array.isArray(md.decisions)
+          ? md.decisions.length : -1) ||
+        typeof md.pack_version !== 'string' || !md.pack_version ||
+        ['unverified-for-target', 'declared', 'verified',
+         'declared-and-detected']
+          .indexOf(md.target_status) === -1) {
+      errors.push('mapping_decisions recorded shape is malformed ' +
+        '(kind/decisions/decision_count/pack_version/target_status)');
+    }
+    (Array.isArray(md.decisions) ? md.decisions : [])
+      .forEach(function (d, i) {
+        var where = 'mapping_decisions.decisions[' + i + ']';
+        if (!isPlainObject(d) || typeof d.id !== 'string' ||
+            !isPlainObject(d.component_ref) ||
+            !Array.isArray(d.checks) || d.checks.length !== 6 ||
+            !isPlainObject(d.chosen) ||
+            ['widget', 'container-pattern', 'combination',
+             'addon-discussion'].indexOf(d.chosen.kind) === -1 ||
+            d.chosen.widget === 'html' ||
+            !Array.isArray(d.capability_claims) ||
+            !Array.isArray(d.rejected_alternatives) ||
+            !Array.isArray(d.unsupported_properties) ||
+            typeof d.pack_version !== 'string' ||
+            !d.pack_version ||
+            !isPlainObject(d.target_availability) ||
+            !d.target_availability.status ||
+            !d.target_availability.source ||
+            ['High', 'Medium', 'Low', 'Not Detected']
+              .indexOf(d.confidence) === -1 ||
+            ['Source', 'Measured', 'Inferred', 'Not Detected']
+              .indexOf(d.evidence) === -1) {
+          errors.push(where + ' is a malformed decision record');
+          return;
+        }
+        d.checks.forEach(function (check, j) {
+          if (!isPlainObject(check) || check.step !== j + 1 ||
+              ['pass', 'fail', 'not-applicable', 'gap']
+                .indexOf(check.outcome) === -1 ||
+              typeof check.detail !== 'string' || !check.detail) {
+            errors.push(where + '.checks[' + j + '] is malformed ' +
+              'or silently skipped');
+          }
+        });
+        /* Phase 3 K1/L4: an addon recommendation without its
+         * justification (catalogue entry, trigger evidence,
+         * failed native check, category, cost, fallback,
+         * assumed_installed false, example-only brands) is
+         * malformed and cannot overwrite a good capture. */
+        if (d.addon_justification !== null &&
+            d.addon_justification !== undefined) {
+          var addon = d.addon_justification;
+          if (!isPlainObject(addon) ||
+              ['mega-menu-panel', 'conditional-form-logic',
+               'form-without-pro', 'search-without-pro',
+               'login-without-pro', 'slider-beyond-native',
+               'absence-widget'].indexOf(addon.catalogue_id) ===
+                -1 ||
+              addon.status !== 'justified' ||
+              !addon.capability_gap || !addon.feature_needed ||
+              !addon.category || !addon.dependency_cost ||
+              !addon.fallback || !addon.no_addon_fallback ||
+              addon.assumed_installed !== false ||
+              !Array.isArray(addon.trigger_evidence) ||
+              !addon.trigger_evidence.length ||
+              !Array.isArray(addon.native_checks_failed) ||
+              !addon.native_checks_failed.length ||
+              addon.native_checks_failed.some(function (c) {
+                return !isPlainObject(c) ||
+                  [1, 2, 3, 4, 5, 6].indexOf(c.step) === -1 ||
+                  !c.detail;
+              }) ||
+              (addon.examples || []).some(function (example) {
+                return !isPlainObject(example) ||
+                  example.role !== 'example-only' ||
+                  example.verified !== false;
+              }) ||
+              !isPlainObject(d.dependency_record) ||
+              d.dependency_record.assumed_installed !== false ||
+              !d.dependency_record.fallback) {
+            errors.push(where + '.addon_justification is ' +
+              'malformed or unjustified (K1)');
+          }
+        }
+      });
+  } else if (isPlainObject(blueprint.mapping_decisions) &&
+      ['not-yet-produced', 'unverified']
+        .indexOf(blueprint.mapping_decisions.status) === -1) {
+    errors.push('mapping_decisions status is neither the ' +
+      'placeholder nor recorded');
+  }
+  /* Phase 3 H1/H3 + I3: recorded target environment validated
+   * on store. Declared facts stay user-declared/Inferred;
+   * detected fields are designated-page presence only
+   * (Measured/Inferred, never Not Detected evidence dressed as
+   * detection); export fields stay user-provided-export/
+   * Inferred. A baseline presented as verified for the target
+   * is malformed and cannot overwrite a good capture. The
+   * Phase 1 placeholder still passes. */
+  if (isPlainObject(blueprint.elementor_environment) &&
+      blueprint.elementor_environment.status === 'recorded') {
+    var env = blueprint.elementor_environment;
+    if (env.kind !== 'derived' ||
+        ['user-declared', 'not-declared', 'detected',
+         'declared-and-detected'].indexOf(env.source) === -1 ||
+        !isPlainObject(env.fields) ||
+        !isPlainObject(env.baseline) ||
+        env.baseline.baseline_status !== 'unverified-for-target' ||
+        !isPlainObject(env.drift) ||
+        !Array.isArray(env.warnings)) {
+      errors.push('elementor_environment recorded shape is ' +
+        'malformed (kind/source/fields/baseline/drift/warnings)');
+    } else {
+      Object.keys(env.fields).forEach(function (name) {
+        var field = env.fields[name];
+        if (!isPlainObject(field) ||
+            ['user-declared', 'not-detected',
+             'baseline-assumed', 'detected',
+             'user-provided-export']
+              .indexOf(field.source) === -1 ||
+            ['Source', 'Measured', 'Inferred', 'Not Detected']
+              .indexOf(field.evidence) === -1) {
+          errors.push('elementor_environment.fields.' + name +
+            ' is malformed');
+        } else if (field.source === 'user-declared' &&
+            field.evidence !== 'Inferred') {
+          errors.push('elementor_environment.fields.' + name +
+            ' is user-declared but claims ' + field.evidence +
+            ' evidence; declared is never upgraded');
+        } else if (field.source === 'detected' &&
+            ['Measured', 'Inferred'].indexOf(field.evidence) ===
+              -1) {
+          errors.push('elementor_environment.fields.' + name +
+            ' claims detected source with ' + field.evidence +
+            ' evidence; detection is designated-page presence ' +
+            'only');
+        } else if (field.source === 'user-provided-export' &&
+            field.evidence !== 'Inferred') {
+          errors.push('elementor_environment.fields.' + name +
+            ' is user-provided-export but claims ' +
+            field.evidence + ' evidence; an export is never ' +
+            'detected');
+        }
+      });
+    }
+  } else if (isPlainObject(blueprint.elementor_environment) &&
+      ['not-yet-produced', 'unverified']
+        .indexOf(blueprint.elementor_environment.status) === -1) {
+    errors.push('elementor_environment status is neither the ' +
+      'placeholder nor recorded');
+  }
   return { ok: errors.length === 0, errors: errors };
 }
 
@@ -476,6 +645,68 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     return true;
   }
 
+  /* Phase 3 Group N3: target profile storage contract.
+   * Every payload is validated by target-ui.js before store;
+   * a corrupt profile or detection is rejected whole and the
+   * prior stored profile is kept untouched. The profile lives
+   * in chrome.storage.local under pixelforge.targetProfile.v1
+   * (storage permission already granted; no new permission). */
+  if (message.type === 'PF_GET_TARGET_PROFILE' ||
+      message.type === 'PF_SAVE_TARGET_PROFILE' ||
+      message.type === 'PF_SAVE_TARGET_DETECTION' ||
+      message.type === 'PF_CLEAR_TARGET_PROFILE') {
+    (async function () {
+      try {
+        if (typeof PixelForgeTargetUi === 'undefined') {
+          throw new Error('Target profile module is not ' +
+            'loaded in the service worker.');
+        }
+        var area = chrome.storage.local;
+        if (message.type === 'PF_GET_TARGET_PROFILE') {
+          var envelope = await PixelForgeTargetUi
+            .loadTargetProfile(area);
+          sendResponse({ ok: true, envelope: envelope,
+            summary: PixelForgeTargetUi.targetSummaryLine(
+              envelope && envelope.environment,
+              envelope && envelope.detection) });
+        } else if (message.type ===
+            'PF_SAVE_TARGET_PROFILE') {
+          var savedProfile = await PixelForgeTargetUi
+            .saveTargetProfile(area, message.environment);
+          sendResponse(savedProfile.ok
+            ? { ok: true, envelope: savedProfile.envelope,
+                summary: savedProfile.summary }
+            : { ok: false, saved: false,
+                error: 'Target profile rejected and not ' +
+                  'stored (prior profile kept): ' +
+                  savedProfile.errors.join('; ') });
+        } else if (message.type ===
+            'PF_SAVE_TARGET_DETECTION') {
+          var savedDetection = await PixelForgeTargetUi
+            .saveTargetDetection(area, message.detection);
+          sendResponse(savedDetection.ok
+            ? { ok: true, envelope: savedDetection.envelope,
+                summary: savedDetection.summary }
+            : { ok: false, saved: false,
+                error: 'Target detection rejected and not ' +
+                  'stored (prior profile kept): ' +
+                  savedDetection.errors.join('; ') });
+        } else {
+          var cleared = await PixelForgeTargetUi
+            .clearTargetProfile(area);
+          sendResponse({ ok: true, cleared: true,
+            existed: cleared.existed,
+            message: cleared.message,
+            summary: PixelForgeTargetUi
+              .targetSummaryLine(null, null) });
+        }
+      } catch (err) {
+        sendResponse({ ok: false, error: err.message });
+      }
+    })();
+    return true;
+  }
+
   if (message.type === 'PF_GET_CAPTURE') {
     (async function () {
       try {
@@ -505,10 +736,16 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
         if (!store) {
           await chrome.storage.local.remove(
             [LAST_CAPTURE_KEY, LAST_ERROR_KEY,
-             'pf_last_capture_meta', 'pf_shot_source', 'pf_shot_clone']);
+             'pf_last_capture_meta', 'pf_shot_source',
+             'pf_shot_clone', 'pixelforge.targetProfile.v1']);
         }
         chrome.action.setBadgeText({ text: '' });
-        sendResponse({ ok: true, report: report });
+        sendResponse({ ok: true, report: report,
+          target_profile_cleared: true,
+          message: 'Stored capture and stored target ' +
+            'profile (with any designated-page detection) ' +
+            'cleared from this device. Exports already ' +
+            'made keep the snapshot they used.' });
       } catch (err) {
         sendResponse({ ok: false, error: err.message });
       }
@@ -624,7 +861,8 @@ async function showPill(tabId) {
     var res = await fetch(chrome.runtime.getURL('pill/pill-ui.css'));
     cssText = await res.text();
   } catch (e) { /* The bar still renders unstyled rather than not at all. */ }
-  await injectFiles(tabId, ['content/capture.js', 'pill/pill.js']);
+  await injectFiles(tabId, ['content/capture.js',
+    'target-ui.js', 'pill/pill.js']);
   await chrome.scripting.executeScript({
     target: { tabId: tabId },
     func: function (css) { return window.__pixelForgePill.show(css); },
@@ -659,7 +897,13 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
       'knowledge/pack-widgets-8.js',
       'knowledge/pack-widgets-9.js',
       'knowledge/pack-widgets-10.js',
+      'knowledge/pack-widgets-11.js',
+      'knowledge/pack-widgets-12.js',
+      'knowledge/pack-widgets-13.js',
+      'knowledge/pack-widgets-14.js',
+      'knowledge/pack-widgets-15.js',
       'mapper.js',
+      'target-ui.js',
       'prompt-generator.js'
     ])
       .then(function () { sendResponse({ ok: true }); })

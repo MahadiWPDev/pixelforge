@@ -82,7 +82,19 @@ var EXPECTED = {
   'device-view-navigating-toggle.html': ['nav-toggle',
     'device-view-no-toggle.html', 'must abort'],
   'device-view-no-toggle.html': ['No toggle header', 'Not Detected',
-    'must not guess-click']
+    'must not guess-click'],
+  'target-elementor-classic.html': [
+    'data-widget_type="heading.default"',
+    'data-widget_type="form.default"',
+    'data-elementor-type="header"',
+    'FIXTURE-INLINE-SECRET-DO-NOT-READ'],
+  'target-non-elementor.html': ['Plain fixture page',
+    'name="generator"'],
+  'target-ambiguous.html': ['elementor-widget-heading',
+    'no data attributes'],
+  'target-atomic.html': ['data-e-type="e-heading"',
+    'data-e-type="e-button"',
+    'data-widget_type="heading.default"']
 };
 
 var VOID_TAGS = {

@@ -661,7 +661,7 @@ test('C3 prompt device table and lines mention auto-captured menu', async functi
   global.window = globalThis;
   global.PixelForgeMapper = require('../../extension/mapper.js');
   require('../../extension/knowledge/pack-knowledge.js');
-  for (var i = 1; i <= 10; i++) {
+  for (var i = 1; i <= 15; i++) /* chunk count synced with PF_PACK.knowledge_files (Phase 3 C) */ {
     require('../../extension/knowledge/pack-widgets-' + i + '.js');
   }
   var promptGen = require('../../extension/prompt-generator.js');

@@ -1,0 +1,3499 @@
+{
+ "description": "Phase 3 G1 property-to-control matching audit. Before counts were measured with the pre-G engine (8-widget PROP_MAPS, widget-only border/radius/shadow, Advanced margin/padding only) over the same 34-property universe and 125 recommendable widgets; after is recomputed by mapper.propertyMatchingAudit from the pack and deep-compared in tests. Native means a verified control id exists; value-shape exceptions remain classified gaps at mapping time.",
+ "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+ "properties": [
+  "color",
+  "background-color",
+  "background-image",
+  "font-family",
+  "font-size",
+  "font-weight",
+  "font-style",
+  "line-height",
+  "letter-spacing",
+  "word-spacing",
+  "text-transform",
+  "text-decoration-line",
+  "text-align",
+  "text-shadow",
+  "opacity",
+  "object-fit",
+  "object-position",
+  "gap",
+  "padding",
+  "margin",
+  "border",
+  "border-radius",
+  "box-shadow",
+  "width",
+  "height",
+  "position",
+  "z-index",
+  "transform",
+  "transition",
+  "filter",
+  "clip-path",
+  "backdrop-filter",
+  "visibility",
+  "overflow"
+ ],
+ "widget_count": 125,
+ "before": {
+  "total": {
+   "native": 360,
+   "gap": 3890
+  },
+  "per_widget": {
+   "nested-tabs": {
+    "native": 4,
+    "gap": 30
+   },
+   "nested-accordion": {
+    "native": 3,
+    "gap": 31
+   },
+   "inner-section": {
+    "native": 2,
+    "gap": 32
+   },
+   "heading": {
+    "native": 9,
+    "gap": 25
+   },
+   "image": {
+    "native": 5,
+    "gap": 29
+   },
+   "text-editor": {
+    "native": 9,
+    "gap": 25
+   },
+   "video": {
+    "native": 2,
+    "gap": 32
+   },
+   "button": {
+    "native": 11,
+    "gap": 23
+   },
+   "divider": {
+    "native": 4,
+    "gap": 30
+   },
+   "spacer": {
+    "native": 2,
+    "gap": 32
+   },
+   "image-box": {
+    "native": 3,
+    "gap": 31
+   },
+   "google_maps": {
+    "native": 2,
+    "gap": 32
+   },
+   "icon": {
+    "native": 4,
+    "gap": 30
+   },
+   "icon-box": {
+    "native": 4,
+    "gap": 30
+   },
+   "star-rating": {
+    "native": 2,
+    "gap": 32
+   },
+   "image-carousel": {
+    "native": 3,
+    "gap": 31
+   },
+   "image-gallery": {
+    "native": 3,
+    "gap": 31
+   },
+   "icon-list": {
+    "native": 4,
+    "gap": 30
+   },
+   "counter": {
+    "native": 2,
+    "gap": 32
+   },
+   "progress": {
+    "native": 3,
+    "gap": 31
+   },
+   "testimonial": {
+    "native": 3,
+    "gap": 31
+   },
+   "tabs": {
+    "native": 3,
+    "gap": 31
+   },
+   "accordion": {
+    "native": 6,
+    "gap": 28
+   },
+   "toggle": {
+    "native": 4,
+    "gap": 30
+   },
+   "social-icons": {
+    "native": 4,
+    "gap": 30
+   },
+   "alert": {
+    "native": 3,
+    "gap": 31
+   },
+   "audio": {
+    "native": 2,
+    "gap": 32
+   },
+   "shortcode": {
+    "native": 2,
+    "gap": 32
+   },
+   "menu-anchor": {
+    "native": 2,
+    "gap": 32
+   },
+   "sidebar": {
+    "native": 2,
+    "gap": 32
+   },
+   "read-more": {
+    "native": 2,
+    "gap": 32
+   },
+   "rating": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-pages": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-calendar": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-archives": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-media_audio": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-media_image": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-media_gallery": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-media_video": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-meta": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-search": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-text": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-categories": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-recent-posts": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-recent-comments": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-rss": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-tag_cloud": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-nav_menu": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-custom_html": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-block": {
+    "native": 2,
+    "gap": 32
+   },
+   "wp-widget-forminator_widget": {
+    "native": 2,
+    "gap": 32
+   },
+   "text-path": {
+    "native": 2,
+    "gap": 32
+   },
+   "link-in-bio": {
+    "native": 2,
+    "gap": 32
+   },
+   "contact-buttons": {
+    "native": 2,
+    "gap": 32
+   },
+   "floating-bars-var-1": {
+    "native": 2,
+    "gap": 32
+   },
+   "theme-site-logo": {
+    "native": 3,
+    "gap": 31
+   },
+   "theme-site-title": {
+    "native": 2,
+    "gap": 32
+   },
+   "theme-page-title": {
+    "native": 2,
+    "gap": 32
+   },
+   "theme-post-title": {
+    "native": 2,
+    "gap": 32
+   },
+   "theme-post-excerpt": {
+    "native": 2,
+    "gap": 32
+   },
+   "theme-post-content": {
+    "native": 2,
+    "gap": 32
+   },
+   "theme-post-featured-image": {
+    "native": 3,
+    "gap": 31
+   },
+   "theme-archive-title": {
+    "native": 2,
+    "gap": 32
+   },
+   "archive-posts": {
+    "native": 4,
+    "gap": 30
+   },
+   "loop-grid": {
+    "native": 4,
+    "gap": 30
+   },
+   "loop-carousel": {
+    "native": 3,
+    "gap": 31
+   },
+   "off-canvas": {
+    "native": 5,
+    "gap": 29
+   },
+   "posts": {
+    "native": 4,
+    "gap": 30
+   },
+   "portfolio": {
+    "native": 4,
+    "gap": 30
+   },
+   "gallery": {
+    "native": 3,
+    "gap": 31
+   },
+   "form": {
+    "native": 5,
+    "gap": 29
+   },
+   "login": {
+    "native": 3,
+    "gap": 31
+   },
+   "slides": {
+    "native": 3,
+    "gap": 31
+   },
+   "nav-menu": {
+    "native": 4,
+    "gap": 30
+   },
+   "animated-headline": {
+    "native": 2,
+    "gap": 32
+   },
+   "hotspot": {
+    "native": 3,
+    "gap": 31
+   },
+   "price-list": {
+    "native": 4,
+    "gap": 30
+   },
+   "price-table": {
+    "native": 4,
+    "gap": 30
+   },
+   "flip-box": {
+    "native": 4,
+    "gap": 30
+   },
+   "call-to-action": {
+    "native": 4,
+    "gap": 30
+   },
+   "media-carousel": {
+    "native": 3,
+    "gap": 31
+   },
+   "testimonial-carousel": {
+    "native": 4,
+    "gap": 30
+   },
+   "reviews": {
+    "native": 3,
+    "gap": 31
+   },
+   "table-of-contents": {
+    "native": 5,
+    "gap": 29
+   },
+   "countdown": {
+    "native": 4,
+    "gap": 30
+   },
+   "share-buttons": {
+    "native": 3,
+    "gap": 31
+   },
+   "search-form": {
+    "native": 4,
+    "gap": 30
+   },
+   "author-box": {
+    "native": 3,
+    "gap": 31
+   },
+   "post-comments": {
+    "native": 2,
+    "gap": 32
+   },
+   "post-navigation": {
+    "native": 3,
+    "gap": 31
+   },
+   "post-info": {
+    "native": 2,
+    "gap": 32
+   },
+   "sitemap": {
+    "native": 2,
+    "gap": 32
+   },
+   "blockquote": {
+    "native": 4,
+    "gap": 30
+   },
+   "facebook-button": {
+    "native": 2,
+    "gap": 32
+   },
+   "facebook-comments": {
+    "native": 2,
+    "gap": 32
+   },
+   "facebook-embed": {
+    "native": 2,
+    "gap": 32
+   },
+   "facebook-page": {
+    "native": 2,
+    "gap": 32
+   },
+   "template": {
+    "native": 2,
+    "gap": 32
+   },
+   "lottie": {
+    "native": 2,
+    "gap": 32
+   },
+   "code-highlight": {
+    "native": 2,
+    "gap": 32
+   },
+   "video-playlist": {
+    "native": 2,
+    "gap": 32
+   },
+   "paypal-button": {
+    "native": 4,
+    "gap": 30
+   },
+   "stripe-button": {
+    "native": 4,
+    "gap": 30
+   },
+   "progress-tracker": {
+    "native": 4,
+    "gap": 30
+   },
+   "mega-menu": {
+    "native": 3,
+    "gap": 31
+   },
+   "nested-carousel": {
+    "native": 4,
+    "gap": 30
+   },
+   "taxonomy-filter": {
+    "native": 3,
+    "gap": 31
+   },
+   "link-in-bio-var-2": {
+    "native": 2,
+    "gap": 32
+   },
+   "link-in-bio-var-3": {
+    "native": 2,
+    "gap": 32
+   },
+   "link-in-bio-var-4": {
+    "native": 2,
+    "gap": 32
+   },
+   "link-in-bio-var-5": {
+    "native": 2,
+    "gap": 32
+   },
+   "link-in-bio-var-6": {
+    "native": 2,
+    "gap": 32
+   },
+   "link-in-bio-var-7": {
+    "native": 2,
+    "gap": 32
+   },
+   "contact-buttons-var-1": {
+    "native": 2,
+    "gap": 32
+   },
+   "contact-buttons-var-3": {
+    "native": 2,
+    "gap": 32
+   },
+   "contact-buttons-var-4": {
+    "native": 2,
+    "gap": 32
+   },
+   "contact-buttons-var-5": {
+    "native": 2,
+    "gap": 32
+   },
+   "contact-buttons-var-6": {
+    "native": 2,
+    "gap": 32
+   },
+   "contact-buttons-var-7": {
+    "native": 2,
+    "gap": 32
+   },
+   "contact-buttons-var-8": {
+    "native": 2,
+    "gap": 32
+   },
+   "contact-buttons-var-9": {
+    "native": 2,
+    "gap": 32
+   },
+   "contact-buttons-var-10": {
+    "native": 2,
+    "gap": 32
+   },
+   "floating-bars-var-2": {
+    "native": 2,
+    "gap": 32
+   },
+   "floating-bars-var-3": {
+    "native": 2,
+    "gap": 32
+   },
+   "search": {
+    "native": 3,
+    "gap": 31
+   }
+  }
+ },
+ "after": {
+  "total": {
+   "native": 2030,
+   "gap": 2220
+  },
+  "per_property": {
+   "color": {
+    "native": 44,
+    "gap": 81
+   },
+   "background-color": {
+    "native": 125,
+    "gap": 0
+   },
+   "background-image": {
+    "native": 125,
+    "gap": 0
+   },
+   "font-family": {
+    "native": 48,
+    "gap": 77
+   },
+   "font-size": {
+    "native": 48,
+    "gap": 77
+   },
+   "font-weight": {
+    "native": 48,
+    "gap": 77
+   },
+   "font-style": {
+    "native": 48,
+    "gap": 77
+   },
+   "line-height": {
+    "native": 47,
+    "gap": 78
+   },
+   "letter-spacing": {
+    "native": 48,
+    "gap": 77
+   },
+   "word-spacing": {
+    "native": 48,
+    "gap": 77
+   },
+   "text-transform": {
+    "native": 48,
+    "gap": 77
+   },
+   "text-decoration-line": {
+    "native": 48,
+    "gap": 77
+   },
+   "text-align": {
+    "native": 34,
+    "gap": 91
+   },
+   "text-shadow": {
+    "native": 43,
+    "gap": 82
+   },
+   "opacity": {
+    "native": 7,
+    "gap": 118
+   },
+   "object-fit": {
+    "native": 1,
+    "gap": 124
+   },
+   "object-position": {
+    "native": 1,
+    "gap": 124
+   },
+   "gap": {
+    "native": 17,
+    "gap": 108
+   },
+   "padding": {
+    "native": 125,
+    "gap": 0
+   },
+   "margin": {
+    "native": 125,
+    "gap": 0
+   },
+   "border": {
+    "native": 125,
+    "gap": 0
+   },
+   "border-radius": {
+    "native": 125,
+    "gap": 0
+   },
+   "box-shadow": {
+    "native": 125,
+    "gap": 0
+   },
+   "width": {
+    "native": 125,
+    "gap": 0
+   },
+   "height": {
+    "native": 16,
+    "gap": 109
+   },
+   "position": {
+    "native": 125,
+    "gap": 0
+   },
+   "z-index": {
+    "native": 125,
+    "gap": 0
+   },
+   "transform": {
+    "native": 0,
+    "gap": 125
+   },
+   "transition": {
+    "native": 53,
+    "gap": 72
+   },
+   "filter": {
+    "native": 8,
+    "gap": 117
+   },
+   "clip-path": {
+    "native": 0,
+    "gap": 125
+   },
+   "backdrop-filter": {
+    "native": 0,
+    "gap": 125
+   },
+   "visibility": {
+    "native": 125,
+    "gap": 0
+   },
+   "overflow": {
+    "native": 0,
+    "gap": 125
+   }
+  },
+  "per_widget": {
+   "accordion": {
+    "native": 22,
+    "gap": 12,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "title_background (widget)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "title_typography_font_family (widget)",
+     "font-size": "title_typography_font_size (widget)",
+     "font-weight": "title_typography_font_weight (widget)",
+     "font-style": "title_typography_font_style (widget)",
+     "line-height": "title_typography_line_height (widget)",
+     "letter-spacing": "title_typography_letter_spacing (widget)",
+     "word-spacing": "title_typography_word_spacing (widget)",
+     "text-transform": "title_typography_text_transform (widget)",
+     "text-decoration-line": "title_typography_text_decoration (widget)",
+     "text-shadow": "title_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "border_width (widget)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "alert": {
+    "native": 14,
+    "gap": 20,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "text-shadow": "title_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "dismiss_icon_hover_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "animated-headline": {
+    "native": 22,
+    "gap": 12,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "title_typography_font_family (widget)",
+     "font-size": "title_typography_font_size (widget)",
+     "font-weight": "title_typography_font_weight (widget)",
+     "font-style": "title_typography_font_style (widget)",
+     "line-height": "title_typography_line_height (widget)",
+     "letter-spacing": "title_typography_letter_spacing (widget)",
+     "word-spacing": "title_typography_word_spacing (widget)",
+     "text-transform": "title_typography_text_transform (widget)",
+     "text-decoration-line": "title_typography_text_decoration (widget)",
+     "text-shadow": "title_text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "archive-posts": {
+    "native": 14,
+    "gap": 20,
+    "routes": {
+     "background-color": "background_color (widget)",
+     "background-image": "background_background (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "archive_cards_card_border_width (widget)",
+     "border-radius": "archive_classic_img_border_radius (widget)",
+     "box-shadow": "archive_full_content_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "audio": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "author-box": {
+    "native": 12,
+    "gap": 22,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "image_border_width (widget)",
+     "border-radius": "image_border_radius (widget)",
+     "box-shadow": "input_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "button_hover_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "blockquote": {
+    "native": 12,
+    "gap": 22,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "border_width (widget)",
+     "border-radius": "button_border_radius (widget)",
+     "box-shadow": "box_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "button_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "button": {
+    "native": 24,
+    "gap": 10,
+    "routes": {
+     "color": "button_text_color (widget)",
+     "background-color": "background_color (widget)",
+     "background-image": "background_background (widget)",
+     "font-family": "typography_font_family (widget)",
+     "font-size": "typography_font_size (widget)",
+     "font-weight": "typography_font_weight (widget)",
+     "font-style": "typography_font_style (widget)",
+     "line-height": "typography_line_height (widget)",
+     "letter-spacing": "typography_letter_spacing (widget)",
+     "word-spacing": "typography_word_spacing (widget)",
+     "text-transform": "typography_text_transform (widget)",
+     "text-decoration-line": "typography_text_decoration (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "text_shadow_text_shadow (widget)",
+     "padding": "text_padding (widget)",
+     "margin": "_margin (advanced)",
+     "border": "border_width (widget)",
+     "border-radius": "border_radius (widget)",
+     "box-shadow": "button_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "call-to-action": {
+    "native": 24,
+    "gap": 10,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "content_bg_color (widget)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "title_typography_font_family (widget)",
+     "font-size": "title_typography_font_size (widget)",
+     "font-weight": "title_typography_font_weight (widget)",
+     "font-style": "title_typography_font_style (widget)",
+     "line-height": "title_typography_line_height (widget)",
+     "letter-spacing": "title_typography_letter_spacing (widget)",
+     "word-spacing": "title_typography_word_spacing (widget)",
+     "text-transform": "title_typography_text_transform (widget)",
+     "text-decoration-line": "title_typography_text_decoration (widget)",
+     "text-align": "alignment (widget)",
+     "text-shadow": "title_text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "graphic_image_border_width (widget)",
+     "border-radius": "graphic_image_border_radius (widget)",
+     "box-shadow": "button_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "height": "min-height (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "code-highlight": {
+    "native": 12,
+    "gap": 22,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "height": "height (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "contact-buttons": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "style_chat_button_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "contact-buttons-var-1": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "style_chat_button_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "contact-buttons-var-10": {
+    "native": 20,
+    "gap": 14,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "style_contact_typography_font_family (widget)",
+     "font-size": "style_contact_typography_font_size (widget)",
+     "font-weight": "style_contact_typography_font_weight (widget)",
+     "font-style": "style_contact_typography_font_style (widget)",
+     "line-height": "style_contact_typography_line_height (widget)",
+     "letter-spacing": "style_contact_typography_letter_spacing (widget)",
+     "word-spacing": "style_contact_typography_word_spacing (widget)",
+     "text-transform": "style_contact_typography_text_transform (widget)",
+     "text-decoration-line": "style_contact_typography_text_decoration (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "style_contact_icons_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "contact-buttons-var-3": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "style_chat_button_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "contact-buttons-var-4": {
+    "native": 20,
+    "gap": 14,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "style_contact_tooltip_typography_font_family (widget)",
+     "font-size": "style_contact_tooltip_typography_font_size (widget)",
+     "font-weight": "style_contact_tooltip_typography_font_weight (widget)",
+     "font-style": "style_contact_tooltip_typography_font_style (widget)",
+     "line-height": "style_contact_tooltip_typography_line_height (widget)",
+     "letter-spacing": "style_contact_tooltip_typography_letter_spacing (widget)",
+     "word-spacing": "style_contact_tooltip_typography_word_spacing (widget)",
+     "text-transform": "style_contact_tooltip_typography_text_transform (widget)",
+     "text-decoration-line": "style_contact_tooltip_typography_text_decoration (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "style_chat_button_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "contact-buttons-var-5": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "style_chat_button_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "contact-buttons-var-6": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "contact-buttons-var-7": {
+    "native": 20,
+    "gap": 14,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "style_top_bar_title_typography_font_family (widget)",
+     "font-size": "style_top_bar_title_typography_font_size (widget)",
+     "font-weight": "style_top_bar_title_typography_font_weight (widget)",
+     "font-style": "style_top_bar_title_typography_font_style (widget)",
+     "line-height": "style_top_bar_title_typography_line_height (widget)",
+     "letter-spacing": "style_top_bar_title_typography_letter_spacing (widget)",
+     "word-spacing": "style_top_bar_title_typography_word_spacing (widget)",
+     "text-transform": "style_top_bar_title_typography_text_transform (widget)",
+     "text-decoration-line": "style_top_bar_title_typography_text_decoration (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "contact-buttons-var-8": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "style_chat_button_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "contact-buttons-var-9": {
+    "native": 20,
+    "gap": 14,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "style_top_bar_title_typography_font_family (widget)",
+     "font-size": "style_top_bar_title_typography_font_size (widget)",
+     "font-weight": "style_top_bar_title_typography_font_weight (widget)",
+     "font-style": "style_top_bar_title_typography_font_style (widget)",
+     "line-height": "style_top_bar_title_typography_line_height (widget)",
+     "letter-spacing": "style_top_bar_title_typography_letter_spacing (widget)",
+     "word-spacing": "style_top_bar_title_typography_word_spacing (widget)",
+     "text-transform": "style_top_bar_title_typography_text_transform (widget)",
+     "text-decoration-line": "style_top_bar_title_typography_text_decoration (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "countdown": {
+    "native": 14,
+    "gap": 20,
+    "routes": {
+     "color": "text_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "text-align": "align (widget)",
+     "text-shadow": "digits_text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "box_border_width (widget)",
+     "border-radius": "box_border_radius (widget)",
+     "box-shadow": "box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "counter": {
+    "native": 13,
+    "gap": 21,
+    "routes": {
+     "color": "number_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "text-shadow": "number_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "divider": {
+    "native": 23,
+    "gap": 11,
+    "routes": {
+     "color": "text_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "typography_font_family (widget)",
+     "font-size": "typography_font_size (widget)",
+     "font-weight": "typography_font_weight (widget)",
+     "font-style": "typography_font_style (widget)",
+     "line-height": "typography_line_height (widget)",
+     "letter-spacing": "typography_letter_spacing (widget)",
+     "word-spacing": "typography_word_spacing (widget)",
+     "text-transform": "typography_text_transform (widget)",
+     "text-decoration-line": "typography_text_decoration (widget)",
+     "text-align": "text_align (widget)",
+     "gap": "gap (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "icon_border_width (widget)",
+     "border-radius": "border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "width (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "facebook-button": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "facebook-comments": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "facebook-embed": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "facebook-page": {
+    "native": 12,
+    "gap": 22,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "height": "height (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "flip-box": {
+    "native": 23,
+    "gap": 11,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "button_typography_font_family (widget)",
+     "font-size": "button_typography_font_size (widget)",
+     "font-weight": "button_typography_font_weight (widget)",
+     "font-style": "button_typography_font_style (widget)",
+     "line-height": "button_typography_line_height (widget)",
+     "letter-spacing": "button_typography_letter_spacing (widget)",
+     "word-spacing": "button_typography_word_spacing (widget)",
+     "text-transform": "button_typography_text_transform (widget)",
+     "text-decoration-line": "button_typography_text_decoration (widget)",
+     "opacity": "image_opacity (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "image_border_width (widget)",
+     "border-radius": "border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "height": "height (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_a_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "floating-bars-var-1": {
+    "native": 12,
+    "gap": 22,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "style_cta_button_border_width (widget)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "floating_bar_background_type_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "floating-bars-var-2": {
+    "native": 21,
+    "gap": 13,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "style_headline_text_typography_font_family (widget)",
+     "font-size": "style_headline_text_typography_font_size (widget)",
+     "font-weight": "style_headline_text_typography_font_weight (widget)",
+     "font-style": "style_headline_text_typography_font_style (widget)",
+     "line-height": "style_headline_text_typography_line_height (widget)",
+     "letter-spacing": "style_headline_text_typography_letter_spacing (widget)",
+     "word-spacing": "style_headline_text_typography_word_spacing (widget)",
+     "text-transform": "style_headline_text_typography_text_transform (widget)",
+     "text-decoration-line": "style_headline_text_typography_text_decoration (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "floating_bar_background_type_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "floating-bars-var-3": {
+    "native": 12,
+    "gap": 22,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "style_coupon_border_width (widget)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "floating_bar_background_type_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "form": {
+    "native": 23,
+    "gap": 11,
+    "routes": {
+     "color": "field_text_color (widget)",
+     "background-color": "field_background_color (widget)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "field_typography_font_family (widget)",
+     "font-size": "field_typography_font_size (widget)",
+     "font-weight": "field_typography_font_weight (widget)",
+     "font-style": "field_typography_font_style (widget)",
+     "line-height": "field_typography_line_height (widget)",
+     "letter-spacing": "field_typography_letter_spacing (widget)",
+     "word-spacing": "field_typography_word_spacing (widget)",
+     "text-transform": "field_typography_text_transform (widget)",
+     "text-decoration-line": "field_typography_text_decoration (widget)",
+     "gap": "row_gap (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "field_border_width (widget)",
+     "border-radius": "field_border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "hover_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "gallery": {
+    "native": 23,
+    "gap": 11,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "title_typography_font_family (widget)",
+     "font-size": "title_typography_font_size (widget)",
+     "font-weight": "title_typography_font_weight (widget)",
+     "font-style": "title_typography_font_style (widget)",
+     "line-height": "title_typography_line_height (widget)",
+     "letter-spacing": "title_typography_letter_spacing (widget)",
+     "word-spacing": "title_typography_word_spacing (widget)",
+     "text-transform": "title_typography_text_transform (widget)",
+     "text-decoration-line": "title_typography_text_decoration (widget)",
+     "gap": "gap (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "image_border_width (widget)",
+     "border-radius": "image_border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "overlay_background_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "google_maps": {
+    "native": 14,
+    "gap": 20,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "height": "height (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "hover_transition (widget)",
+     "filter": "css_filters_blur (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "heading": {
+    "native": 24,
+    "gap": 10,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "typography_font_family (widget)",
+     "font-size": "typography_font_size (widget)",
+     "font-weight": "typography_font_weight (widget)",
+     "font-style": "typography_font_style (widget)",
+     "line-height": "typography_line_height (widget)",
+     "letter-spacing": "typography_letter_spacing (widget)",
+     "word-spacing": "typography_word_spacing (widget)",
+     "text-transform": "typography_text_transform (widget)",
+     "text-decoration-line": "typography_text_decoration (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "title_hover_color_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "hotspot": {
+    "native": 17,
+    "gap": 17,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "text-align": "align (widget)",
+     "text-shadow": "caption_text_shadow_text_shadow (widget)",
+     "opacity": "opacity (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "image_border_width (widget)",
+     "border-radius": "image_border_radius (widget)",
+     "box-shadow": "image_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "height": "height (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_hover_transition (widget)",
+     "filter": "css_filters_blur (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "icon": {
+    "native": 13,
+    "gap": 21,
+    "routes": {
+     "color": "primary_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "text-align": "align (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "border_width (widget)",
+     "border-radius": "border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "size (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "icon-box": {
+    "native": 24,
+    "gap": 10,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "title_typography_font_family (widget)",
+     "font-size": "title_typography_font_size (widget)",
+     "font-weight": "title_typography_font_weight (widget)",
+     "font-style": "title_typography_font_style (widget)",
+     "line-height": "title_typography_line_height (widget)",
+     "letter-spacing": "title_typography_letter_spacing (widget)",
+     "word-spacing": "title_typography_word_spacing (widget)",
+     "text-transform": "title_typography_text_transform (widget)",
+     "text-decoration-line": "title_typography_text_decoration (widget)",
+     "text-align": "text_align (widget)",
+     "text-shadow": "title_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "border_width (widget)",
+     "border-radius": "border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "hover_icon_colors_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "icon-list": {
+    "native": 23,
+    "gap": 11,
+    "routes": {
+     "color": "text_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "icon_typography_font_family (widget)",
+     "font-size": "icon_typography_font_size (widget)",
+     "font-weight": "icon_typography_font_weight (widget)",
+     "font-style": "icon_typography_font_style (widget)",
+     "line-height": "icon_typography_line_height (widget)",
+     "letter-spacing": "icon_typography_letter_spacing (widget)",
+     "word-spacing": "icon_typography_word_spacing (widget)",
+     "text-transform": "icon_typography_text_transform (widget)",
+     "text-decoration-line": "icon_typography_text_decoration (widget)",
+     "text-shadow": "text_shadow_text_shadow (widget)",
+     "gap": "space_between (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "image": {
+    "native": 29,
+    "gap": 5,
+    "routes": {
+     "color": "text_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "caption_typography_font_family (widget)",
+     "font-size": "caption_typography_font_size (widget)",
+     "font-weight": "caption_typography_font_weight (widget)",
+     "font-style": "caption_typography_font_style (widget)",
+     "line-height": "caption_typography_line_height (widget)",
+     "letter-spacing": "caption_typography_letter_spacing (widget)",
+     "word-spacing": "caption_typography_word_spacing (widget)",
+     "text-transform": "caption_typography_text_transform (widget)",
+     "text-decoration-line": "caption_typography_text_decoration (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "caption_text_shadow_text_shadow (widget)",
+     "opacity": "opacity (widget)",
+     "object-fit": "object-fit (widget)",
+     "object-position": "object-position (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "image_border_width (widget)",
+     "border-radius": "image_border_radius (widget)",
+     "box-shadow": "image_box_shadow_box_shadow (widget)",
+     "width": "width (widget)",
+     "height": "height (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_hover_transition (widget)",
+     "filter": "css_filters_blur (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "image-box": {
+    "native": 27,
+    "gap": 7,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "title_typography_font_family (widget)",
+     "font-size": "title_typography_font_size (widget)",
+     "font-weight": "title_typography_font_weight (widget)",
+     "font-style": "title_typography_font_style (widget)",
+     "line-height": "title_typography_line_height (widget)",
+     "letter-spacing": "title_typography_letter_spacing (widget)",
+     "word-spacing": "title_typography_word_spacing (widget)",
+     "text-transform": "title_typography_text_transform (widget)",
+     "text-decoration-line": "title_typography_text_decoration (widget)",
+     "text-align": "text_align (widget)",
+     "text-shadow": "title_shadow_text_shadow (widget)",
+     "opacity": "image_opacity (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "image_border_width (widget)",
+     "border-radius": "image_border_radius (widget)",
+     "box-shadow": "image_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "height": "image_height (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_hover_transition (widget)",
+     "filter": "css_filters_blur (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "image-carousel": {
+    "native": 21,
+    "gap": 13,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "caption_typography_font_family (widget)",
+     "font-size": "caption_typography_font_size (widget)",
+     "font-weight": "caption_typography_font_weight (widget)",
+     "font-style": "caption_typography_font_style (widget)",
+     "line-height": "caption_typography_line_height (widget)",
+     "letter-spacing": "caption_typography_letter_spacing (widget)",
+     "word-spacing": "caption_typography_word_spacing (widget)",
+     "text-transform": "caption_typography_text_transform (widget)",
+     "text-decoration-line": "caption_typography_text_decoration (widget)",
+     "text-shadow": "caption_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "image_border_width (widget)",
+     "border-radius": "image_border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "image-gallery": {
+    "native": 23,
+    "gap": 11,
+    "routes": {
+     "color": "text_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "typography_font_family (widget)",
+     "font-size": "typography_font_size (widget)",
+     "font-weight": "typography_font_weight (widget)",
+     "font-style": "typography_font_style (widget)",
+     "line-height": "typography_line_height (widget)",
+     "letter-spacing": "typography_letter_spacing (widget)",
+     "word-spacing": "typography_word_spacing (widget)",
+     "text-transform": "typography_text_transform (widget)",
+     "text-decoration-line": "typography_text_decoration (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "caption_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "image_border_width (widget)",
+     "border-radius": "image_border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "inner-section": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "link-in-bio": {
+    "native": 12,
+    "gap": 22,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "identity_image_border_width (widget)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_border_background_group_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "link-in-bio-var-2": {
+    "native": 12,
+    "gap": 22,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "identity_image_bottom_border_width (widget)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_border_background_group_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "link-in-bio-var-3": {
+    "native": 12,
+    "gap": 22,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "identity_image_border_width (widget)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_border_background_group_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "link-in-bio-var-4": {
+    "native": 12,
+    "gap": 22,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "identity_image_border_width (widget)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_border_background_group_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "link-in-bio-var-5": {
+    "native": 12,
+    "gap": 22,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "identity_image_border_width (widget)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_border_background_group_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "link-in-bio-var-6": {
+    "native": 12,
+    "gap": 22,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "identity_image_border_width (widget)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_border_background_group_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "link-in-bio-var-7": {
+    "native": 12,
+    "gap": 22,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "identity_image_bottom_border_width (widget)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_border_background_group_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "login": {
+    "native": 14,
+    "gap": 20,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "text-align": "align (widget)",
+     "gap": "row_gap (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "field_border_width (widget)",
+     "border-radius": "field_border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "button_background_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "loop-carousel": {
+    "native": 12,
+    "gap": 22,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "arrows_border_radius (widget)",
+     "box-shadow": "arrows_normal_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "arrows_normal_background_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "loop-grid": {
+    "native": 14,
+    "gap": 20,
+    "routes": {
+     "background-color": "background_color (widget)",
+     "background-image": "background_background (widget)",
+     "text-shadow": "text_shadow_text_shadow (widget)",
+     "gap": "row_gap (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "border_width (widget)",
+     "border-radius": "border_radius (widget)",
+     "box-shadow": "button_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "lottie": {
+    "native": 26,
+    "gap": 8,
+    "routes": {
+     "color": "text_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "caption_typography_font_family (widget)",
+     "font-size": "caption_typography_font_size (widget)",
+     "font-weight": "caption_typography_font_weight (widget)",
+     "font-style": "caption_typography_font_style (widget)",
+     "line-height": "caption_typography_line_height (widget)",
+     "letter-spacing": "caption_typography_letter_spacing (widget)",
+     "word-spacing": "caption_typography_word_spacing (widget)",
+     "text-transform": "caption_typography_text_transform (widget)",
+     "text-decoration-line": "caption_typography_text_decoration (widget)",
+     "text-align": "align (widget)",
+     "opacity": "opacity (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "height": "space (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_hover_transition (widget)",
+     "filter": "css_filters_blur (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "media-carousel": {
+    "native": 23,
+    "gap": 11,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "caption_typography_font_family (widget)",
+     "font-size": "caption_typography_font_size (widget)",
+     "font-weight": "caption_typography_font_weight (widget)",
+     "font-style": "caption_typography_font_style (widget)",
+     "line-height": "caption_typography_line_height (widget)",
+     "letter-spacing": "caption_typography_letter_spacing (widget)",
+     "word-spacing": "caption_typography_word_spacing (widget)",
+     "text-transform": "caption_typography_text_transform (widget)",
+     "text-decoration-line": "caption_typography_text_decoration (widget)",
+     "text-shadow": "play_icon_text_shadow_text_shadow (widget)",
+     "gap": "space_between (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "slide_border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "height": "height (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "mega-menu": {
+    "native": 21,
+    "gap": 13,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "menu_item_title_typography_font_family (widget)",
+     "font-size": "menu_item_title_typography_font_size (widget)",
+     "font-weight": "menu_item_title_typography_font_weight (widget)",
+     "font-style": "menu_item_title_typography_font_style (widget)",
+     "line-height": "menu_item_title_typography_line_height (widget)",
+     "letter-spacing": "menu_item_title_typography_letter_spacing (widget)",
+     "word-spacing": "menu_item_title_typography_word_spacing (widget)",
+     "text-transform": "menu_item_title_typography_text_transform (widget)",
+     "text-decoration-line": "menu_item_title_typography_text_decoration (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "menu_item_title_box_border_width (widget)",
+     "border-radius": "menu_item_title_border_radius (widget)",
+     "box-shadow": "menu_item_title_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "menu_item_title_background_color_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "menu-anchor": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "nav-menu": {
+    "native": 22,
+    "gap": 12,
+    "routes": {
+     "color": "color_menu_item (widget)",
+     "background-color": "background_color_dropdown_item (widget)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "menu_typography_font_family (widget)",
+     "font-size": "menu_typography_font_size (widget)",
+     "font-weight": "menu_typography_font_weight (widget)",
+     "font-style": "menu_typography_font_style (widget)",
+     "line-height": "menu_typography_line_height (widget)",
+     "letter-spacing": "menu_typography_letter_spacing (widget)",
+     "word-spacing": "menu_typography_word_spacing (widget)",
+     "text-transform": "menu_typography_text_transform (widget)",
+     "text-decoration-line": "menu_typography_text_decoration (widget)",
+     "text-align": "text_align (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "dropdown_border_width (widget)",
+     "border-radius": "dropdown_border_radius (widget)",
+     "box-shadow": "dropdown_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "nested-accordion": {
+    "native": 22,
+    "gap": 12,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "title_typography_font_family (widget)",
+     "font-size": "title_typography_font_size (widget)",
+     "font-weight": "title_typography_font_weight (widget)",
+     "font-style": "title_typography_font_style (widget)",
+     "line-height": "title_typography_line_height (widget)",
+     "letter-spacing": "title_typography_letter_spacing (widget)",
+     "word-spacing": "title_typography_word_spacing (widget)",
+     "text-transform": "title_typography_text_transform (widget)",
+     "text-decoration-line": "title_typography_text_decoration (widget)",
+     "text-shadow": "title_normal_text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "content_border_width (widget)",
+     "border-radius": "accordion_border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "accordion_background_normal_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "nested-carousel": {
+    "native": 12,
+    "gap": 22,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "content_border_width (widget)",
+     "border-radius": "border_radius (widget)",
+     "box-shadow": "arrows_normal_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "content_background_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "nested-tabs": {
+    "native": 22,
+    "gap": 12,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "title_typography_font_family (widget)",
+     "font-size": "title_typography_font_size (widget)",
+     "font-weight": "title_typography_font_weight (widget)",
+     "font-style": "title_typography_font_style (widget)",
+     "line-height": "title_typography_line_height (widget)",
+     "letter-spacing": "title_typography_letter_spacing (widget)",
+     "word-spacing": "title_typography_word_spacing (widget)",
+     "text-transform": "title_typography_text_transform (widget)",
+     "text-decoration-line": "title_typography_text_decoration (widget)",
+     "text-shadow": "title_text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "tabs_title_border_width (widget)",
+     "border-radius": "tabs_title_border_radius (widget)",
+     "box-shadow": "tabs_title_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "tabs_title_background_color_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "off-canvas": {
+    "native": 13,
+    "gap": 21,
+    "routes": {
+     "background-color": "background_color (widget)",
+     "background-image": "background_background (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "border_width (widget)",
+     "border-radius": "border_radius (widget)",
+     "box-shadow": "box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "height": "height (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "paypal-button": {
+    "native": 14,
+    "gap": 20,
+    "routes": {
+     "background-color": "background_color (widget)",
+     "background-image": "background_background (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "border_width (widget)",
+     "border-radius": "border_radius (widget)",
+     "box-shadow": "button_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "portfolio": {
+    "native": 12,
+    "gap": 22,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "gap": "row_gap (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "post-comments": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "post-info": {
+    "native": 22,
+    "gap": 12,
+    "routes": {
+     "color": "text_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "icon_typography_font_family (widget)",
+     "font-size": "icon_typography_font_size (widget)",
+     "font-weight": "icon_typography_font_weight (widget)",
+     "font-style": "icon_typography_font_style (widget)",
+     "line-height": "icon_typography_line_height (widget)",
+     "letter-spacing": "icon_typography_letter_spacing (widget)",
+     "word-spacing": "icon_typography_word_spacing (widget)",
+     "text-transform": "icon_typography_text_transform (widget)",
+     "text-decoration-line": "icon_typography_text_decoration (widget)",
+     "gap": "space_between (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "post-navigation": {
+    "native": 13,
+    "gap": 21,
+    "routes": {
+     "color": "text_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "label_hover_color_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "posts": {
+    "native": 14,
+    "gap": 20,
+    "routes": {
+     "background-color": "background_color (widget)",
+     "background-image": "background_background (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "classic_box_border_width (widget)",
+     "border-radius": "classic_box_border_radius (widget)",
+     "box-shadow": "classic_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "price-list": {
+    "native": 22,
+    "gap": 12,
+    "routes": {
+     "color": "heading_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "heading_typography_font_family (widget)",
+     "font-size": "heading_typography_font_size (widget)",
+     "font-weight": "heading_typography_font_weight (widget)",
+     "font-style": "heading_typography_font_style (widget)",
+     "line-height": "heading_typography_line_height (widget)",
+     "letter-spacing": "heading_typography_letter_spacing (widget)",
+     "word-spacing": "heading_typography_word_spacing (widget)",
+     "text-transform": "heading_typography_text_transform (widget)",
+     "text-decoration-line": "heading_typography_text_decoration (widget)",
+     "gap": "row_gap (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "price-table": {
+    "native": 22,
+    "gap": 12,
+    "routes": {
+     "color": "heading_color (widget)",
+     "background-color": "header_bg_color (widget)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "heading_typography_font_family (widget)",
+     "font-size": "heading_typography_font_size (widget)",
+     "font-weight": "heading_typography_font_weight (widget)",
+     "font-style": "heading_typography_font_style (widget)",
+     "line-height": "heading_typography_line_height (widget)",
+     "letter-spacing": "heading_typography_letter_spacing (widget)",
+     "word-spacing": "heading_typography_word_spacing (widget)",
+     "text-transform": "heading_typography_text_transform (widget)",
+     "text-decoration-line": "heading_typography_text_decoration (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "button_border_width (widget)",
+     "border-radius": "button_border_radius (widget)",
+     "box-shadow": "box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "button_background_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "progress": {
+    "native": 13,
+    "gap": 21,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "text-shadow": "title_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "bar_border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "progress-tracker": {
+    "native": 23,
+    "gap": 11,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "percentage_typography_font_family (widget)",
+     "font-size": "percentage_typography_font_size (widget)",
+     "font-weight": "percentage_typography_font_weight (widget)",
+     "font-style": "percentage_typography_font_style (widget)",
+     "line-height": "percentage_typography_line_height (widget)",
+     "letter-spacing": "percentage_typography_letter_spacing (widget)",
+     "word-spacing": "percentage_typography_word_spacing (widget)",
+     "text-transform": "percentage_typography_text_transform (widget)",
+     "text-decoration-line": "percentage_typography_text_decoration (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "percentage_text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "horizontal_border_width (widget)",
+     "border-radius": "horizontal_border_radius (widget)",
+     "box-shadow": "box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "horizontal_color_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "rating": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "read-more": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "reviews": {
+    "native": 13,
+    "gap": 21,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "gap": "space_between (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "slide_border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "search": {
+    "native": 13,
+    "gap": 21,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "text-shadow": "nothing_found_message_text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "search_field_border_radius (widget)",
+     "box-shadow": "results_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "search_field_background_normal_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "search-form": {
+    "native": 21,
+    "gap": 13,
+    "routes": {
+     "color": "input_text_color (widget)",
+     "background-color": "input_background_color (widget)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "input_typography_font_family (widget)",
+     "font-size": "input_typography_font_size (widget)",
+     "font-weight": "input_typography_font_weight (widget)",
+     "font-style": "input_typography_font_style (widget)",
+     "line-height": "input_typography_line_height (widget)",
+     "letter-spacing": "input_typography_letter_spacing (widget)",
+     "word-spacing": "input_typography_word_spacing (widget)",
+     "text-transform": "input_typography_text_transform (widget)",
+     "text-decoration-line": "input_typography_text_decoration (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "button_border_width (widget)",
+     "border-radius": "border_radius (widget)",
+     "box-shadow": "input_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "share-buttons": {
+    "native": 21,
+    "gap": 13,
+    "routes": {
+     "color": "primary_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "typography_font_family (widget)",
+     "font-size": "typography_font_size (widget)",
+     "font-weight": "typography_font_weight (widget)",
+     "font-style": "typography_font_style (widget)",
+     "letter-spacing": "typography_letter_spacing (widget)",
+     "word-spacing": "typography_word_spacing (widget)",
+     "text-transform": "typography_text_transform (widget)",
+     "text-decoration-line": "typography_text_decoration (widget)",
+     "gap": "row_gap (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "shortcode": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "sidebar": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "sitemap": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "slides": {
+    "native": 25,
+    "gap": 9,
+    "routes": {
+     "color": "heading_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "heading_typography_font_family (widget)",
+     "font-size": "heading_typography_font_size (widget)",
+     "font-weight": "heading_typography_font_weight (widget)",
+     "font-style": "heading_typography_font_style (widget)",
+     "line-height": "heading_typography_line_height (widget)",
+     "letter-spacing": "heading_typography_letter_spacing (widget)",
+     "word-spacing": "heading_typography_word_spacing (widget)",
+     "text-transform": "heading_typography_text_transform (widget)",
+     "text-decoration-line": "heading_typography_text_decoration (widget)",
+     "text-align": "slides_text_align (widget)",
+     "text-shadow": "text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "button_border_width (widget)",
+     "border-radius": "button_border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "height": "slides_height (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "button_background_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "social-icons": {
+    "native": 14,
+    "gap": 20,
+    "routes": {
+     "color": "icon_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "text-align": "align (widget)",
+     "gap": "row_gap (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "image_border_width (widget)",
+     "border-radius": "border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "spacer": {
+    "native": 12,
+    "gap": 22,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "height": "space (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "star-rating": {
+    "native": 24,
+    "gap": 10,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "title_typography_font_family (widget)",
+     "font-size": "title_typography_font_size (widget)",
+     "font-weight": "title_typography_font_weight (widget)",
+     "font-style": "title_typography_font_style (widget)",
+     "line-height": "title_typography_line_height (widget)",
+     "letter-spacing": "title_typography_letter_spacing (widget)",
+     "word-spacing": "title_typography_word_spacing (widget)",
+     "text-transform": "title_typography_text_transform (widget)",
+     "text-decoration-line": "title_typography_text_decoration (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "title_shadow_text_shadow (widget)",
+     "gap": "title_gap (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "stripe-button": {
+    "native": 14,
+    "gap": 20,
+    "routes": {
+     "background-color": "background_color (widget)",
+     "background-image": "background_background (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "border_width (widget)",
+     "border-radius": "border_radius (widget)",
+     "box-shadow": "button_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "table-of-contents": {
+    "native": 13,
+    "gap": 21,
+    "routes": {
+     "background-color": "background_color (widget)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "border_width (widget)",
+     "border-radius": "border_radius (widget)",
+     "box-shadow": "box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "height": "min_height (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "item_text_hover_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "tabs": {
+    "native": 23,
+    "gap": 11,
+    "routes": {
+     "color": "tab_color (widget)",
+     "background-color": "background_color (widget)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "tab_typography_font_family (widget)",
+     "font-size": "tab_typography_font_size (widget)",
+     "font-weight": "tab_typography_font_weight (widget)",
+     "font-style": "tab_typography_font_style (widget)",
+     "line-height": "tab_typography_line_height (widget)",
+     "letter-spacing": "tab_typography_letter_spacing (widget)",
+     "word-spacing": "tab_typography_word_spacing (widget)",
+     "text-transform": "tab_typography_text_transform (widget)",
+     "text-decoration-line": "tab_typography_text_decoration (widget)",
+     "text-align": "title_align (widget)",
+     "text-shadow": "title_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "border_width (widget)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "taxonomy-filter": {
+    "native": 22,
+    "gap": 12,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "taxonomy_filter_typography_font_family (widget)",
+     "font-size": "taxonomy_filter_typography_font_size (widget)",
+     "font-weight": "taxonomy_filter_typography_font_weight (widget)",
+     "font-style": "taxonomy_filter_typography_font_style (widget)",
+     "line-height": "taxonomy_filter_typography_line_height (widget)",
+     "letter-spacing": "taxonomy_filter_typography_letter_spacing (widget)",
+     "word-spacing": "taxonomy_filter_typography_word_spacing (widget)",
+     "text-transform": "taxonomy_filter_typography_text_transform (widget)",
+     "text-decoration-line": "taxonomy_filter_typography_text_decoration (widget)",
+     "text-shadow": "taxonomy_filter_normal_text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "taxonomy_filter_normal_border_width (widget)",
+     "border-radius": "taxonomy_filter_border_radius (widget)",
+     "box-shadow": "taxonomy_filter_normal_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "taxonomy_filter_normal_background_slideshow_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "template": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "testimonial": {
+    "native": 23,
+    "gap": 11,
+    "routes": {
+     "color": "content_content_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "content_typography_font_family (widget)",
+     "font-size": "content_typography_font_size (widget)",
+     "font-weight": "content_typography_font_weight (widget)",
+     "font-style": "content_typography_font_style (widget)",
+     "line-height": "content_typography_line_height (widget)",
+     "letter-spacing": "content_typography_letter_spacing (widget)",
+     "word-spacing": "content_typography_word_spacing (widget)",
+     "text-transform": "content_typography_text_transform (widget)",
+     "text-decoration-line": "content_typography_text_decoration (widget)",
+     "text-align": "testimonial_alignment (widget)",
+     "text-shadow": "content_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "image_border_width (widget)",
+     "border-radius": "image_border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "testimonial-carousel": {
+    "native": 14,
+    "gap": 20,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "background_color (widget)",
+     "background-image": "_background_image (advanced)",
+     "text-shadow": "content_text_shadow_text_shadow (widget)",
+     "gap": "space_between (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "image_border_width (widget)",
+     "border-radius": "slide_border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "text-editor": {
+    "native": 25,
+    "gap": 9,
+    "routes": {
+     "color": "text_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "typography_font_family (widget)",
+     "font-size": "typography_font_size (widget)",
+     "font-weight": "typography_font_weight (widget)",
+     "font-style": "typography_font_style (widget)",
+     "line-height": "typography_line_height (widget)",
+     "letter-spacing": "typography_letter_spacing (widget)",
+     "word-spacing": "typography_word_spacing (widget)",
+     "text-transform": "typography_text_transform (widget)",
+     "text-decoration-line": "typography_text_decoration (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "text_shadow_text_shadow (widget)",
+     "gap": "column_gap (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "drop_cap_border_width (widget)",
+     "border-radius": "drop_cap_border_radius (widget)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "link_hover_color_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "text-path": {
+    "native": 22,
+    "gap": 12,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "text_typography_font_family (widget)",
+     "font-size": "text_typography_font_size (widget)",
+     "font-weight": "text_typography_font_weight (widget)",
+     "font-style": "text_typography_font_style (widget)",
+     "line-height": "text_typography_line_height (widget)",
+     "letter-spacing": "text_typography_letter_spacing (widget)",
+     "word-spacing": "text_typography_word_spacing (widget)",
+     "text-transform": "text_typography_text_transform (widget)",
+     "text-decoration-line": "text_typography_text_decoration (widget)",
+     "text-align": "align (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "hover_transition (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "theme-archive-title": {
+    "native": 24,
+    "gap": 10,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "typography_font_family (widget)",
+     "font-size": "typography_font_size (widget)",
+     "font-weight": "typography_font_weight (widget)",
+     "font-style": "typography_font_style (widget)",
+     "line-height": "typography_line_height (widget)",
+     "letter-spacing": "typography_letter_spacing (widget)",
+     "word-spacing": "typography_word_spacing (widget)",
+     "text-transform": "typography_text_transform (widget)",
+     "text-decoration-line": "typography_text_decoration (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "title_hover_color_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "theme-page-title": {
+    "native": 24,
+    "gap": 10,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "typography_font_family (widget)",
+     "font-size": "typography_font_size (widget)",
+     "font-weight": "typography_font_weight (widget)",
+     "font-style": "typography_font_style (widget)",
+     "line-height": "typography_line_height (widget)",
+     "letter-spacing": "typography_letter_spacing (widget)",
+     "word-spacing": "typography_word_spacing (widget)",
+     "text-transform": "typography_text_transform (widget)",
+     "text-decoration-line": "typography_text_decoration (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "title_hover_color_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "theme-post-content": {
+    "native": 22,
+    "gap": 12,
+    "routes": {
+     "color": "text_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "typography_font_family (widget)",
+     "font-size": "typography_font_size (widget)",
+     "font-weight": "typography_font_weight (widget)",
+     "font-style": "typography_font_style (widget)",
+     "line-height": "typography_line_height (widget)",
+     "letter-spacing": "typography_letter_spacing (widget)",
+     "word-spacing": "typography_word_spacing (widget)",
+     "text-transform": "typography_text_transform (widget)",
+     "text-decoration-line": "typography_text_decoration (widget)",
+     "text-align": "align (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "theme-post-excerpt": {
+    "native": 24,
+    "gap": 10,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "typography_font_family (widget)",
+     "font-size": "typography_font_size (widget)",
+     "font-weight": "typography_font_weight (widget)",
+     "font-style": "typography_font_style (widget)",
+     "line-height": "typography_line_height (widget)",
+     "letter-spacing": "typography_letter_spacing (widget)",
+     "word-spacing": "typography_word_spacing (widget)",
+     "text-transform": "typography_text_transform (widget)",
+     "text-decoration-line": "typography_text_decoration (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "link_hover_color_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "theme-post-featured-image": {
+    "native": 27,
+    "gap": 7,
+    "routes": {
+     "color": "text_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "caption_typography_font_family (widget)",
+     "font-size": "caption_typography_font_size (widget)",
+     "font-weight": "caption_typography_font_weight (widget)",
+     "font-style": "caption_typography_font_style (widget)",
+     "line-height": "caption_typography_line_height (widget)",
+     "letter-spacing": "caption_typography_letter_spacing (widget)",
+     "word-spacing": "caption_typography_word_spacing (widget)",
+     "text-transform": "caption_typography_text_transform (widget)",
+     "text-decoration-line": "caption_typography_text_decoration (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "caption_text_shadow_text_shadow (widget)",
+     "opacity": "opacity (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "image_border_width (widget)",
+     "border-radius": "image_border_radius (widget)",
+     "box-shadow": "image_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "height": "height (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_hover_transition (widget)",
+     "filter": "css_filters_blur (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "theme-post-title": {
+    "native": 24,
+    "gap": 10,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "typography_font_family (widget)",
+     "font-size": "typography_font_size (widget)",
+     "font-weight": "typography_font_weight (widget)",
+     "font-style": "typography_font_style (widget)",
+     "line-height": "typography_line_height (widget)",
+     "letter-spacing": "typography_letter_spacing (widget)",
+     "word-spacing": "typography_word_spacing (widget)",
+     "text-transform": "typography_text_transform (widget)",
+     "text-decoration-line": "typography_text_decoration (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "title_hover_color_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "theme-site-logo": {
+    "native": 27,
+    "gap": 7,
+    "routes": {
+     "color": "text_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "caption_typography_font_family (widget)",
+     "font-size": "caption_typography_font_size (widget)",
+     "font-weight": "caption_typography_font_weight (widget)",
+     "font-style": "caption_typography_font_style (widget)",
+     "line-height": "caption_typography_line_height (widget)",
+     "letter-spacing": "caption_typography_letter_spacing (widget)",
+     "word-spacing": "caption_typography_word_spacing (widget)",
+     "text-transform": "caption_typography_text_transform (widget)",
+     "text-decoration-line": "caption_typography_text_decoration (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "caption_text_shadow_text_shadow (widget)",
+     "opacity": "opacity (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "image_border_width (widget)",
+     "border-radius": "image_border_radius (widget)",
+     "box-shadow": "image_box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "height": "height (widget)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "background_hover_transition (widget)",
+     "filter": "css_filters_blur (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "theme-site-title": {
+    "native": 24,
+    "gap": 10,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "typography_font_family (widget)",
+     "font-size": "typography_font_size (widget)",
+     "font-weight": "typography_font_weight (widget)",
+     "font-style": "typography_font_style (widget)",
+     "line-height": "typography_line_height (widget)",
+     "letter-spacing": "typography_letter_spacing (widget)",
+     "word-spacing": "typography_word_spacing (widget)",
+     "text-transform": "typography_text_transform (widget)",
+     "text-decoration-line": "typography_text_decoration (widget)",
+     "text-align": "align (widget)",
+     "text-shadow": "text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "title_hover_color_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "toggle": {
+    "native": 23,
+    "gap": 11,
+    "routes": {
+     "color": "title_color (widget)",
+     "background-color": "title_background (widget)",
+     "background-image": "_background_image (advanced)",
+     "font-family": "title_typography_font_family (widget)",
+     "font-size": "title_typography_font_size (widget)",
+     "font-weight": "title_typography_font_weight (widget)",
+     "font-style": "title_typography_font_style (widget)",
+     "line-height": "title_typography_line_height (widget)",
+     "letter-spacing": "title_typography_letter_spacing (widget)",
+     "word-spacing": "title_typography_word_spacing (widget)",
+     "text-transform": "title_typography_text_transform (widget)",
+     "text-decoration-line": "title_typography_text_decoration (widget)",
+     "text-shadow": "title_shadow_text_shadow (widget)",
+     "gap": "space_between (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "border_width (widget)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "box_shadow_box_shadow (widget)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "video": {
+    "native": 14,
+    "gap": 20,
+    "routes": {
+     "color": "color (widget)",
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "text-shadow": "play_icon_text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "filter": "css_filters_blur (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "video-playlist": {
+    "native": 13,
+    "gap": 21,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "text-shadow": "normal_icon_top_text_shadow_text_shadow (widget)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "section_border_width (widget)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "transition": "inner_tab_hover_show_more_color_transition_duration (widget)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-archives": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-block": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-calendar": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-categories": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-custom_html": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-forminator_widget": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-media_audio": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-media_gallery": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-media_image": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-media_video": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-meta": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-nav_menu": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-pages": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-recent-comments": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-recent-posts": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-rss": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-search": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-tag_cloud": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   },
+   "wp-widget-text": {
+    "native": 11,
+    "gap": 23,
+    "routes": {
+     "background-color": "_background_color (advanced)",
+     "background-image": "_background_image (advanced)",
+     "padding": "_padding (advanced)",
+     "margin": "_margin (advanced)",
+     "border": "_border_width (advanced)",
+     "border-radius": "_border_radius (advanced)",
+     "box-shadow": "_box_shadow_box_shadow (advanced)",
+     "width": "_element_custom_width (advanced)",
+     "position": "_position (advanced)",
+     "z-index": "_z_index (advanced)",
+     "visibility": "hide_desktop (advanced)"
+    }
+   }
+  },
+  "container": {
+   "native": 16,
+   "gap": 18,
+   "routes": {
+    "background-color": "background_color (container)",
+    "background-image": "background_image (container)",
+    "gap": "flex_gap (container)",
+    "padding": "padding (container)",
+    "margin": "margin (container)",
+    "border": "border_width (container)",
+    "border-radius": "border_radius (container)",
+    "box-shadow": "box_shadow_box_shadow (container)",
+    "width": "width (container)",
+    "height": "min_height (container)",
+    "position": "_position (advanced)",
+    "z-index": "_z_index (advanced)",
+    "transition": "background_slideshow_transition_duration (widget)",
+    "filter": "css_filters_blur (widget)",
+    "visibility": "hide_desktop (advanced)",
+    "overflow": "overflow (container)"
+   }
+  }
+ },
+ "derivation": "nativeRouteFor over pack records (Phase 3 G1): native means a verified control id exists in the widget, container or shared Advanced record for that captured property; value-shape exceptions (multi-layer shadow, elliptical radius, gradient text, transform matrix, backdrop-filter, clip-path) remain classified gaps at mapping time",
+ "evidence": "Inferred"
+}

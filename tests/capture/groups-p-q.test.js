@@ -999,7 +999,7 @@ test('P prompt smoke: screenshot evidence and Not Detected gaps in prompt', asyn
   sandbox.window = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(packLoader, sandbox);
-  for (var i = 1; i <= 10; i++) {
+  for (var i = 1; i <= 15; i++) /* chunk count synced with PF_PACK.knowledge_files (Phase 3 C) */ {
     vm.runInContext(fs.readFileSync(path.join(
       ROOT, 'extension', 'knowledge',
       'pack-widgets-' + i + '.js'), 'utf8'), sandbox);

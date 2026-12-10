@@ -247,7 +247,7 @@ test('A3 baseline responsive keys, diffs and prompt table survive', async functi
     baseline.merge_diffs.identity_mismatches);
   global.PF_PACK = require(path.join(
     ROOT, 'extension', 'knowledge', 'pack-knowledge.js'));
-  for (var i = 1; i <= 10; i++) {
+  for (var i = 1; i <= 15; i++) /* chunk count synced with PF_PACK.knowledge_files (Phase 3 C) */ {
     require(path.join(ROOT, 'extension', 'knowledge',
       'pack-widgets-' + i + '.js'));
   }

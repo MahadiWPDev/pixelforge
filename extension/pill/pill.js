@@ -36,6 +36,18 @@
  *                          prompt-generator.js plus the knowledge files,
  *                          injected on demand by the service worker) and
  *                          downloads pixelforge-master-prompt.md.
+ *   Target summary      -> Phase 3 Group N2 parity: the same
+ *                          known/declared/unverified one-line target
+ *                          summary as the popup (target-ui.js), read
+ *                          through the service worker profile
+ *                          contract; declaration editing stays in
+ *                          the popup and the summary says so.
+ *   Read Target Signals -> designates this page as a target page
+ *                          on the user's click and stores the
+ *                          passive signal reading (never clicks,
+ *                          submits, logs in or reads form values).
+ *   Export uses the same stored target snapshot rules as the
+ *   popup (target-ui.js exportOptions).
  *
  * Privacy: the bar only ever triggers the same capture paths as the
  * popup. Form values, passwords, cookies and tokens are never read.
@@ -267,6 +279,7 @@
   var shadow = null;
   var statusEl = null;
   var controlsEl = null;
+  var targetEl = null;
   var buttons = {};
   var busy = false;
   var controlsTarget = { mode: 'capture', target: 'full page' };
@@ -368,10 +381,10 @@
   }
 
   async function ensurePromptStack() {
-    if (window.PixelForgeMasterPrompt && window.PF_PACK && window.PixelForgeMapper) return true;
+    if (window.PixelForgeMasterPrompt && window.PF_PACK && window.PixelForgeMapper && window.PixelForgeTargetUi) return true;
     await sendMessage({ type: 'PF_INJECT_PROMPT_STACK' });
     return waitFor(function () {
-      return !!(window.PixelForgeMasterPrompt && window.PF_PACK && window.PixelForgeMapper);
+      return !!(window.PixelForgeMasterPrompt && window.PF_PACK && window.PixelForgeMapper && window.PixelForgeTargetUi);
     }, 4000);
   }
 
@@ -393,8 +406,12 @@
       var res = await sendMessage({ type: 'PF_CLEAR_CAPTURE' });
       if (!res.ok) throw new Error(res.error || 'Clear failed.');
       lastBlueprint = null;
-      setStatus('Stored capture cleared: Blueprint, screenshots ' +
-        'and compare marks deleted from this device. Settings kept.', 'ok');
+      await refreshTargetSummary();
+      setStatus('Stored capture cleared: Blueprint, screenshots, ' +
+        'compare marks and the stored target profile (with any ' +
+        'designated-page detection) deleted from this device. ' +
+        'Other settings kept. Exports already made keep the ' +
+        'target snapshot they used.', 'ok');
     } catch (err) {
       setStatus('Clear failed: ' + err.message, 'error');
     } finally {
@@ -592,6 +609,82 @@
     }
   }
 
+
+  /* Phase 3 Group N2: target summary parity. The pill reads
+   * the stored profile through the service worker (it runs in
+   * page context and must not touch extension storage
+   * directly) and shows the identical summary line as the
+   * popup. Declaration editing is popup-only; the summary
+   * says where to change it, so the difference is documented
+   * in the UI itself, never silent. */
+  function targetSummaryText(summary) {
+    return summary + ' Change declared target facts in ' +
+      'the PixelForge popup (Target Elementor site).';
+  }
+  async function refreshTargetSummary() {
+    if (!targetEl) return null;
+    var res = await sendMessage(
+      { type: 'PF_GET_TARGET_PROFILE' });
+    if (res && res.ok) {
+      targetEl.textContent = targetSummaryText(res.summary);
+      targetEl.className = 'pf-controls pf-show';
+      return res.envelope;
+    }
+    targetEl.textContent = 'Target: unverified (stored ' +
+      'profile could not be read). Change declared target ' +
+      'facts in the PixelForge popup (Target Elementor ' +
+      'site).';
+    targetEl.className = 'pf-controls pf-show';
+    return null;
+  }
+  async function targetExportOptions() {
+    var res = await sendMessage(
+      { type: 'PF_GET_TARGET_PROFILE' });
+    if (!res || !res.ok || !window.PixelForgeTargetUi) {
+      return {};
+    }
+    return window.PixelForgeTargetUi
+      .exportOptions(res.envelope);
+  }
+  /* Designated-page detection gesture: this click designates
+   * the page the bar is on. The reader is passive (rendered
+   * markup and asset hints only); nothing is clicked,
+   * submitted or read from form fields. */
+  async function onReadTargetSignals() {
+    if (busy) return;
+    setBusy(true);
+    setStatus('Reading target signals from this page ' +
+      '(designated by your click)...');
+    try {
+      if (!await ensurePromptStack()) {
+        throw new Error('The target signal reader could ' +
+          'not be loaded on this page.');
+      }
+      var detection = window.PixelForgeMapper
+        .readTargetSignals(document, {
+          designated: true, user_gesture: true,
+          pack: window.PF_PACK,
+          page_url: window.location.href });
+      var res = await sendMessage({
+        type: 'PF_SAVE_TARGET_DETECTION',
+        detection: detection });
+      if (!res.ok) {
+        throw new Error(res.error ||
+          'Target detection could not be stored.');
+      }
+      await refreshTargetSummary();
+      setStatus('Target signals stored: ' +
+        detection.status + '. Presence observed on this ' +
+        'page only, never a full registry.', 'ok');
+    } catch (err) {
+      setStatus('Target signal reading failed: ' +
+        err.message + ' Nothing was stored; declare the ' +
+        'target facts in the popup instead.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function onExportPrompt() {
     if (busy) return;
     setBusy(true);
@@ -600,7 +693,9 @@
       var blueprint = await getStoredBlueprint();
       if (!blueprint) throw new Error('No capture is stored yet. Run Scan Full Page (or Scan Section) first.');
       if (!await ensurePromptStack()) throw new Error('The prompt generator could not be loaded on this page.');
-      var md = window.PixelForgeMasterPrompt.generate(blueprint);
+      var md = window.PixelForgeMasterPrompt.generate(
+        blueprint, window.PF_PACK,
+        await targetExportOptions());
       var blob = new Blob([md], { type: 'text/markdown' });
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
@@ -706,6 +801,7 @@
     buttons.openState = makeButton('Open State', function () { onOpenState(0); }, false);
     buttons.armOpenState = makeButton('Arm Open State (5s)', function () { onOpenState(5000); }, false);
     buttons.clear = makeButton('Clear Capture', onClearCapture, false);
+    buttons.targetSignals = makeButton('Read Target Signals', onReadTargetSignals, false);
     buttons.export = makeButton('Export Master Prompt', onExportPrompt, true);
     btns.appendChild(buttons.section);
     btns.appendChild(buttons.page);
@@ -718,6 +814,7 @@
     btns.appendChild(buttons.openState);
     btns.appendChild(buttons.armOpenState);
     btns.appendChild(buttons.clear);
+    btns.appendChild(buttons.targetSignals);
     btns.appendChild(buttons.export);
     [['section', 'pick', 'section'], ['page', 'capture', 'full page'],
      ['header', 'header', 'header'], ['footer', 'footer', 'footer'],
@@ -758,6 +855,10 @@
     controlsEl.className = 'pf-controls';
     bar.appendChild(controlsEl);
 
+    targetEl = document.createElement('div');
+    targetEl.className = 'pf-controls';
+    bar.appendChild(targetEl);
+
     statusEl = document.createElement('div');
     statusEl.className = 'pf-status';
     bar.appendChild(statusEl);
@@ -776,6 +877,7 @@
       }
     } catch (e) { /* progress is best effort */ }
     refreshControls();
+    refreshTargetSummary();
     return { shown: true };
   }
 
@@ -786,6 +888,7 @@
     shadow = null;
     statusEl = null;
     controlsEl = null;
+    targetEl = null;
     buttons = {};
   }
 
@@ -801,7 +904,8 @@
       captureControlsLines: captureControlsLines,
       progressText: progressText,
       responsiveScanSummaryLines: responsiveScanSummaryLines,
-      responsiveCompletionSummary: responsiveCompletionSummary
+      responsiveCompletionSummary: responsiveCompletionSummary,
+      targetSummaryText: targetSummaryText
     };
   }
 })();

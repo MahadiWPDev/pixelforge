@@ -1,0 +1,2045 @@
+{
+  "note": "Phase 3 A2 baseline: mapping output shape and prompt text from fabricated hero/card-grid/form/nav/faq Blueprints, recorded before Phase 3 mapping changes. Regenerate deliberately only when a Phase 3 change intentionally alters a choice, key or prompt block, and record the reason in docs/phase-3-todo.md.",
+  "cases": {
+    "hero": {
+      "widget_choices": [
+        "container",
+        "heading",
+        "text-editor",
+        "button"
+      ],
+      "mapped": [
+        {
+          "where": "section-0:root",
+          "keys": [
+            "absence_record",
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "container",
+          "kind": "container",
+          "title": "Flexbox Container",
+          "menuHint": "Layout > Container",
+          "reason": "Captured evidence: captured type \"hero\"; 3 content children captured inside the hero. It is rebuilt as the hero-overlay structure: Parent container owns the background image or colour and any overlay; a nested content container holds Heading, Text Editor and Button widgets. Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Parent container owns the background image or colour and any overlay; a nested content container holds Heading, Text Editor and Button widgets.",
+          "limitations": [
+            "Overlay gradients beyond the container background controls become a Custom CSS gap."
+          ],
+          "native": {
+            "content": [
+              "Direction (flex_direction): column",
+              "Items Gap (flex_gap): 24px",
+              "Width (width): about 1440px at the capture viewport"
+            ],
+            "style": [
+              "Background Color (background_color): rgb(15, 23, 42)"
+            ],
+            "advanced": [
+              "Padding (padding): 80px 24px"
+            ]
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-hero-root",
+            "source_pattern": "hero-overlay",
+            "chosen": {
+              "kind": "container-pattern",
+              "widget": null,
+              "pattern": "hero-overlay",
+              "title": "Flexbox Container",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:fail",
+              "control-combination:pass",
+              "container-reconstruction:pass",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        },
+        {
+          "where": "section-0:container",
+          "keys": [
+            "advanced_matching",
+            "comp",
+            "confidence",
+            "decision",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "mapping_ref",
+            "native",
+            "notes",
+            "property_assignments",
+            "responsive_decisions",
+            "responsive_gaps",
+            "widgetKey"
+          ],
+          "native": {
+            "content": [
+              "Direction (flex_direction): column",
+              "Items Gap (flex_gap): 24px",
+              "Width (width): about 1440px at the capture viewport"
+            ],
+            "style": [
+              "Background Color (background_color): rgb(15, 23, 42)"
+            ],
+            "advanced": [
+              "Padding (padding): 80px 24px"
+            ]
+          },
+          "gaps": [],
+          "notes": []
+        },
+        {
+          "where": "section-0",
+          "keys": [
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_conflicts",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "partial_coverage",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "heading",
+          "kind": "widget",
+          "title": "Heading",
+          "menuHint": "Elements > General > Heading",
+          "reason": "Captured evidence: captured type \"heading\" (type table); source tag <h1>; captured text \"Build something clear\". The Heading widget (heading) is chosen because its profile records: Prints a single HTML heading element. Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Prints a single HTML heading element. The title text passes through the dynamic-tags and link logic: when a link URL is set, the whole title is wrapped in an anchor. The header_size control only changes the tag (h1 to h6, div, span, p), never the styling, so visual size is fully controlled by the typography settings.",
+          "limitations": [
+            "No built-in per-word styling: accent words need inline HTML spans inside the title.",
+            "Text shadow and stroke are style-only; the tag choice has no SEO protection, an h1 can be placed many times."
+          ],
+          "native": {
+            "content": [
+              "Title: \"Build something clear\"",
+              "HTML Tag: H1"
+            ],
+            "style": [
+              "Text Color (title_color): rgb(255, 255, 255)",
+              "Text Shadow (text_shadow_text_shadow): 0 2px 12px rgba(0, 0, 0, 0.35)",
+              "Typography: Font Size (typography_font_size): 56px",
+              "Typography: Font Weight (typography_font_weight): 800",
+              "Typography: Line Height (typography_line_height): 64px"
+            ],
+            "advanced": []
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-hero-h",
+            "source_pattern": "heading",
+            "chosen": {
+              "kind": "widget",
+              "widget": "heading",
+              "pattern": "heading",
+              "title": "Heading",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:pass",
+              "control-combination:pass",
+              "container-reconstruction:not-applicable",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        },
+        {
+          "where": "section-0",
+          "keys": [
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_conflicts",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "partial_coverage",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "text-editor",
+          "kind": "widget",
+          "title": "Text Editor",
+          "menuHint": "Elements > General > Text Editor",
+          "reason": "Captured evidence: captured type \"text\" (type table); source tag <p>; captured text \"A short supporting paragraph.\". The Text Editor widget (text-editor) is chosen because its profile records: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve... Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve). Drop cap is implemented with a CSS class plus a first-letter rule rather than markup changes.",
+          "limitations": [
+            "Pasted inline styles inside the content override the widget style controls.",
+            "Shortcodes inside the content run at render, so a broken shortcode plugin breaks this widget's output."
+          ],
+          "native": {
+            "content": [
+              "Text: \"A short supporting paragraph.\" (keep the same paragraphs and inline links from the source)"
+            ],
+            "style": [
+              "Text Color (text_color): rgb(226, 232, 240)",
+              "Typography: Font Size (typography_font_size): 18px"
+            ],
+            "advanced": []
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-hero-p",
+            "source_pattern": "text",
+            "chosen": {
+              "kind": "widget",
+              "widget": "text-editor",
+              "pattern": "text",
+              "title": "Text Editor",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:pass",
+              "control-combination:pass",
+              "container-reconstruction:not-applicable",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        },
+        {
+          "where": "section-0",
+          "keys": [
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_conflicts",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "partial_coverage",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "button",
+          "kind": "widget",
+          "title": "Button",
+          "menuHint": "Elements > General > Button",
+          "reason": "Captured evidence: captured type \"button\" (type table); source tag <a>; captured text \"Get started\". The Button widget (button) is chosen because its profile records: Prints an anchor styled as a button (never a real <button> element in classic rendering). Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Prints an anchor styled as a button (never a real <button> element in classic rendering). The link can carry dynamic URLs, click tracking attributes and a download flag.",
+          "limitations": [
+            "It is a link, not a submit control; forms need the Form widget's own button.",
+            "Full-width requires the align stretch option or container control, the button itself only sizes to content plus padding."
+          ],
+          "native": {
+            "content": [
+              "Text: \"Get started\"",
+              "Link: https://example.invalid/start",
+              "Size: choose the closest preset, then set the exact padding in Style."
+            ],
+            "style": [
+              "Text Color (button_text_color): rgb(255, 255, 255)",
+              "Background Color (background_color): rgb(37, 99, 235)",
+              "Padding (Style tab, Text Padding) (text_padding): 14px 28px",
+              "Typography: Font Size (typography_font_size): 16px",
+              "Border Radius (border_radius): 999px"
+            ],
+            "advanced": []
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-hero-cta",
+            "source_pattern": "button",
+            "chosen": {
+              "kind": "widget",
+              "widget": "button",
+              "pattern": "button",
+              "title": "Button",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:pass",
+              "control-combination:pass",
+              "container-reconstruction:not-applicable",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        }
+      ],
+      "prompt_widget_block_lines": [
+        "- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).",
+        "- Widget: Heading (Elements > General > Heading)",
+        "- Why this widget: Captured evidence: captured type \"heading\" (type table); source tag <h1>; captured text \"Build something clear\". The Heading widget (heading) is chosen because its profile records: Prints a single HTML heading element. Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+        "- Knowledge source: pack record \"heading\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).",
+        "- What it can do: Prints a single HTML heading element. The title text passes through the dynamic-tags and link logic: when a link URL is set, the whole title is wrapped in an anchor. The header_size control only changes the tag (h1 to h6, div, span, p), never the styling, so visual size is fully controlled by the typography settings. [capability source: pack record \"heading\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]",
+        "- Known limits (from the profile record named above; baseline facts, unverified for the target):",
+        "- Widget: Text Editor (Elements > General > Text Editor)",
+        "- Why this widget: Captured evidence: captured type \"text\" (type table); source tag <p>; captured text \"A short supporting paragraph.\". The Text Editor widget (text-editor) is chosen because its profile records: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve... Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+        "- Knowledge source: pack record \"text-editor\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).",
+        "- What it can do: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve). Drop cap is implemented with a CSS class plus a first-letter rule rather than markup changes. [capability source: pack record \"text-editor\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]",
+        "- Known limits (from the profile record named above; baseline facts, unverified for the target):",
+        "- Widget: Button (Elements > General > Button)",
+        "- Why this widget: Captured evidence: captured type \"button\" (type table); source tag <a>; captured text \"Get started\". The Button widget (button) is chosen because its profile records: Prints an anchor styled as a button (never a real <button> element in classic rendering). Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+        "- Knowledge source: pack record \"button\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).",
+        "- What it can do: Prints an anchor styled as a button (never a real <button> element in classic rendering). The link can carry dynamic URLs, click tracking attributes and a download flag. [capability source: pack record \"button\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]",
+        "- Known limits (from the profile record named above; baseline facts, unverified for the target):"
+      ],
+      "prompt": "# PixelForge Master Build Prompt\n\nSource: https://example.invalid/fabricated\nPage title: Fabricated\nCapture ID: pf-fabricated-knowledge-baseline\nGenerated: <normalised>\nPage type: page with 1 body sections (1 hero).\n\n**Build rules (read first):** For every element, first use Elementor and Elementor Pro native widget settings. Only where native settings cannot reach the source design, use the Custom CSS block given with that element, pasted into that widget under Advanced > Custom CSS. The Elementor HTML widget is never used and never recommended, because content inside it can only be edited by editing code. All headings, text, images, buttons and form fields stay editable in their widget Content settings. Every widget block below states what the widget can do, its known limits from the Elementor Knowledge Pack, and why it was chosen, so no separate Elementor knowledge is needed to follow this prompt.\n\n## Part 1: Global setup\n\n1. Create the page as a draft. Set the page template to **Elementor Full Width** (Page Attributes, Template). Use Elementor Canvas only if the source page has no header or footer of its own and the theme header must disappear completely.\n2. Open the page with Elementor and keep the Navigator (F11) open while building.\n   - Knowledge Pack version: kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4 (pack schema 1.0). This is the knowledge identity, separate from the PixelForge extension version.\n   - Baseline environment the pack was observed in: Elementor 4.4.3, Elementor Pro 4.4.2, WordPress 7.2, PHP 8.3.37, theme Hello Elementor Child 2.0.0, dumped 2026-12-10. Baseline facts are unverified for the target until target evidence exists: they describe the pack source environment only, are not target settings, and the baseline inventory is not a live inspection of the destination site.\n   - Please confirm the target versions before building: open the destination site dashboard and check the installed Elementor version and Elementor Pro version (or confirm Pro is absent). Until then, widgets and controls newer than the target may not exist there, and every Pro-dependent instruction below stays flagged with its fallback.\n3. Responsive evidence. Four different things are kept apart in this prompt: test widths sampled, authored source breakpoints, observed change ranges, and the baseline Elementor device model. A test width is never a breakpoint.\n   - Widths tested: Not Detected. Responsive Scan status is not-run; only the base capture viewport was measured, so no width below is presented as tested. Run Responsive Scan for measured responsive evidence.\n   - Authored breakpoints: none confirmed or unverified in this capture (Not Detected). No exact source threshold is claimed.\n   - Observed change ranges: Not Detected (no widths were measured).\n   - Baseline Elementor device model (unverified for the target site): Widescreen 2400 px min-width, Desktop base, Laptop 1366 px, Tablet Extra 1200 px, Tablet 1024 px, Mobile Extra 880 px, Mobile 767 px. These baseline Elementor device model values are the Knowledge Pack source-environment values, not target settings. Do not set them on the target as confirmed settings: verify which devices are enabled on the target and at which values first.  (Additional Custom Breakpoints under Elementor, Settings, Advanced). Per-device values below name the setting key and device suffix, for example typography_font_size_tablet, and the tested width behind each value.\n   - Target environment: not declared and not detected. Before building, confirm on the destination site: Elementor version, whether Elementor Pro is present, which breakpoints are enabled and at what values, whether Custom CSS is available, whether Theme Builder is available, and whether the editor is the classic or Atomic editor (this plan assumes classic containers and widgets, unverified for the target). Every Pro widget, Custom CSS block, Motion Effects setting, Theme Builder instruction and breakpoint value in this prompt is unverified for the target until then, with the fallback named per element. The baseline Knowledge Pack inventory is not a live inspection of the destination site. Scoped-media-query recommendations stay valid regardless of device enablement.\n6. Site Settings, Layout: the widest captured content spans about 1440 px. If the source design is boxed, set the container width close to the captured content width of the sections (see each section container values); if sections run edge to edge, keep Full Width containers and control width with padding.\n\n## Part 2: Page sections (build in this order)\n\n### Section 1: hero (hero, detection confidence 0.9)\n\n**Container hierarchy**\n- Container (section root)\n  - Heading: \"Build something clear\"\n  - Text Editor: \"A short supporting paragraph.\"\n  - Button: \"Get started\"\n\n**Section container**\n- Container: Flexbox Container (Layout > Container), added as a top level container.\n- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).\n- Content settings:\n  - Direction (flex_direction): column\n  - Items Gap (flex_gap): 24px\n  - Width (width): about 1440px at the capture viewport\n- Style settings:\n  - Background Color (background_color): rgb(15, 23, 42)\n- Advanced settings:\n  - Padding (padding): 80px 24px\n- Tablet and mobile behaviour: Not Detected (Responsive Scan status not-run; no widths were measured for this section).\n\n**Element 1.1: Heading - \"Build something clear\"**\n- Widget: Heading (Elements > General > Heading)\n- Why this widget: Captured evidence: captured type \"heading\" (type table); source tag <h1>; captured text \"Build something clear\". The Heading widget (heading) is chosen because its profile records: Prints a single HTML heading element. Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.\n- Knowledge source: pack record \"heading\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).\n- What it can do: Prints a single HTML heading element. The title text passes through the dynamic-tags and link logic: when a link URL is set, the whole title is wrapped in an anchor. The header_size control only changes the tag (h1 to h6, div, span, p), never the styling, so visual size is fully controlled by the typography settings. [capability source: pack record \"heading\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]\n- Known limits (from the profile record named above; baseline facts, unverified for the target):\n  - No built-in per-word styling: accent words need inline HTML spans inside the title. (source: pack behaviour limitations, pack record \"heading\")\n  - Text shadow and stroke are style-only; the tag choice has no SEO protection, an h1 can be placed many times. (source: pack behaviour limitations, pack record \"heading\")\n- Content settings:\n  - Title: \"Build something clear\"\n  - HTML Tag: H1\n- Style settings:\n  - Text Color (title_color): rgb(255, 255, 255)\n  - Text Shadow (text_shadow_text_shadow): 0 2px 12px rgba(0, 0, 0, 0.35)\n  - Typography: Font Size (typography_font_size): 56px\n  - Typography: Font Weight (typography_font_weight): 800\n  - Typography: Line Height (typography_line_height): 64px\n\n**Element 1.2: Text Editor - \"A short supporting paragraph.\"**\n- Widget: Text Editor (Elements > General > Text Editor)\n- Why this widget: Captured evidence: captured type \"text\" (type table); source tag <p>; captured text \"A short supporting paragraph.\". The Text Editor widget (text-editor) is chosen because its profile records: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve... Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.\n- Knowledge source: pack record \"text-editor\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).\n- What it can do: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve). Drop cap is implemented with a CSS class plus a first-letter rule rather than markup changes. [capability source: pack record \"text-editor\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]\n- Known limits (from the profile record named above; baseline facts, unverified for the target):\n  - Pasted inline styles inside the content override the widget style controls. (source: pack behaviour limitations, pack record \"text-editor\")\n  - Shortcodes inside the content run at render, so a broken shortcode plugin breaks this widget's output. (source: pack behaviour limitations, pack record \"text-editor\")\n- Content settings:\n  - Text: \"A short supporting paragraph.\" (keep the same paragraphs and inline links from the source)\n- Style settings:\n  - Text Color (text_color): rgb(226, 232, 240)\n  - Typography: Font Size (typography_font_size): 18px\n\n**Element 1.3: Button - \"Get started\"**\n- Widget: Button (Elements > General > Button)\n- Why this widget: Captured evidence: captured type \"button\" (type table); source tag <a>; captured text \"Get started\". The Button widget (button) is chosen because its profile records: Prints an anchor styled as a button (never a real <button> element in classic rendering). Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.\n- Knowledge source: pack record \"button\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).\n- What it can do: Prints an anchor styled as a button (never a real <button> element in classic rendering). The link can carry dynamic URLs, click tracking attributes and a download flag. [capability source: pack record \"button\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]\n- Known limits (from the profile record named above; baseline facts, unverified for the target):\n  - It is a link, not a submit control; forms need the Form widget's own button. (source: pack behaviour limitations, pack record \"button\")\n  - Full-width requires the align stretch option or container control, the button itself only sizes to content plus padding. (source: pack behaviour limitations, pack record \"button\")\n- Content settings:\n  - Text: \"Get started\"\n  - Link: https://example.invalid/start\n  - Size: choose the closest preset, then set the exact padding in Style.\n- Style settings:\n  - Text Color (button_text_color): rgb(255, 255, 255)\n  - Background Color (background_color): rgb(37, 99, 235)\n  - Padding (Style tab, Text Padding) (text_padding): 14px 28px\n  - Typography: Font Size (typography_font_size): 16px\n  - Border Radius (border_radius): 999px\n\n## Part 3: Limitations and QA checklist\n\n**Mapping summary (from the decision records in the Blueprint)**\n- Decisions recorded: 4 (confidence: `Medium` x4).\n- Widgets chosen (slug, decision confidence): `button (Medium)` x1, `heading (Medium)` x1, `text-editor (Medium)` x1.\n- Container patterns used: `hero-overlay` x1.\n- Addon dependencies: 0 justified recommendation(s); detail and page dependency summary are in the limitations below. Nothing third-party is assumed installed.\n- Gaps left to scoped Custom CSS: 0 classified gap(s), each named in its element block with the limitation it covers and its Custom CSS availability gate.\n- Unverified for the target: 4 decision(s) depend on target facts that are neither declared nor detected (flagged per element with fallbacks); 0 decision(s) depend on something known absent on the target and were rerouted or recorded unfillable.\n\n**Limitations found during capture and mapping**\n- Mapping QA self-checks: 9 pass, 0 fail, 1 not-applicable (Elementor mapping QA, v4 24.3; per-check detail in the Blueprint capture_qa record, group mapping).\n- Addon dependencies: none. Native coverage was sufficient on this page, so no addon recommendation is made and no dependency is introduced.\n- No header was captured for this page, so this prompt has no header build part. Build the header from the target site existing Theme Builder header.\n- No footer was captured for this page, so this prompt has no footer build part.\n- Form backends, logins, checkout and search behaviour are never cloned; only the front end look is rebuilt.\n- Complex JavaScript animation, canvas and WebGL effects are approximated or left out; they are flagged where detected.\n- No screenshot evidence was captured with this Blueprint; compare the clone against the live source page.\n\n**QA checklist before calling it done**\n- [ ] Responsive widths: Not Detected. No test width was measured in this capture, so compare the clone against the source by eye at widths you choose and run Responsive Scan before calling responsive behaviour done.\n- [ ] At each checked width, confirm the header navigation mode, grid/flex stacking, typography, image crop and footer stacking match the observed change records in Part 1 and each section summary.\n- [ ] Check hover and focus states of buttons, links, cards and menu items against the source.\n- [ ] Check spacing: section padding, gaps and margins at every breakpoint in the per device tables.\n- [ ] Open every widget and confirm the content (text, image, link, form fields) is editable in its Content tab.\n- [ ] Confirm every element in the Navigator tree is a native container or a native widget from the classic whitelist, with content editable in its Content tab.\n- [ ] Test the form with a real submission to the chosen backend.\n"
+    },
+    "card-grid": {
+      "widget_choices": [
+        "card-group",
+        "container",
+        "heading",
+        "text-editor",
+        "container",
+        "heading",
+        "text-editor",
+        "container",
+        "heading",
+        "text-editor"
+      ],
+      "mapped": [
+        {
+          "where": "section-0:root",
+          "keys": [
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "card-group",
+          "kind": "pattern",
+          "title": "Card Group (container of cards)",
+          "menuHint": "Layout > Container, then one inner container per card",
+          "reason": "Captured evidence: 3 repeated sibling blocks captured; no dynamic query evidence captured; content treated as static blocks. It is rebuilt as the card-grid structure: One flex (wrap, gap) or grid container holding one inner container per card; each card carries its own background, border, radius, shadow and padding with nati... Nothing is faked and content stays editable. Rejected alternative: loop-grid because static card grid with no dynamic query evidence; Loop Grid is only for actual dynamic CMS/product query content (v4 8.5). Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "A flex container (wrap on, gap set) or a grid container holds one inner container per card. Each card container carries its own background, border, radius, shadow and padding, and inside it an Image, Heading, Text Editor and Button in the captured order. Static card grids never use the Loop Grid widget; Loop Grid is only for real CMS or product queries.",
+          "limitations": [
+            "Equal height media areas with different image ratios: Native width and object fit get close; mixed ratios still crop differently.",
+            "Whole card clickable with inner buttons: A container link (HTML tag a) makes the whole card one link; separate inner buttons then conflict.",
+            "Hover lift with a different shadow: Containers have hover background, border and shadow states in current versions, but combined transform plus shadow choreography is limited."
+          ],
+          "native": {
+            "content": [
+              "Direction: row with Wrap on (or a Grid container) so the cards reflow per breakpoint.",
+              "Items Gap: set from the captured gap of the source row."
+            ],
+            "style": [],
+            "advanced": []
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-cards-root",
+            "source_pattern": "card-grid",
+            "chosen": {
+              "kind": "container-pattern",
+              "widget": null,
+              "pattern": "card-grid",
+              "title": "Card Group (container of cards)",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:fail",
+              "control-combination:pass",
+              "container-reconstruction:pass",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [
+              "loop-grid"
+            ],
+            "traceability": "traced"
+          }
+        },
+        {
+          "where": "section-0:container",
+          "keys": [
+            "advanced_matching",
+            "comp",
+            "confidence",
+            "decision",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "mapping_ref",
+            "native",
+            "notes",
+            "property_assignments",
+            "responsive_decisions",
+            "responsive_gaps",
+            "widgetKey"
+          ],
+          "native": {
+            "content": [
+              "Direction: row with Wrap on (or a Grid container) so the cards reflow per breakpoint.",
+              "Items Gap: set from the captured gap of the source row."
+            ],
+            "style": [],
+            "advanced": []
+          },
+          "gaps": [],
+          "notes": []
+        },
+        {
+          "where": "section-0",
+          "keys": [
+            "absence_record",
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "container",
+          "kind": "container",
+          "title": "Flexbox Container",
+          "menuHint": "Layout > Container",
+          "reason": "Captured evidence: captured type \"card\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content.",
+          "limitations": [
+            "Multiple box-shadow layers: The native Box Shadow control holds one shadow layer only.",
+            "Backdrop filter (frosted glass): No native control blurs what is behind a container.",
+            "Clip-path shapes and slanted edges: Native controls cannot cut a container into a polygon or diagonal edge.",
+            "Aspect ratio lock: Containers size by width and min-height; there is no native aspect-ratio field.",
+            "Masonry flow and subgrid: Flex containers cannot do true masonry columns or subgrid alignment.",
+            "Container queries: Elementor responsive controls are viewport breakpoints, not container queries."
+          ],
+          "native": {
+            "content": [
+              "Direction (flex_direction): column",
+              "Items Gap (flex_gap): 12px",
+              "Width (width): about 600px at the capture viewport"
+            ],
+            "style": [
+              "Background Color (background_color): rgb(255, 255, 255)",
+              "Border Radius (border_radius): 16px",
+              "Box Shadow (box_shadow_box_shadow): 0 8px 24px rgba(15, 23, 42, 0.08) (enter the values in the Box Shadow group)"
+            ],
+            "advanced": [
+              "Padding (padding): 24px"
+            ]
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-card-1",
+            "source_pattern": "card",
+            "chosen": {
+              "kind": "container-pattern",
+              "widget": null,
+              "pattern": "generic-content-stack",
+              "title": "Flexbox Container",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:fail",
+              "control-combination:pass",
+              "container-reconstruction:pass",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        },
+        {
+          "where": "section-0",
+          "keys": [
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_conflicts",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "partial_coverage",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "heading",
+          "kind": "widget",
+          "title": "Heading",
+          "menuHint": "Elements > General > Heading",
+          "reason": "Captured evidence: captured type \"heading\" (type table); source tag <h3>; captured text \"First card\". The Heading widget (heading) is chosen because its profile records: Prints a single HTML heading element. Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Prints a single HTML heading element. The title text passes through the dynamic-tags and link logic: when a link URL is set, the whole title is wrapped in an anchor. The header_size control only changes the tag (h1 to h6, div, span, p), never the styling, so visual size is fully controlled by the typography settings.",
+          "limitations": [
+            "No built-in per-word styling: accent words need inline HTML spans inside the title.",
+            "Text shadow and stroke are style-only; the tag choice has no SEO protection, an h1 can be placed many times."
+          ],
+          "native": {
+            "content": [
+              "Title: \"First card\"",
+              "HTML Tag: H3"
+            ],
+            "style": [
+              "Typography: Font Size (typography_font_size): 20px",
+              "Typography: Font Weight (typography_font_weight): 700"
+            ],
+            "advanced": []
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-card-1-h",
+            "source_pattern": "heading",
+            "chosen": {
+              "kind": "widget",
+              "widget": "heading",
+              "pattern": "heading",
+              "title": "Heading",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:pass",
+              "control-combination:pass",
+              "container-reconstruction:not-applicable",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        },
+        {
+          "where": "section-0",
+          "keys": [
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_conflicts",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "partial_coverage",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "text-editor",
+          "kind": "widget",
+          "title": "Text Editor",
+          "menuHint": "Elements > General > Text Editor",
+          "reason": "Captured evidence: captured type \"text\" (type table); source tag <p>; captured text \"Card body text.\". The Text Editor widget (text-editor) is chosen because its profile records: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve... Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve). Drop cap is implemented with a CSS class plus a first-letter rule rather than markup changes.",
+          "limitations": [
+            "Pasted inline styles inside the content override the widget style controls.",
+            "Shortcodes inside the content run at render, so a broken shortcode plugin breaks this widget's output."
+          ],
+          "native": {
+            "content": [
+              "Text: \"Card body text.\" (keep the same paragraphs and inline links from the source)"
+            ],
+            "style": [
+              "Typography: Font Size (typography_font_size): 15px"
+            ],
+            "advanced": []
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-card-1-p",
+            "source_pattern": "text",
+            "chosen": {
+              "kind": "widget",
+              "widget": "text-editor",
+              "pattern": "text",
+              "title": "Text Editor",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:pass",
+              "control-combination:pass",
+              "container-reconstruction:not-applicable",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        },
+        {
+          "where": "section-0",
+          "keys": [
+            "absence_record",
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "container",
+          "kind": "container",
+          "title": "Flexbox Container",
+          "menuHint": "Layout > Container",
+          "reason": "Captured evidence: captured type \"card\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content.",
+          "limitations": [
+            "Multiple box-shadow layers: The native Box Shadow control holds one shadow layer only.",
+            "Backdrop filter (frosted glass): No native control blurs what is behind a container.",
+            "Clip-path shapes and slanted edges: Native controls cannot cut a container into a polygon or diagonal edge.",
+            "Aspect ratio lock: Containers size by width and min-height; there is no native aspect-ratio field.",
+            "Masonry flow and subgrid: Flex containers cannot do true masonry columns or subgrid alignment.",
+            "Container queries: Elementor responsive controls are viewport breakpoints, not container queries."
+          ],
+          "native": {
+            "content": [
+              "Direction (flex_direction): column",
+              "Items Gap (flex_gap): 12px",
+              "Width (width): about 600px at the capture viewport"
+            ],
+            "style": [
+              "Background Color (background_color): rgb(255, 255, 255)",
+              "Border Radius (border_radius): 16px",
+              "Box Shadow (box_shadow_box_shadow): 0 8px 24px rgba(15, 23, 42, 0.08) (enter the values in the Box Shadow group)"
+            ],
+            "advanced": [
+              "Padding (padding): 24px"
+            ]
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-card-2",
+            "source_pattern": "card",
+            "chosen": {
+              "kind": "container-pattern",
+              "widget": null,
+              "pattern": "generic-content-stack",
+              "title": "Flexbox Container",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:fail",
+              "control-combination:pass",
+              "container-reconstruction:pass",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        },
+        {
+          "where": "section-0",
+          "keys": [
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_conflicts",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "partial_coverage",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "heading",
+          "kind": "widget",
+          "title": "Heading",
+          "menuHint": "Elements > General > Heading",
+          "reason": "Captured evidence: captured type \"heading\" (type table); source tag <h3>; captured text \"Second card\". The Heading widget (heading) is chosen because its profile records: Prints a single HTML heading element. Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Prints a single HTML heading element. The title text passes through the dynamic-tags and link logic: when a link URL is set, the whole title is wrapped in an anchor. The header_size control only changes the tag (h1 to h6, div, span, p), never the styling, so visual size is fully controlled by the typography settings.",
+          "limitations": [
+            "No built-in per-word styling: accent words need inline HTML spans inside the title.",
+            "Text shadow and stroke are style-only; the tag choice has no SEO protection, an h1 can be placed many times."
+          ],
+          "native": {
+            "content": [
+              "Title: \"Second card\"",
+              "HTML Tag: H3"
+            ],
+            "style": [
+              "Typography: Font Size (typography_font_size): 20px",
+              "Typography: Font Weight (typography_font_weight): 700"
+            ],
+            "advanced": []
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-card-2-h",
+            "source_pattern": "heading",
+            "chosen": {
+              "kind": "widget",
+              "widget": "heading",
+              "pattern": "heading",
+              "title": "Heading",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:pass",
+              "control-combination:pass",
+              "container-reconstruction:not-applicable",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        },
+        {
+          "where": "section-0",
+          "keys": [
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_conflicts",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "partial_coverage",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "text-editor",
+          "kind": "widget",
+          "title": "Text Editor",
+          "menuHint": "Elements > General > Text Editor",
+          "reason": "Captured evidence: captured type \"text\" (type table); source tag <p>; captured text \"Card body text.\". The Text Editor widget (text-editor) is chosen because its profile records: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve... Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve). Drop cap is implemented with a CSS class plus a first-letter rule rather than markup changes.",
+          "limitations": [
+            "Pasted inline styles inside the content override the widget style controls.",
+            "Shortcodes inside the content run at render, so a broken shortcode plugin breaks this widget's output."
+          ],
+          "native": {
+            "content": [
+              "Text: \"Card body text.\" (keep the same paragraphs and inline links from the source)"
+            ],
+            "style": [
+              "Typography: Font Size (typography_font_size): 15px"
+            ],
+            "advanced": []
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-card-2-p",
+            "source_pattern": "text",
+            "chosen": {
+              "kind": "widget",
+              "widget": "text-editor",
+              "pattern": "text",
+              "title": "Text Editor",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:pass",
+              "control-combination:pass",
+              "container-reconstruction:not-applicable",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        },
+        {
+          "where": "section-0",
+          "keys": [
+            "absence_record",
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "container",
+          "kind": "container",
+          "title": "Flexbox Container",
+          "menuHint": "Layout > Container",
+          "reason": "Captured evidence: captured type \"card\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content.",
+          "limitations": [
+            "Multiple box-shadow layers: The native Box Shadow control holds one shadow layer only.",
+            "Backdrop filter (frosted glass): No native control blurs what is behind a container.",
+            "Clip-path shapes and slanted edges: Native controls cannot cut a container into a polygon or diagonal edge.",
+            "Aspect ratio lock: Containers size by width and min-height; there is no native aspect-ratio field.",
+            "Masonry flow and subgrid: Flex containers cannot do true masonry columns or subgrid alignment.",
+            "Container queries: Elementor responsive controls are viewport breakpoints, not container queries."
+          ],
+          "native": {
+            "content": [
+              "Direction (flex_direction): column",
+              "Items Gap (flex_gap): 12px",
+              "Width (width): about 600px at the capture viewport"
+            ],
+            "style": [
+              "Background Color (background_color): rgb(255, 255, 255)",
+              "Border Radius (border_radius): 16px",
+              "Box Shadow (box_shadow_box_shadow): 0 8px 24px rgba(15, 23, 42, 0.08) (enter the values in the Box Shadow group)"
+            ],
+            "advanced": [
+              "Padding (padding): 24px"
+            ]
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-card-3",
+            "source_pattern": "card",
+            "chosen": {
+              "kind": "container-pattern",
+              "widget": null,
+              "pattern": "generic-content-stack",
+              "title": "Flexbox Container",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:fail",
+              "control-combination:pass",
+              "container-reconstruction:pass",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        },
+        {
+          "where": "section-0",
+          "keys": [
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_conflicts",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "partial_coverage",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "heading",
+          "kind": "widget",
+          "title": "Heading",
+          "menuHint": "Elements > General > Heading",
+          "reason": "Captured evidence: captured type \"heading\" (type table); source tag <h3>; captured text \"Third card\". The Heading widget (heading) is chosen because its profile records: Prints a single HTML heading element. Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Prints a single HTML heading element. The title text passes through the dynamic-tags and link logic: when a link URL is set, the whole title is wrapped in an anchor. The header_size control only changes the tag (h1 to h6, div, span, p), never the styling, so visual size is fully controlled by the typography settings.",
+          "limitations": [
+            "No built-in per-word styling: accent words need inline HTML spans inside the title.",
+            "Text shadow and stroke are style-only; the tag choice has no SEO protection, an h1 can be placed many times."
+          ],
+          "native": {
+            "content": [
+              "Title: \"Third card\"",
+              "HTML Tag: H3"
+            ],
+            "style": [
+              "Typography: Font Size (typography_font_size): 20px",
+              "Typography: Font Weight (typography_font_weight): 700"
+            ],
+            "advanced": []
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-card-3-h",
+            "source_pattern": "heading",
+            "chosen": {
+              "kind": "widget",
+              "widget": "heading",
+              "pattern": "heading",
+              "title": "Heading",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:pass",
+              "control-combination:pass",
+              "container-reconstruction:not-applicable",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        },
+        {
+          "where": "section-0",
+          "keys": [
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_conflicts",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "partial_coverage",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "text-editor",
+          "kind": "widget",
+          "title": "Text Editor",
+          "menuHint": "Elements > General > Text Editor",
+          "reason": "Captured evidence: captured type \"text\" (type table); source tag <p>; captured text \"Card body text.\". The Text Editor widget (text-editor) is chosen because its profile records: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve... Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve). Drop cap is implemented with a CSS class plus a first-letter rule rather than markup changes.",
+          "limitations": [
+            "Pasted inline styles inside the content override the widget style controls.",
+            "Shortcodes inside the content run at render, so a broken shortcode plugin breaks this widget's output."
+          ],
+          "native": {
+            "content": [
+              "Text: \"Card body text.\" (keep the same paragraphs and inline links from the source)"
+            ],
+            "style": [
+              "Typography: Font Size (typography_font_size): 15px"
+            ],
+            "advanced": []
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-card-3-p",
+            "source_pattern": "text",
+            "chosen": {
+              "kind": "widget",
+              "widget": "text-editor",
+              "pattern": "text",
+              "title": "Text Editor",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:pass",
+              "control-combination:pass",
+              "container-reconstruction:not-applicable",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        }
+      ],
+      "prompt_widget_block_lines": [
+        "- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).",
+        "- Build as: Flexbox Container (Layout > Container)",
+        "- Why this structure: Captured evidence: captured type \"card\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.",
+        "- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).",
+        "- What it can do: Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content. [capability source: container profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]",
+        "- Known limits (from the profile record named above; baseline facts, unverified for the target):",
+        "- Widget: Heading (Elements > General > Heading)",
+        "- Why this widget: Captured evidence: captured type \"heading\" (type table); source tag <h3>; captured text \"First card\". The Heading widget (heading) is chosen because its profile records: Prints a single HTML heading element. Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+        "- Knowledge source: pack record \"heading\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).",
+        "- What it can do: Prints a single HTML heading element. The title text passes through the dynamic-tags and link logic: when a link URL is set, the whole title is wrapped in an anchor. The header_size control only changes the tag (h1 to h6, div, span, p), never the styling, so visual size is fully controlled by the typography settings. [capability source: pack record \"heading\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]",
+        "- Known limits (from the profile record named above; baseline facts, unverified for the target):",
+        "- Widget: Text Editor (Elements > General > Text Editor)",
+        "- Why this widget: Captured evidence: captured type \"text\" (type table); source tag <p>; captured text \"Card body text.\". The Text Editor widget (text-editor) is chosen because its profile records: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve... Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+        "- Knowledge source: pack record \"text-editor\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).",
+        "- What it can do: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve). Drop cap is implemented with a CSS class plus a first-letter rule rather than markup changes. [capability source: pack record \"text-editor\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]",
+        "- Known limits (from the profile record named above; baseline facts, unverified for the target):",
+        "- Build as: Flexbox Container (Layout > Container)",
+        "- Why this structure: Captured evidence: captured type \"card\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.",
+        "- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).",
+        "- What it can do: Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content. [capability source: container profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]",
+        "- Known limits (from the profile record named above; baseline facts, unverified for the target):",
+        "- Widget: Heading (Elements > General > Heading)",
+        "- Why this widget: Captured evidence: captured type \"heading\" (type table); source tag <h3>; captured text \"Second card\". The Heading widget (heading) is chosen because its profile records: Prints a single HTML heading element. Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+        "- Knowledge source: pack record \"heading\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).",
+        "- What it can do: Prints a single HTML heading element. The title text passes through the dynamic-tags and link logic: when a link URL is set, the whole title is wrapped in an anchor. The header_size control only changes the tag (h1 to h6, div, span, p), never the styling, so visual size is fully controlled by the typography settings. [capability source: pack record \"heading\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]",
+        "- Known limits (from the profile record named above; baseline facts, unverified for the target):",
+        "- Widget: Text Editor (Elements > General > Text Editor)",
+        "- Why this widget: Captured evidence: captured type \"text\" (type table); source tag <p>; captured text \"Card body text.\". The Text Editor widget (text-editor) is chosen because its profile records: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve... Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+        "- Knowledge source: pack record \"text-editor\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).",
+        "- What it can do: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve). Drop cap is implemented with a CSS class plus a first-letter rule rather than markup changes. [capability source: pack record \"text-editor\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]",
+        "- Known limits (from the profile record named above; baseline facts, unverified for the target):",
+        "- Build as: Flexbox Container (Layout > Container)",
+        "- Why this structure: Captured evidence: captured type \"card\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.",
+        "- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).",
+        "- What it can do: Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content. [capability source: container profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]",
+        "- Known limits (from the profile record named above; baseline facts, unverified for the target):",
+        "- Widget: Heading (Elements > General > Heading)",
+        "- Why this widget: Captured evidence: captured type \"heading\" (type table); source tag <h3>; captured text \"Third card\". The Heading widget (heading) is chosen because its profile records: Prints a single HTML heading element. Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+        "- Knowledge source: pack record \"heading\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).",
+        "- What it can do: Prints a single HTML heading element. The title text passes through the dynamic-tags and link logic: when a link URL is set, the whole title is wrapped in an anchor. The header_size control only changes the tag (h1 to h6, div, span, p), never the styling, so visual size is fully controlled by the typography settings. [capability source: pack record \"heading\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]",
+        "- Known limits (from the profile record named above; baseline facts, unverified for the target):",
+        "- Widget: Text Editor (Elements > General > Text Editor)",
+        "- Why this widget: Captured evidence: captured type \"text\" (type table); source tag <p>; captured text \"Card body text.\". The Text Editor widget (text-editor) is chosen because its profile records: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve... Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+        "- Knowledge source: pack record \"text-editor\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).",
+        "- What it can do: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve). Drop cap is implemented with a CSS class plus a first-letter rule rather than markup changes. [capability source: pack record \"text-editor\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]",
+        "- Known limits (from the profile record named above; baseline facts, unverified for the target):"
+      ],
+      "prompt": "# PixelForge Master Build Prompt\n\nSource: https://example.invalid/fabricated\nPage title: Fabricated\nCapture ID: pf-fabricated-knowledge-baseline\nGenerated: <normalised>\nPage type: page with 1 body sections (1 card-group).\n\n**Build rules (read first):** For every element, first use Elementor and Elementor Pro native widget settings. Only where native settings cannot reach the source design, use the Custom CSS block given with that element, pasted into that widget under Advanced > Custom CSS. The Elementor HTML widget is never used and never recommended, because content inside it can only be edited by editing code. All headings, text, images, buttons and form fields stay editable in their widget Content settings. Every widget block below states what the widget can do, its known limits from the Elementor Knowledge Pack, and why it was chosen, so no separate Elementor knowledge is needed to follow this prompt.\n\n## Part 1: Global setup\n\n1. Create the page as a draft. Set the page template to **Elementor Full Width** (Page Attributes, Template). Use Elementor Canvas only if the source page has no header or footer of its own and the theme header must disappear completely.\n2. Open the page with Elementor and keep the Navigator (F11) open while building.\n   - Knowledge Pack version: kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4 (pack schema 1.0). This is the knowledge identity, separate from the PixelForge extension version.\n   - Baseline environment the pack was observed in: Elementor 4.4.3, Elementor Pro 4.4.2, WordPress 7.2, PHP 8.3.37, theme Hello Elementor Child 2.0.0, dumped 2026-12-10. Baseline facts are unverified for the target until target evidence exists: they describe the pack source environment only, are not target settings, and the baseline inventory is not a live inspection of the destination site.\n   - Please confirm the target versions before building: open the destination site dashboard and check the installed Elementor version and Elementor Pro version (or confirm Pro is absent). Until then, widgets and controls newer than the target may not exist there, and every Pro-dependent instruction below stays flagged with its fallback.\n3. Responsive evidence. Four different things are kept apart in this prompt: test widths sampled, authored source breakpoints, observed change ranges, and the baseline Elementor device model. A test width is never a breakpoint.\n   - Widths tested: Not Detected. Responsive Scan status is not-run; only the base capture viewport was measured, so no width below is presented as tested. Run Responsive Scan for measured responsive evidence.\n   - Authored breakpoints: none confirmed or unverified in this capture (Not Detected). No exact source threshold is claimed.\n   - Observed change ranges: Not Detected (no widths were measured).\n   - Baseline Elementor device model (unverified for the target site): Widescreen 2400 px min-width, Desktop base, Laptop 1366 px, Tablet Extra 1200 px, Tablet 1024 px, Mobile Extra 880 px, Mobile 767 px. These baseline Elementor device model values are the Knowledge Pack source-environment values, not target settings. Do not set them on the target as confirmed settings: verify which devices are enabled on the target and at which values first.  (Additional Custom Breakpoints under Elementor, Settings, Advanced). Per-device values below name the setting key and device suffix, for example typography_font_size_tablet, and the tested width behind each value.\n   - Target environment: not declared and not detected. Before building, confirm on the destination site: Elementor version, whether Elementor Pro is present, which breakpoints are enabled and at what values, whether Custom CSS is available, whether Theme Builder is available, and whether the editor is the classic or Atomic editor (this plan assumes classic containers and widgets, unverified for the target). Every Pro widget, Custom CSS block, Motion Effects setting, Theme Builder instruction and breakpoint value in this prompt is unverified for the target until then, with the fallback named per element. The baseline Knowledge Pack inventory is not a live inspection of the destination site. Scoped-media-query recommendations stay valid regardless of device enablement.\n6. Site Settings, Layout: the widest captured content spans about 1440 px. If the source design is boxed, set the container width close to the captured content width of the sections (see each section container values); if sections run edge to edge, keep Full Width containers and control width with padding.\n\n## Part 2: Page sections (build in this order)\n\n### Section 1: card-group (card-group, detection confidence 0.9)\n\n**Container hierarchy**\n- Container (section root)\n  - Container\n    - Heading: \"First card\"\n    - Text Editor: \"Card body text.\"\n  - Container\n    - Heading: \"Second card\"\n    - Text Editor: \"Card body text.\"\n  - Container\n    - Heading: \"Third card\"\n    - Text Editor: \"Card body text.\"\n\n**Section container**\n- Container: Flexbox Container (Layout > Container), added as a top level container.\n- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).\n- Content settings:\n  - Direction: row with Wrap on (or a Grid container) so the cards reflow per breakpoint.\n  - Items Gap: set from the captured gap of the source row.\n- Tablet and mobile behaviour: Not Detected (Responsive Scan status not-run; no widths were measured for this section).\n\n**Element 1.1: Flexbox Container**\n- Build as: Flexbox Container (Layout > Container)\n- Why this structure: Captured evidence: captured type \"card\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.\n- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).\n- What it can do: Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content. [capability source: container profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]\n- Known limits (from the profile record named above; baseline facts, unverified for the target):\n  - Multiple box-shadow layers: The native Box Shadow control holds one shadow layer only. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Backdrop filter (frosted glass): No native control blurs what is behind a container. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Clip-path shapes and slanted edges: Native controls cannot cut a container into a polygon or diagonal edge. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Aspect ratio lock: Containers size by width and min-height; there is no native aspect-ratio field. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Masonry flow and subgrid: Flex containers cannot do true masonry columns or subgrid alignment. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Container queries: Elementor responsive controls are viewport breakpoints, not container queries. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n- Content settings:\n  - Direction (flex_direction): column\n  - Items Gap (flex_gap): 12px\n  - Width (width): about 600px at the capture viewport\n- Style settings:\n  - Background Color (background_color): rgb(255, 255, 255)\n  - Border Radius (border_radius): 16px\n  - Box Shadow (box_shadow_box_shadow): 0 8px 24px rgba(15, 23, 42, 0.08) (enter the values in the Box Shadow group)\n- Advanced settings:\n  - Padding (padding): 24px\n\n**Element 1.2: Heading - \"First card\"**\n- Widget: Heading (Elements > General > Heading)\n- Why this widget: Captured evidence: captured type \"heading\" (type table); source tag <h3>; captured text \"First card\". The Heading widget (heading) is chosen because its profile records: Prints a single HTML heading element. Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.\n- Knowledge source: pack record \"heading\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).\n- What it can do: Prints a single HTML heading element. The title text passes through the dynamic-tags and link logic: when a link URL is set, the whole title is wrapped in an anchor. The header_size control only changes the tag (h1 to h6, div, span, p), never the styling, so visual size is fully controlled by the typography settings. [capability source: pack record \"heading\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]\n- Known limits (from the profile record named above; baseline facts, unverified for the target):\n  - No built-in per-word styling: accent words need inline HTML spans inside the title. (source: pack behaviour limitations, pack record \"heading\")\n  - Text shadow and stroke are style-only; the tag choice has no SEO protection, an h1 can be placed many times. (source: pack behaviour limitations, pack record \"heading\")\n- Content settings:\n  - Title: \"First card\"\n  - HTML Tag: H3\n- Style settings:\n  - Typography: Font Size (typography_font_size): 20px\n  - Typography: Font Weight (typography_font_weight): 700\n\n**Element 1.3: Text Editor - \"Card body text.\"**\n- Widget: Text Editor (Elements > General > Text Editor)\n- Why this widget: Captured evidence: captured type \"text\" (type table); source tag <p>; captured text \"Card body text.\". The Text Editor widget (text-editor) is chosen because its profile records: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve... Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.\n- Knowledge source: pack record \"text-editor\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).\n- What it can do: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve). Drop cap is implemented with a CSS class plus a first-letter rule rather than markup changes. [capability source: pack record \"text-editor\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]\n- Known limits (from the profile record named above; baseline facts, unverified for the target):\n  - Pasted inline styles inside the content override the widget style controls. (source: pack behaviour limitations, pack record \"text-editor\")\n  - Shortcodes inside the content run at render, so a broken shortcode plugin breaks this widget's output. (source: pack behaviour limitations, pack record \"text-editor\")\n- Content settings:\n  - Text: \"Card body text.\" (keep the same paragraphs and inline links from the source)\n- Style settings:\n  - Typography: Font Size (typography_font_size): 15px\n\n**Element 1.4: Flexbox Container**\n- Build as: Flexbox Container (Layout > Container)\n- Why this structure: Captured evidence: captured type \"card\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.\n- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).\n- What it can do: Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content. [capability source: container profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]\n- Known limits (from the profile record named above; baseline facts, unverified for the target):\n  - Multiple box-shadow layers: The native Box Shadow control holds one shadow layer only. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Backdrop filter (frosted glass): No native control blurs what is behind a container. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Clip-path shapes and slanted edges: Native controls cannot cut a container into a polygon or diagonal edge. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Aspect ratio lock: Containers size by width and min-height; there is no native aspect-ratio field. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Masonry flow and subgrid: Flex containers cannot do true masonry columns or subgrid alignment. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Container queries: Elementor responsive controls are viewport breakpoints, not container queries. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n- Content settings:\n  - Direction (flex_direction): column\n  - Items Gap (flex_gap): 12px\n  - Width (width): about 600px at the capture viewport\n- Style settings:\n  - Background Color (background_color): rgb(255, 255, 255)\n  - Border Radius (border_radius): 16px\n  - Box Shadow (box_shadow_box_shadow): 0 8px 24px rgba(15, 23, 42, 0.08) (enter the values in the Box Shadow group)\n- Advanced settings:\n  - Padding (padding): 24px\n\n**Element 1.5: Heading - \"Second card\"**\n- Widget: Heading (Elements > General > Heading)\n- Why this widget: Captured evidence: captured type \"heading\" (type table); source tag <h3>; captured text \"Second card\". The Heading widget (heading) is chosen because its profile records: Prints a single HTML heading element. Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.\n- Knowledge source: pack record \"heading\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).\n- What it can do: Prints a single HTML heading element. The title text passes through the dynamic-tags and link logic: when a link URL is set, the whole title is wrapped in an anchor. The header_size control only changes the tag (h1 to h6, div, span, p), never the styling, so visual size is fully controlled by the typography settings. [capability source: pack record \"heading\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]\n- Known limits (from the profile record named above; baseline facts, unverified for the target):\n  - No built-in per-word styling: accent words need inline HTML spans inside the title. (source: pack behaviour limitations, pack record \"heading\")\n  - Text shadow and stroke are style-only; the tag choice has no SEO protection, an h1 can be placed many times. (source: pack behaviour limitations, pack record \"heading\")\n- Content settings:\n  - Title: \"Second card\"\n  - HTML Tag: H3\n- Style settings:\n  - Typography: Font Size (typography_font_size): 20px\n  - Typography: Font Weight (typography_font_weight): 700\n\n**Element 1.6: Text Editor - \"Card body text.\"**\n- Widget: Text Editor (Elements > General > Text Editor)\n- Why this widget: Captured evidence: captured type \"text\" (type table); source tag <p>; captured text \"Card body text.\". The Text Editor widget (text-editor) is chosen because its profile records: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve... Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.\n- Knowledge source: pack record \"text-editor\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).\n- What it can do: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve). Drop cap is implemented with a CSS class plus a first-letter rule rather than markup changes. [capability source: pack record \"text-editor\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]\n- Known limits (from the profile record named above; baseline facts, unverified for the target):\n  - Pasted inline styles inside the content override the widget style controls. (source: pack behaviour limitations, pack record \"text-editor\")\n  - Shortcodes inside the content run at render, so a broken shortcode plugin breaks this widget's output. (source: pack behaviour limitations, pack record \"text-editor\")\n- Content settings:\n  - Text: \"Card body text.\" (keep the same paragraphs and inline links from the source)\n- Style settings:\n  - Typography: Font Size (typography_font_size): 15px\n\n**Element 1.7: Flexbox Container**\n- Build as: Flexbox Container (Layout > Container)\n- Why this structure: Captured evidence: captured type \"card\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.\n- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).\n- What it can do: Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content. [capability source: container profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]\n- Known limits (from the profile record named above; baseline facts, unverified for the target):\n  - Multiple box-shadow layers: The native Box Shadow control holds one shadow layer only. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Backdrop filter (frosted glass): No native control blurs what is behind a container. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Clip-path shapes and slanted edges: Native controls cannot cut a container into a polygon or diagonal edge. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Aspect ratio lock: Containers size by width and min-height; there is no native aspect-ratio field. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Masonry flow and subgrid: Flex containers cannot do true masonry columns or subgrid alignment. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Container queries: Elementor responsive controls are viewport breakpoints, not container queries. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n- Content settings:\n  - Direction (flex_direction): column\n  - Items Gap (flex_gap): 12px\n  - Width (width): about 600px at the capture viewport\n- Style settings:\n  - Background Color (background_color): rgb(255, 255, 255)\n  - Border Radius (border_radius): 16px\n  - Box Shadow (box_shadow_box_shadow): 0 8px 24px rgba(15, 23, 42, 0.08) (enter the values in the Box Shadow group)\n- Advanced settings:\n  - Padding (padding): 24px\n\n**Element 1.8: Heading - \"Third card\"**\n- Widget: Heading (Elements > General > Heading)\n- Why this widget: Captured evidence: captured type \"heading\" (type table); source tag <h3>; captured text \"Third card\". The Heading widget (heading) is chosen because its profile records: Prints a single HTML heading element. Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.\n- Knowledge source: pack record \"heading\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).\n- What it can do: Prints a single HTML heading element. The title text passes through the dynamic-tags and link logic: when a link URL is set, the whole title is wrapped in an anchor. The header_size control only changes the tag (h1 to h6, div, span, p), never the styling, so visual size is fully controlled by the typography settings. [capability source: pack record \"heading\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]\n- Known limits (from the profile record named above; baseline facts, unverified for the target):\n  - No built-in per-word styling: accent words need inline HTML spans inside the title. (source: pack behaviour limitations, pack record \"heading\")\n  - Text shadow and stroke are style-only; the tag choice has no SEO protection, an h1 can be placed many times. (source: pack behaviour limitations, pack record \"heading\")\n- Content settings:\n  - Title: \"Third card\"\n  - HTML Tag: H3\n- Style settings:\n  - Typography: Font Size (typography_font_size): 20px\n  - Typography: Font Weight (typography_font_weight): 700\n\n**Element 1.9: Text Editor - \"Card body text.\"**\n- Widget: Text Editor (Elements > General > Text Editor)\n- Why this widget: Captured evidence: captured type \"text\" (type table); source tag <p>; captured text \"Card body text.\". The Text Editor widget (text-editor) is chosen because its profile records: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve... Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.\n- Knowledge source: pack record \"text-editor\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).\n- What it can do: Prints the editor content through WordPress content filters (wpautop behaviour depends on context, shortcodes are expanded, oEmbeds resolve). Drop cap is implemented with a CSS class plus a first-letter rule rather than markup changes. [capability source: pack record \"text-editor\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]\n- Known limits (from the profile record named above; baseline facts, unverified for the target):\n  - Pasted inline styles inside the content override the widget style controls. (source: pack behaviour limitations, pack record \"text-editor\")\n  - Shortcodes inside the content run at render, so a broken shortcode plugin breaks this widget's output. (source: pack behaviour limitations, pack record \"text-editor\")\n- Content settings:\n  - Text: \"Card body text.\" (keep the same paragraphs and inline links from the source)\n- Style settings:\n  - Typography: Font Size (typography_font_size): 15px\n\n## Part 3: Limitations and QA checklist\n\n**Mapping summary (from the decision records in the Blueprint)**\n- Decisions recorded: 10 (confidence: `Medium` x10).\n- Widgets chosen (slug, decision confidence): `heading (Medium)` x3, `text-editor (Medium)` x3.\n- Container patterns used: `card-grid` x1, `generic-content-stack` x3.\n- Addon dependencies: 0 justified recommendation(s); detail and page dependency summary are in the limitations below. Nothing third-party is assumed installed.\n- Gaps left to scoped Custom CSS: 0 classified gap(s), each named in its element block with the limitation it covers and its Custom CSS availability gate.\n- Unverified for the target: 10 decision(s) depend on target facts that are neither declared nor detected (flagged per element with fallbacks); 0 decision(s) depend on something known absent on the target and were rerouted or recorded unfillable.\n\n**Limitations found during capture and mapping**\n- Mapping QA self-checks: 9 pass, 0 fail, 1 not-applicable (Elementor mapping QA, v4 24.3; per-check detail in the Blueprint capture_qa record, group mapping).\n- Addon dependencies: none. Native coverage was sufficient on this page, so no addon recommendation is made and no dependency is introduced.\n- No header was captured for this page, so this prompt has no header build part. Build the header from the target site existing Theme Builder header.\n- No footer was captured for this page, so this prompt has no footer build part.\n- Form backends, logins, checkout and search behaviour are never cloned; only the front end look is rebuilt.\n- Complex JavaScript animation, canvas and WebGL effects are approximated or left out; they are flagged where detected.\n- No screenshot evidence was captured with this Blueprint; compare the clone against the live source page.\n\n**QA checklist before calling it done**\n- [ ] Responsive widths: Not Detected. No test width was measured in this capture, so compare the clone against the source by eye at widths you choose and run Responsive Scan before calling responsive behaviour done.\n- [ ] At each checked width, confirm the header navigation mode, grid/flex stacking, typography, image crop and footer stacking match the observed change records in Part 1 and each section summary.\n- [ ] Check hover and focus states of buttons, links, cards and menu items against the source.\n- [ ] Check spacing: section padding, gaps and margins at every breakpoint in the per device tables.\n- [ ] Open every widget and confirm the content (text, image, link, form fields) is editable in its Content tab.\n- [ ] Confirm every element in the Navigator tree is a native container or a native widget from the classic whitelist, with content editable in its Content tab.\n- [ ] Test the form with a real submission to the chosen backend.\n"
+    },
+    "form": {
+      "widget_choices": [
+        "container",
+        "form"
+      ],
+      "mapped": [
+        {
+          "where": "section-0:root",
+          "keys": [
+            "absence_record",
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "container",
+          "kind": "container",
+          "title": "Flexbox Container",
+          "menuHint": "Layout > Container",
+          "reason": "Captured evidence: captured type \"section\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content.",
+          "limitations": [
+            "Multiple box-shadow layers: The native Box Shadow control holds one shadow layer only.",
+            "Backdrop filter (frosted glass): No native control blurs what is behind a container.",
+            "Clip-path shapes and slanted edges: Native controls cannot cut a container into a polygon or diagonal edge.",
+            "Aspect ratio lock: Containers size by width and min-height; there is no native aspect-ratio field.",
+            "Masonry flow and subgrid: Flex containers cannot do true masonry columns or subgrid alignment.",
+            "Container queries: Elementor responsive controls are viewport breakpoints, not container queries."
+          ],
+          "native": {
+            "content": [
+              "Width (width): about 600px at the capture viewport"
+            ],
+            "style": [],
+            "advanced": [
+              "Padding (padding): 64px 24px"
+            ]
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-form-root",
+            "source_pattern": "section",
+            "chosen": {
+              "kind": "container-pattern",
+              "widget": null,
+              "pattern": "generic-content-stack",
+              "title": "Flexbox Container",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:fail",
+              "control-combination:pass",
+              "container-reconstruction:pass",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        },
+        {
+          "where": "section-0:container",
+          "keys": [
+            "advanced_matching",
+            "comp",
+            "confidence",
+            "decision",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "mapping_ref",
+            "native",
+            "notes",
+            "property_assignments",
+            "responsive_decisions",
+            "responsive_gaps",
+            "widgetKey"
+          ],
+          "native": {
+            "content": [
+              "Width (width): about 600px at the capture viewport"
+            ],
+            "style": [],
+            "advanced": [
+              "Padding (padding): 64px 24px"
+            ]
+          },
+          "gaps": [],
+          "notes": []
+        },
+        {
+          "where": "section-0",
+          "keys": [
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_conflicts",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "partial_coverage",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "form",
+          "kind": "widget",
+          "title": "Form",
+          "menuHint": "Elements > Pro > Form",
+          "reason": "Captured evidence: captured type \"form\" (type table); source tag <form>. The Form widget (form) is chosen because its profile records: Full form builder: a repeater of field items (20+ field types) rendered as a real <form> submitted by AJAX to Elementor Pro's form handler. Content stays in native editable fields. Availability gate: Pro availability is unverified for the target; if Pro is absent there, the fallback is addon-discussion \"form\". Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Full form builder: a repeater of field items (20+ field types) rendered as a real <form> submitted by AJAX to Elementor Pro's form handler. Actions after submit are a pipeline: email, email2, redirect, webhook, Mailchimp/ActiveCampaign/etc. integrations, popup open/close, and stored submissions when the feature is on.",
+          "limitations": [
+            "Submissions are only stored when the Submissions feature/database table is active; otherwise email/webhook are the only records.",
+            "File uploads land in wp-content/uploads/elementor/forms and need server rules to stay private.",
+            "No native conditional field logic; visibility conditions between fields need addons or custom JS.",
+            "Honeypot and time-based bot checks are basic; serious spam control needs reCAPTCHA keys configured."
+          ],
+          "native": {
+            "content": [
+              "Form Name: give it a name that matches its purpose on the page.",
+              "Fields: build the 3 captured fields in the exact order of the Form build detail at the end of this prompt.",
+              "Submit Button Text: \"Send message\""
+            ],
+            "style": [
+              "Field Text Color (field_text_color): rgb(17, 24, 39)",
+              "Field Typography: Font Size (field_typography_font_size): 16px"
+            ],
+            "advanced": []
+          },
+          "gaps": [],
+          "notes": [
+            "Backend decision needed: decide where submissions go (site inbox email, a CRM, or a webhook) and set it under Actions After Submit. A cloned look does not move the backend."
+          ],
+          "decision": {
+            "id": "dec-cmp-form",
+            "source_pattern": "form",
+            "chosen": {
+              "kind": "widget",
+              "widget": "form",
+              "pattern": "form",
+              "title": "Form",
+              "tier": "pro"
+            },
+            "checks": [
+              "native-control:pass",
+              "control-combination:pass",
+              "container-reconstruction:not-applicable",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        }
+      ],
+      "prompt_widget_block_lines": [
+        "- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).",
+        "- Widget: Form (Elements > Pro > Form)",
+        "- Why this widget: Captured evidence: captured type \"form\" (type table); source tag <form>. The Form widget (form) is chosen because its profile records: Full form builder: a repeater of field items (20+ field types) rendered as a real <form> submitted by AJAX to Elementor Pro's form handler. Content stays in native editable fields. Availability gate: Pro availability is unverified for the target; if Pro is absent there, the fallback is addon-discussion \"form\". Decision confidence Medium; target availability is unverified for the target site.",
+        "- Knowledge source: pack record \"form\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, enrichment-study, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).",
+        "- Target flag: this is an Elementor Pro widget. Its availability on the target is unverified; confirm Elementor Pro on the destination site. The baseline pack inventory is not a live inspection of that site. If Pro is absent there, the fallback is addon-discussion \"form\". Trade-off: no verified native form widget path without Elementor Pro; fields, validation and submission handling need a dedicated form plugin category or Pro added",
+        "- What it can do: Full form builder: a repeater of field items (20+ field types) rendered as a real <form> submitted by AJAX to Elementor Pro's form handler. Actions after submit are a pipeline: email, email2, redirect, webhook, Mailchimp/ActiveCampaign/etc. integrations, popup open/close, and stored submissions when the feature is on. [capability source: pack record \"form\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]",
+        "- Known limits (from the profile record named above; baseline facts, unverified for the target):"
+      ],
+      "prompt": "# PixelForge Master Build Prompt\n\nSource: https://example.invalid/fabricated\nPage title: Fabricated\nCapture ID: pf-fabricated-knowledge-baseline\nGenerated: <normalised>\nPage type: page with 1 body sections (1 form).\n\n**Build rules (read first):** For every element, first use Elementor and Elementor Pro native widget settings. Only where native settings cannot reach the source design, use the Custom CSS block given with that element, pasted into that widget under Advanced > Custom CSS. The Elementor HTML widget is never used and never recommended, because content inside it can only be edited by editing code. All headings, text, images, buttons and form fields stay editable in their widget Content settings. Every widget block below states what the widget can do, its known limits from the Elementor Knowledge Pack, and why it was chosen, so no separate Elementor knowledge is needed to follow this prompt.\n\n## Part 1: Global setup\n\n1. Create the page as a draft. Set the page template to **Elementor Full Width** (Page Attributes, Template). Use Elementor Canvas only if the source page has no header or footer of its own and the theme header must disappear completely.\n2. Open the page with Elementor and keep the Navigator (F11) open while building.\n   - Knowledge Pack version: kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4 (pack schema 1.0). This is the knowledge identity, separate from the PixelForge extension version.\n   - Baseline environment the pack was observed in: Elementor 4.4.3, Elementor Pro 4.4.2, WordPress 7.2, PHP 8.3.37, theme Hello Elementor Child 2.0.0, dumped 2026-12-10. Baseline facts are unverified for the target until target evidence exists: they describe the pack source environment only, are not target settings, and the baseline inventory is not a live inspection of the destination site.\n   - Please confirm the target versions before building: open the destination site dashboard and check the installed Elementor version and Elementor Pro version (or confirm Pro is absent). Until then, widgets and controls newer than the target may not exist there, and every Pro-dependent instruction below stays flagged with its fallback.\n3. Responsive evidence. Four different things are kept apart in this prompt: test widths sampled, authored source breakpoints, observed change ranges, and the baseline Elementor device model. A test width is never a breakpoint.\n   - Widths tested: Not Detected. Responsive Scan status is not-run; only the base capture viewport was measured, so no width below is presented as tested. Run Responsive Scan for measured responsive evidence.\n   - Authored breakpoints: none confirmed or unverified in this capture (Not Detected). No exact source threshold is claimed.\n   - Observed change ranges: Not Detected (no widths were measured).\n   - Baseline Elementor device model (unverified for the target site): Widescreen 2400 px min-width, Desktop base, Laptop 1366 px, Tablet Extra 1200 px, Tablet 1024 px, Mobile Extra 880 px, Mobile 767 px. These baseline Elementor device model values are the Knowledge Pack source-environment values, not target settings. Do not set them on the target as confirmed settings: verify which devices are enabled on the target and at which values first.  (Additional Custom Breakpoints under Elementor, Settings, Advanced). Per-device values below name the setting key and device suffix, for example typography_font_size_tablet, and the tested width behind each value.\n   - Target environment: not declared and not detected. Before building, confirm on the destination site: Elementor version, whether Elementor Pro is present, which breakpoints are enabled and at what values, whether Custom CSS is available, whether Theme Builder is available, and whether the editor is the classic or Atomic editor (this plan assumes classic containers and widgets, unverified for the target). Every Pro widget, Custom CSS block, Motion Effects setting, Theme Builder instruction and breakpoint value in this prompt is unverified for the target until then, with the fallback named per element. The baseline Knowledge Pack inventory is not a live inspection of the destination site. Scoped-media-query recommendations stay valid regardless of device enablement.\n6. Site Settings, Layout: the widest captured content spans about 600 px. If the source design is boxed, set the container width close to the captured content width of the sections (see each section container values); if sections run edge to edge, keep Full Width containers and control width with padding.\n\n## Part 2: Page sections (build in this order)\n\n### Section 1: form (form, detection confidence 0.9)\n\n**Container hierarchy**\n- Container (section root)\n  - Form\n\n**Section container**\n- Container: Flexbox Container (Layout > Container), added as a top level container.\n- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).\n- Content settings:\n  - Width (width): about 600px at the capture viewport\n- Advanced settings:\n  - Padding (padding): 64px 24px\n- Tablet and mobile behaviour: Not Detected (Responsive Scan status not-run; no widths were measured for this section).\n\n**Element 1.1: Form**\n- Widget: Form (Elements > Pro > Form)\n- Why this widget: Captured evidence: captured type \"form\" (type table); source tag <form>. The Form widget (form) is chosen because its profile records: Full form builder: a repeater of field items (20+ field types) rendered as a real <form> submitted by AJAX to Elementor Pro's form handler. Content stays in native editable fields. Availability gate: Pro availability is unverified for the target; if Pro is absent there, the fallback is addon-discussion \"form\". Decision confidence Medium; target availability is unverified for the target site.\n- Knowledge source: pack record \"form\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, enrichment-study, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).\n- Target flag: this is an Elementor Pro widget. Its availability on the target is unverified; confirm Elementor Pro on the destination site. The baseline pack inventory is not a live inspection of that site. If Pro is absent there, the fallback is addon-discussion \"form\". Trade-off: no verified native form widget path without Elementor Pro; fields, validation and submission handling need a dedicated form plugin category or Pro added\n- What it can do: Full form builder: a repeater of field items (20+ field types) rendered as a real <form> submitted by AJAX to Elementor Pro's form handler. Actions after submit are a pipeline: email, email2, redirect, webhook, Mailchimp/ActiveCampaign/etc. integrations, popup open/close, and stored submissions when the feature is on. [capability source: pack record \"form\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]\n- Known limits (from the profile record named above; baseline facts, unverified for the target):\n  - Submissions are only stored when the Submissions feature/database table is active; otherwise email/webhook are the only records. (source: pack behaviour limitations, pack record \"form\")\n  - File uploads land in wp-content/uploads/elementor/forms and need server rules to stay private. (source: pack behaviour limitations, pack record \"form\")\n  - No native conditional field logic; visibility conditions between fields need addons or custom JS. (source: pack behaviour limitations, pack record \"form\")\n  - Honeypot and time-based bot checks are basic; serious spam control needs reCAPTCHA keys configured. (source: pack behaviour limitations, pack record \"form\")\n- Content settings:\n  - Form Name: give it a name that matches its purpose on the page.\n  - Fields: build the 3 captured fields in the exact order of the Form build detail at the end of this prompt.\n  - Submit Button Text: \"Send message\"\n- Style settings:\n  - Field Text Color (field_text_color): rgb(17, 24, 39)\n  - Field Typography: Font Size (field_typography_font_size): 16px\n- Note: Backend decision needed: decide where submissions go (site inbox email, a CRM, or a webhook) and set it under Actions After Submit. A cloned look does not move the backend.\n\n### Form build detail\n\n**Form 1** (captured method: get)\n- Add a Form widget (Pro; availability unverified for the target unless Pro was user-declared in Part 1). Build the fields in this exact order:\n\n| # | Type | Label | Placeholder | Width % | Required |\n| --- | --- | --- | --- | --- | --- |\n| 1 | text | Your name | Name |  | Yes |\n| 2 | email | Email | you@example.invalid |  | Yes |\n| 3 | textarea | Message |  |  | No |\n\n- Submit button text: \"Send message\"\n- Backend decision needed: a form that only looks right does nothing. Before going live, decide where submissions go (site inbox email, a CRM, or a webhook) and set it under the Form widget, Actions After Submit. The source form action (none captured) is a hint only, never copy credentials or endpoints blindly.\n- Note: Backend decision needed: decide where submissions go (site inbox email, a CRM, or a webhook) and set it under Actions After Submit. A cloned look does not move the backend.\n\n## Part 3: Limitations and QA checklist\n\n**Mapping summary (from the decision records in the Blueprint)**\n- Decisions recorded: 2 (confidence: `Medium` x2).\n- Widgets chosen (slug, decision confidence): `form (Medium)` x1.\n- Container patterns used: `generic-content-stack` x1.\n- Addon dependencies: 0 justified recommendation(s); detail and page dependency summary are in the limitations below. Nothing third-party is assumed installed.\n- Gaps left to scoped Custom CSS: 0 classified gap(s), each named in its element block with the limitation it covers and its Custom CSS availability gate.\n- Unverified for the target: 2 decision(s) depend on target facts that are neither declared nor detected (flagged per element with fallbacks); 0 decision(s) depend on something known absent on the target and were rerouted or recorded unfillable.\n\n**Limitations found during capture and mapping**\n- Mapping QA self-checks: 9 pass, 0 fail, 1 not-applicable (Elementor mapping QA, v4 24.3; per-check detail in the Blueprint capture_qa record, group mapping).\n- Addon dependencies: none. Native coverage was sufficient on this page, so no addon recommendation is made and no dependency is introduced.\n- No header was captured for this page, so this prompt has no header build part. Build the header from the target site existing Theme Builder header.\n- No footer was captured for this page, so this prompt has no footer build part.\n- Form backends, logins, checkout and search behaviour are never cloned; only the front end look is rebuilt.\n- Complex JavaScript animation, canvas and WebGL effects are approximated or left out; they are flagged where detected.\n- No screenshot evidence was captured with this Blueprint; compare the clone against the live source page.\n\n**QA checklist before calling it done**\n- [ ] Responsive widths: Not Detected. No test width was measured in this capture, so compare the clone against the source by eye at widths you choose and run Responsive Scan before calling responsive behaviour done.\n- [ ] At each checked width, confirm the header navigation mode, grid/flex stacking, typography, image crop and footer stacking match the observed change records in Part 1 and each section summary.\n- [ ] Check hover and focus states of buttons, links, cards and menu items against the source.\n- [ ] Check spacing: section padding, gaps and margins at every breakpoint in the per device tables.\n- [ ] Open every widget and confirm the content (text, image, link, form fields) is editable in its Content tab.\n- [ ] Confirm every element in the Navigator tree is a native container or a native widget from the classic whitelist, with content editable in its Content tab.\n- [ ] Test the form with a real submission to the chosen backend.\n"
+    },
+    "nav": {
+      "widget_choices": [
+        "container",
+        "nav-menu"
+      ],
+      "mapped": [
+        {
+          "where": "header:root",
+          "keys": [
+            "absence_record",
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "container",
+          "kind": "container",
+          "title": "Flexbox Container",
+          "menuHint": "Layout > Container",
+          "reason": "Captured evidence: captured type \"header\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content.",
+          "limitations": [
+            "Multiple box-shadow layers: The native Box Shadow control holds one shadow layer only.",
+            "Backdrop filter (frosted glass): No native control blurs what is behind a container.",
+            "Clip-path shapes and slanted edges: Native controls cannot cut a container into a polygon or diagonal edge.",
+            "Aspect ratio lock: Containers size by width and min-height; there is no native aspect-ratio field.",
+            "Masonry flow and subgrid: Flex containers cannot do true masonry columns or subgrid alignment.",
+            "Container queries: Elementor responsive controls are viewport breakpoints, not container queries."
+          ],
+          "native": {
+            "content": [
+              "Direction (flex_direction): row",
+              "Items Gap (flex_gap): 32px",
+              "Width (width): about 600px at the capture viewport"
+            ],
+            "style": [
+              "Background Color (background_color): rgb(255, 255, 255)"
+            ],
+            "advanced": [
+              "Padding (padding): 16px 24px"
+            ]
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-header-root",
+            "source_pattern": "header",
+            "chosen": {
+              "kind": "container-pattern",
+              "widget": null,
+              "pattern": "generic-content-stack",
+              "title": "Flexbox Container",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:fail",
+              "control-combination:pass",
+              "container-reconstruction:pass",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        },
+        {
+          "where": "header:container",
+          "keys": [
+            "advanced_matching",
+            "comp",
+            "confidence",
+            "decision",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "mapping_ref",
+            "native",
+            "notes",
+            "property_assignments",
+            "responsive_decisions",
+            "responsive_gaps",
+            "widgetKey"
+          ],
+          "native": {
+            "content": [
+              "Direction (flex_direction): row",
+              "Items Gap (flex_gap): 32px",
+              "Width (width): about 600px at the capture viewport"
+            ],
+            "style": [
+              "Background Color (background_color): rgb(255, 255, 255)"
+            ],
+            "advanced": [
+              "Padding (padding): 16px 24px"
+            ]
+          },
+          "gaps": [],
+          "notes": []
+        },
+        {
+          "where": "header",
+          "keys": [
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_conflicts",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "partial_coverage",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "nav-menu",
+          "kind": "widget",
+          "title": "WordPress Menu",
+          "menuHint": "Elements > Pro > Nav Menu (placed in Theme Builder > Header)",
+          "reason": "Captured evidence: captured type \"nav\" (type table); source tag <nav>; captured text \"Home About Contact\". The WordPress Menu widget (nav-menu) is chosen because its profile records: Renders a WordPress nav menu (selected by menu slug/id) as a horizontal bar with dropdown submenus, or as a mobile dropdown/toggle panel un... Content stays in native editable fields. Availability gate: Pro availability is unverified for the target; if Pro is absent there, the fallback is pattern \"menu-link-list\". Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Renders a WordPress nav menu (selected by menu slug/id) as a horizontal bar with dropdown submenus, or as a mobile dropdown/toggle panel under the configured breakpoint.",
+          "limitations": [
+            "Mega menus are not native to this widget; wide multi-column dropdowns need the Mega Menu widget or custom CSS.",
+            "Menu content is managed in WP Menus, not in the widget; the widget only styles the selected menu.",
+            "Deeply nested menus (3+ levels) get cramped in the mobile panel."
+          ],
+          "native": {
+            "content": [
+              "Recreate the menu under Appearance, Menus with the same items and order, then select it in the widget."
+            ],
+            "style": [
+              "Menu Item Color (color_menu_item): rgb(17, 24, 39)",
+              "Menu Typography: Font Size (menu_typography_font_size): 15px"
+            ],
+            "advanced": []
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-nav",
+            "source_pattern": "nav",
+            "chosen": {
+              "kind": "widget",
+              "widget": "nav-menu",
+              "pattern": "nav",
+              "title": "WordPress Menu",
+              "tier": "pro"
+            },
+            "checks": [
+              "native-control:pass",
+              "control-combination:pass",
+              "container-reconstruction:not-applicable",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        }
+      ],
+      "prompt_widget_block_lines": [
+        "- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).",
+        "- Widget: WordPress Menu (Elements > Pro > Nav Menu (placed in Theme Builder > Header))",
+        "- Why this widget: Captured evidence: captured type \"nav\" (type table); source tag <nav>; captured text \"Home About Contact\". The WordPress Menu widget (nav-menu) is chosen because its profile records: Renders a WordPress nav menu (selected by menu slug/id) as a horizontal bar with dropdown submenus, or as a mobile dropdown/toggle panel un... Content stays in native editable fields. Availability gate: Pro availability is unverified for the target; if Pro is absent there, the fallback is pattern \"menu-link-list\". Decision confidence Medium; target availability is unverified for the target site.",
+        "- Knowledge source: pack record \"nav-menu\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, enrichment-study, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).",
+        "- Target flag: this is an Elementor Pro widget. Its availability on the target is unverified; confirm Elementor Pro on the destination site. The baseline pack inventory is not a live inspection of that site. If Pro is absent there, the fallback is pattern \"menu-link-list\". Trade-off: menu items become individual Buttons in a container; no WordPress menu integration and no native hamburger toggle",
+        "- What it can do: Renders a WordPress nav menu (selected by menu slug/id) as a horizontal bar with dropdown submenus, or as a mobile dropdown/toggle panel under the configured breakpoint. [capability source: pack record \"nav-menu\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]",
+        "- Known limits (from the profile record named above; baseline facts, unverified for the target):"
+      ],
+      "prompt": "# PixelForge Master Build Prompt\n\nSource: https://example.invalid/fabricated\nPage title: Fabricated\nCapture ID: pf-fabricated-knowledge-baseline\nGenerated: <normalised>\nPage type: page with 0 body sections, plus a separate header.\n\n**Build rules (read first):** For every element, first use Elementor and Elementor Pro native widget settings. Only where native settings cannot reach the source design, use the Custom CSS block given with that element, pasted into that widget under Advanced > Custom CSS. The Elementor HTML widget is never used and never recommended, because content inside it can only be edited by editing code. All headings, text, images, buttons and form fields stay editable in their widget Content settings. Every widget block below states what the widget can do, its known limits from the Elementor Knowledge Pack, and why it was chosen, so no separate Elementor knowledge is needed to follow this prompt.\n\n## Part 1: Global setup\n\n1. Create the page as a draft. Set the page template to **Elementor Full Width** (Page Attributes, Template). Use Elementor Canvas only if the source page has no header or footer of its own and the theme header must disappear completely.\n2. Open the page with Elementor and keep the Navigator (F11) open while building.\n   - Knowledge Pack version: kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4 (pack schema 1.0). This is the knowledge identity, separate from the PixelForge extension version.\n   - Baseline environment the pack was observed in: Elementor 4.4.3, Elementor Pro 4.4.2, WordPress 7.2, PHP 8.3.37, theme Hello Elementor Child 2.0.0, dumped 2026-12-10. Baseline facts are unverified for the target until target evidence exists: they describe the pack source environment only, are not target settings, and the baseline inventory is not a live inspection of the destination site.\n   - Please confirm the target versions before building: open the destination site dashboard and check the installed Elementor version and Elementor Pro version (or confirm Pro is absent). Until then, widgets and controls newer than the target may not exist there, and every Pro-dependent instruction below stays flagged with its fallback.\n3. Responsive evidence. Four different things are kept apart in this prompt: test widths sampled, authored source breakpoints, observed change ranges, and the baseline Elementor device model. A test width is never a breakpoint.\n   - Widths tested: Not Detected. Responsive Scan status is not-run; only the base capture viewport was measured, so no width below is presented as tested. Run Responsive Scan for measured responsive evidence.\n   - Authored breakpoints: none confirmed or unverified in this capture (Not Detected). No exact source threshold is claimed.\n   - Observed change ranges: Not Detected (no widths were measured).\n   - Baseline Elementor device model (unverified for the target site): Widescreen 2400 px min-width, Desktop base, Laptop 1366 px, Tablet Extra 1200 px, Tablet 1024 px, Mobile Extra 880 px, Mobile 767 px. These baseline Elementor device model values are the Knowledge Pack source-environment values, not target settings. Do not set them on the target as confirmed settings: verify which devices are enabled on the target and at which values first.  (Additional Custom Breakpoints under Elementor, Settings, Advanced). Per-device values below name the setting key and device suffix, for example typography_font_size_tablet, and the tested width behind each value.\n   - Target environment: not declared and not detected. Before building, confirm on the destination site: Elementor version, whether Elementor Pro is present, which breakpoints are enabled and at what values, whether Custom CSS is available, whether Theme Builder is available, and whether the editor is the classic or Atomic editor (this plan assumes classic containers and widgets, unverified for the target). Every Pro widget, Custom CSS block, Motion Effects setting, Theme Builder instruction and breakpoint value in this prompt is unverified for the target until then, with the fallback named per element. The baseline Knowledge Pack inventory is not a live inspection of the destination site. Scoped-media-query recommendations stay valid regardless of device enablement.\n6. Site Settings, Layout: the widest captured content spans about 600 px. If the source design is boxed, set the container width close to the captured content width of the sections (see each section container values); if sections run edge to edge, keep Full Width containers and control width with padding.\n\n## Part 2: Header (separate build)\n\n<details>\n<summary>HEADER: separate build instructions, open to view</summary>\n\nBuild the header once as a Theme Builder template: WordPress dashboard, Templates, Theme Builder, Header, Add New. Set the display condition to Entire Site. Do not build it as a normal page section. Theme Builder availability is unverified for the target (it is a Pro feature); confirm it on the destination site. The baseline pack is not a live inspection of that site.\n\n**Container hierarchy**\n- Container (section root)\n  - WordPress Menu: \"Home About Contact\"\n\n**Header structure**\n- Container: Flexbox Container (Layout > Container), added as a top level container.\n- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).\n- Content settings:\n  - Direction (flex_direction): row\n  - Items Gap (flex_gap): 32px\n  - Width (width): about 600px at the capture viewport\n- Style settings:\n  - Background Color (background_color): rgb(255, 255, 255)\n- Advanced settings:\n  - Padding (padding): 16px 24px\n- Tablet and mobile behaviour: Not Detected (Responsive Scan status not-run; no widths were measured for this section).\n\n- Sticky behaviour: the source header is not sticky (position: static). Leave Sticky off in Motion Effects.\n\n**Header elements in order**\n\n**Element H.1: WordPress Menu - \"Home About Contact\"**\n- Widget: WordPress Menu (Elements > Pro > Nav Menu (placed in Theme Builder > Header))\n- Why this widget: Captured evidence: captured type \"nav\" (type table); source tag <nav>; captured text \"Home About Contact\". The WordPress Menu widget (nav-menu) is chosen because its profile records: Renders a WordPress nav menu (selected by menu slug/id) as a horizontal bar with dropdown submenus, or as a mobile dropdown/toggle panel un... Content stays in native editable fields. Availability gate: Pro availability is unverified for the target; if Pro is absent there, the fallback is pattern \"menu-link-list\". Decision confidence Medium; target availability is unverified for the target site.\n- Knowledge source: pack record \"nav-menu\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, enrichment-study, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).\n- Target flag: this is an Elementor Pro widget. Its availability on the target is unverified; confirm Elementor Pro on the destination site. The baseline pack inventory is not a live inspection of that site. If Pro is absent there, the fallback is pattern \"menu-link-list\". Trade-off: menu items become individual Buttons in a container; no WordPress menu integration and no native hamburger toggle\n- What it can do: Renders a WordPress nav menu (selected by menu slug/id) as a horizontal bar with dropdown submenus, or as a mobile dropdown/toggle panel under the configured breakpoint. [capability source: pack record \"nav-menu\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]\n- Known limits (from the profile record named above; baseline facts, unverified for the target):\n  - Mega menus are not native to this widget; wide multi-column dropdowns need the Mega Menu widget or custom CSS. (source: pack behaviour limitations, pack record \"nav-menu\")\n  - Menu content is managed in WP Menus, not in the widget; the widget only styles the selected menu. (source: pack behaviour limitations, pack record \"nav-menu\")\n  - Deeply nested menus (3+ levels) get cramped in the mobile panel. (source: pack behaviour limitations, pack record \"nav-menu\")\n- Content settings:\n  - Recreate the menu under Appearance, Menus with the same items and order, then select it in the widget.\n- Style settings:\n  - Menu Item Color (color_menu_item): rgb(17, 24, 39)\n  - Menu Typography: Font Size (menu_typography_font_size): 15px\n\n**Menu behaviour**\n- Menu items captured: see the Nav Menu element above. Recreate them in Appearance, Menus in the same order, including submenu items.\n- Dropdowns: standard Nav Menu submenus are enough for this source. Set the Submenu Indicator and the Mobile Dropdown breakpoint (Tablet) in the Nav Menu widget.\n- Mobile menu: below the dropdown breakpoint the Nav Menu collapses behind the toggle button. Check the toggle color and the dropdown background against the source at the narrowest tested width named in Part 1 (or run Responsive Scan first if none was tested).\n\n</details>\n\n## Part 3: Page sections (build in this order)\n\n## Part 4: Limitations and QA checklist\n\n**Mapping summary (from the decision records in the Blueprint)**\n- Decisions recorded: 2 (confidence: `Medium` x2).\n- Widgets chosen (slug, decision confidence): `nav-menu (Medium)` x1.\n- Container patterns used: `generic-content-stack` x1.\n- Addon dependencies: 0 justified recommendation(s); detail and page dependency summary are in the limitations below. Nothing third-party is assumed installed.\n- Gaps left to scoped Custom CSS: 0 classified gap(s), each named in its element block with the limitation it covers and its Custom CSS availability gate.\n- Unverified for the target: 2 decision(s) depend on target facts that are neither declared nor detected (flagged per element with fallbacks); 0 decision(s) depend on something known absent on the target and were rerouted or recorded unfillable.\n\n**Limitations found during capture and mapping**\n- Mapping QA self-checks: 9 pass, 0 fail, 1 not-applicable (Elementor mapping QA, v4 24.3; per-check detail in the Blueprint capture_qa record, group mapping).\n- Addon dependencies: none. Native coverage was sufficient on this page, so no addon recommendation is made and no dependency is introduced.\n- No footer was captured for this page, so this prompt has no footer build part.\n- Form backends, logins, checkout and search behaviour are never cloned; only the front end look is rebuilt.\n- Complex JavaScript animation, canvas and WebGL effects are approximated or left out; they are flagged where detected.\n- No screenshot evidence was captured with this Blueprint; compare the clone against the live source page.\n\n**QA checklist before calling it done**\n- [ ] Responsive widths: Not Detected. No test width was measured in this capture, so compare the clone against the source by eye at widths you choose and run Responsive Scan before calling responsive behaviour done.\n- [ ] At each checked width, confirm the header navigation mode, grid/flex stacking, typography, image crop and footer stacking match the observed change records in Part 1 and each section summary.\n- [ ] Check hover and focus states of buttons, links, cards and menu items against the source.\n- [ ] Check spacing: section padding, gaps and margins at every breakpoint in the per device tables.\n- [ ] Open every widget and confirm the content (text, image, link, form fields) is editable in its Content tab.\n- [ ] Confirm every element in the Navigator tree is a native container or a native widget from the classic whitelist, with content editable in its Content tab.\n- [ ] Test the form with a real submission to the chosen backend.\n"
+    },
+    "faq": {
+      "widget_choices": [
+        "container",
+        "accordion",
+        "container",
+        "container"
+      ],
+      "mapped": [
+        {
+          "where": "section-0:root",
+          "keys": [
+            "absence_record",
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "container",
+          "kind": "container",
+          "title": "Flexbox Container",
+          "menuHint": "Layout > Container",
+          "reason": "Captured evidence: captured type \"section\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content.",
+          "limitations": [
+            "Multiple box-shadow layers: The native Box Shadow control holds one shadow layer only.",
+            "Backdrop filter (frosted glass): No native control blurs what is behind a container.",
+            "Clip-path shapes and slanted edges: Native controls cannot cut a container into a polygon or diagonal edge.",
+            "Aspect ratio lock: Containers size by width and min-height; there is no native aspect-ratio field.",
+            "Masonry flow and subgrid: Flex containers cannot do true masonry columns or subgrid alignment.",
+            "Container queries: Elementor responsive controls are viewport breakpoints, not container queries."
+          ],
+          "native": {
+            "content": [
+              "Width (width): about 600px at the capture viewport"
+            ],
+            "style": [],
+            "advanced": [
+              "Padding (padding): 64px 24px"
+            ]
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-faq-root",
+            "source_pattern": "section",
+            "chosen": {
+              "kind": "container-pattern",
+              "widget": null,
+              "pattern": "generic-content-stack",
+              "title": "Flexbox Container",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:fail",
+              "control-combination:pass",
+              "container-reconstruction:pass",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        },
+        {
+          "where": "section-0:container",
+          "keys": [
+            "advanced_matching",
+            "comp",
+            "confidence",
+            "decision",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "mapping_ref",
+            "native",
+            "notes",
+            "property_assignments",
+            "responsive_decisions",
+            "responsive_gaps",
+            "widgetKey"
+          ],
+          "native": {
+            "content": [
+              "Width (width): about 600px at the capture viewport"
+            ],
+            "style": [],
+            "advanced": [
+              "Padding (padding): 64px 24px"
+            ]
+          },
+          "gaps": [],
+          "notes": []
+        },
+        {
+          "where": "section-0",
+          "keys": [
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_conflicts",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "partial_coverage",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "accordion",
+          "kind": "widget",
+          "title": "Accordion",
+          "menuHint": "Elements > General > Accordion / Toggle (Nested Accordion is Pro)",
+          "reason": "Captured evidence: interaction inventory kind \"accordion\"; captured type \"faq\"; 2 expandable items captured. The Accordion widget (accordion) is chosen because its profile records: Prints a definition-list style accordion: each item is a title row (with icon and optional icon-active swap) plus a content panel rendered ... Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Prints a definition-list style accordion: each item is a title row (with icon and optional icon-active swap) plus a content panel rendered from a text editor or a saved template. Only one panel opens at a time in classic behaviour; the first item can start open.",
+          "limitations": [
+            "Content panels are not lazily loaded; long accordions ship all HTML at once.",
+            "Nested accordions inside content need template-based items to stay editable."
+          ],
+          "native": {
+            "content": [
+              "Use the Accordion widget (one item open at a time) or Toggle (items open independently), matching the source behaviour.",
+              "Item 1 Title: \"How long does a build take?\"",
+              "Item 2 Title: \"What do you need from us?\""
+            ],
+            "style": [
+              "Title Color (title_color): rgb(17, 24, 39)",
+              "Title Typography: Font Size (title_typography_font_size): 17px"
+            ],
+            "advanced": []
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-faq",
+            "source_pattern": "faq",
+            "chosen": {
+              "kind": "widget",
+              "widget": "accordion",
+              "pattern": "faq",
+              "title": "Accordion",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:pass",
+              "control-combination:pass",
+              "container-reconstruction:not-applicable",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        },
+        {
+          "where": "section-0",
+          "keys": [
+            "absence_record",
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "container",
+          "kind": "container",
+          "title": "Flexbox Container",
+          "menuHint": "Layout > Container",
+          "reason": "Captured evidence: captured type \"generic\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content.",
+          "limitations": [
+            "Multiple box-shadow layers: The native Box Shadow control holds one shadow layer only.",
+            "Backdrop filter (frosted glass): No native control blurs what is behind a container.",
+            "Clip-path shapes and slanted edges: Native controls cannot cut a container into a polygon or diagonal edge.",
+            "Aspect ratio lock: Containers size by width and min-height; there is no native aspect-ratio field.",
+            "Masonry flow and subgrid: Flex containers cannot do true masonry columns or subgrid alignment.",
+            "Container queries: Elementor responsive controls are viewport breakpoints, not container queries."
+          ],
+          "native": {
+            "content": [
+              "Width (width): about 600px at the capture viewport",
+              "Text inside this container in the source: \"How long does a build take?\" (place it in a Heading or Text Editor widget inside the container)"
+            ],
+            "style": [],
+            "advanced": []
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-faq-q1",
+            "source_pattern": "generic",
+            "chosen": {
+              "kind": "container-pattern",
+              "widget": null,
+              "pattern": "generic-content-stack",
+              "title": "Flexbox Container",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:fail",
+              "control-combination:pass",
+              "container-reconstruction:pass",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        },
+        {
+          "where": "section-0",
+          "keys": [
+            "absence_record",
+            "advanced_matching",
+            "capability",
+            "comp",
+            "confidence",
+            "decision",
+            "depth",
+            "duplicate_css_check",
+            "gaps",
+            "kind",
+            "knowledge_provenance",
+            "limitations",
+            "mapping_ref",
+            "menuHint",
+            "native",
+            "notes",
+            "pattern_name",
+            "property_assignments",
+            "reason",
+            "responsive_decisions",
+            "responsive_gaps",
+            "responsive_inherited_skips",
+            "title",
+            "widgetKey"
+          ],
+          "widgetKey": "container",
+          "kind": "container",
+          "title": "Flexbox Container",
+          "menuHint": "Layout > Container",
+          "reason": "Captured evidence: captured type \"generic\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.",
+          "capability": "Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content.",
+          "limitations": [
+            "Multiple box-shadow layers: The native Box Shadow control holds one shadow layer only.",
+            "Backdrop filter (frosted glass): No native control blurs what is behind a container.",
+            "Clip-path shapes and slanted edges: Native controls cannot cut a container into a polygon or diagonal edge.",
+            "Aspect ratio lock: Containers size by width and min-height; there is no native aspect-ratio field.",
+            "Masonry flow and subgrid: Flex containers cannot do true masonry columns or subgrid alignment.",
+            "Container queries: Elementor responsive controls are viewport breakpoints, not container queries."
+          ],
+          "native": {
+            "content": [
+              "Width (width): about 600px at the capture viewport",
+              "Text inside this container in the source: \"What do you need from us?\" (place it in a Heading or Text Editor widget inside the container)"
+            ],
+            "style": [],
+            "advanced": []
+          },
+          "gaps": [],
+          "notes": [],
+          "decision": {
+            "id": "dec-cmp-faq-q2",
+            "source_pattern": "generic",
+            "chosen": {
+              "kind": "container-pattern",
+              "widget": null,
+              "pattern": "generic-content-stack",
+              "title": "Flexbox Container",
+              "tier": "free"
+            },
+            "checks": [
+              "native-control:fail",
+              "control-combination:pass",
+              "container-reconstruction:pass",
+              "third-party-dependency:pass",
+              "custom-css-gap:pass",
+              "final-decision:pass"
+            ],
+            "confidence": "Medium",
+            "pack_version": "kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4",
+            "target_status": "unverified-for-target",
+            "rejected": [],
+            "traceability": "traced"
+          }
+        }
+      ],
+      "prompt_widget_block_lines": [
+        "- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).",
+        "- Widget: Accordion (Elements > General > Accordion / Toggle (Nested Accordion is Pro))",
+        "- Why this widget: Captured evidence: interaction inventory kind \"accordion\"; captured type \"faq\"; 2 expandable items captured. The Accordion widget (accordion) is chosen because its profile records: Prints a definition-list style accordion: each item is a title row (with icon and optional icon-active swap) plus a content panel rendered ... Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.",
+        "- Knowledge source: pack record \"accordion\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).",
+        "- What it can do: Prints a definition-list style accordion: each item is a title row (with icon and optional icon-active swap) plus a content panel rendered from a text editor or a saved template. Only one panel opens at a time in classic behaviour; the first item can start open. [capability source: pack record \"accordion\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]",
+        "- Known limits (from the profile record named above; baseline facts, unverified for the target):",
+        "- Build as: Flexbox Container (Layout > Container)",
+        "- Why this structure: Captured evidence: captured type \"generic\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.",
+        "- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).",
+        "- What it can do: Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content. [capability source: container profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]",
+        "- Known limits (from the profile record named above; baseline facts, unverified for the target):",
+        "- Build as: Flexbox Container (Layout > Container)",
+        "- Why this structure: Captured evidence: captured type \"generic\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.",
+        "- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).",
+        "- What it can do: Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content. [capability source: container profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]",
+        "- Known limits (from the profile record named above; baseline facts, unverified for the target):"
+      ],
+      "prompt": "# PixelForge Master Build Prompt\n\nSource: https://example.invalid/fabricated\nPage title: Fabricated\nCapture ID: pf-fabricated-knowledge-baseline\nGenerated: <normalised>\nPage type: page with 1 body sections (1 faq).\n\n**Build rules (read first):** For every element, first use Elementor and Elementor Pro native widget settings. Only where native settings cannot reach the source design, use the Custom CSS block given with that element, pasted into that widget under Advanced > Custom CSS. The Elementor HTML widget is never used and never recommended, because content inside it can only be edited by editing code. All headings, text, images, buttons and form fields stay editable in their widget Content settings. Every widget block below states what the widget can do, its known limits from the Elementor Knowledge Pack, and why it was chosen, so no separate Elementor knowledge is needed to follow this prompt.\n\n## Part 1: Global setup\n\n1. Create the page as a draft. Set the page template to **Elementor Full Width** (Page Attributes, Template). Use Elementor Canvas only if the source page has no header or footer of its own and the theme header must disappear completely.\n2. Open the page with Elementor and keep the Navigator (F11) open while building.\n   - Knowledge Pack version: kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4 (pack schema 1.0). This is the knowledge identity, separate from the PixelForge extension version.\n   - Baseline environment the pack was observed in: Elementor 4.4.3, Elementor Pro 4.4.2, WordPress 7.2, PHP 8.3.37, theme Hello Elementor Child 2.0.0, dumped 2026-12-10. Baseline facts are unverified for the target until target evidence exists: they describe the pack source environment only, are not target settings, and the baseline inventory is not a live inspection of the destination site.\n   - Please confirm the target versions before building: open the destination site dashboard and check the installed Elementor version and Elementor Pro version (or confirm Pro is absent). Until then, widgets and controls newer than the target may not exist there, and every Pro-dependent instruction below stays flagged with its fallback.\n3. Responsive evidence. Four different things are kept apart in this prompt: test widths sampled, authored source breakpoints, observed change ranges, and the baseline Elementor device model. A test width is never a breakpoint.\n   - Widths tested: Not Detected. Responsive Scan status is not-run; only the base capture viewport was measured, so no width below is presented as tested. Run Responsive Scan for measured responsive evidence.\n   - Authored breakpoints: none confirmed or unverified in this capture (Not Detected). No exact source threshold is claimed.\n   - Observed change ranges: Not Detected (no widths were measured).\n   - Baseline Elementor device model (unverified for the target site): Widescreen 2400 px min-width, Desktop base, Laptop 1366 px, Tablet Extra 1200 px, Tablet 1024 px, Mobile Extra 880 px, Mobile 767 px. These baseline Elementor device model values are the Knowledge Pack source-environment values, not target settings. Do not set them on the target as confirmed settings: verify which devices are enabled on the target and at which values first.  (Additional Custom Breakpoints under Elementor, Settings, Advanced). Per-device values below name the setting key and device suffix, for example typography_font_size_tablet, and the tested width behind each value.\n   - Target environment: not declared and not detected. Before building, confirm on the destination site: Elementor version, whether Elementor Pro is present, which breakpoints are enabled and at what values, whether Custom CSS is available, whether Theme Builder is available, and whether the editor is the classic or Atomic editor (this plan assumes classic containers and widgets, unverified for the target). Every Pro widget, Custom CSS block, Motion Effects setting, Theme Builder instruction and breakpoint value in this prompt is unverified for the target until then, with the fallback named per element. The baseline Knowledge Pack inventory is not a live inspection of the destination site. Scoped-media-query recommendations stay valid regardless of device enablement.\n6. Site Settings, Layout: the widest captured content spans about 600 px. If the source design is boxed, set the container width close to the captured content width of the sections (see each section container values); if sections run edge to edge, keep Full Width containers and control width with padding.\n\n## Part 2: Page sections (build in this order)\n\n### Section 1: faq (faq, detection confidence 0.9)\n\n**Container hierarchy**\n- Container (section root)\n  - Accordion\n    - Container: \"How long does a build take?\"\n    - Container: \"What do you need from us?\"\n\n**Section container**\n- Container: Flexbox Container (Layout > Container), added as a top level container.\n- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).\n- Content settings:\n  - Width (width): about 600px at the capture viewport\n- Advanced settings:\n  - Padding (padding): 64px 24px\n- Tablet and mobile behaviour: Not Detected (Responsive Scan status not-run; no widths were measured for this section).\n\n**Element 1.1: Accordion**\n- Widget: Accordion (Elements > General > Accordion / Toggle (Nested Accordion is Pro))\n- Why this widget: Captured evidence: interaction inventory kind \"accordion\"; captured type \"faq\"; 2 expandable items captured. The Accordion widget (accordion) is chosen because its profile records: Prints a definition-list style accordion: each item is a title row (with icon and optional icon-active swap) plus a content panel rendered ... Content stays in native editable fields. Decision confidence Medium; target availability is unverified for the target site.\n- Knowledge source: pack record \"accordion\" in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; behaviour coverage full; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment. Capability and limits below come from that profile record (baseline facts, unverified for the target until target evidence exists). Decision confidence: Medium (evidence Inferred).\n- What it can do: Prints a definition-list style accordion: each item is a title row (with icon and optional icon-active swap) plus a content panel rendered from a text editor or a saved template. Only one panel opens at a time in classic behaviour; the first item can start open. [capability source: pack record \"accordion\" profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]\n- Known limits (from the profile record named above; baseline facts, unverified for the target):\n  - Content panels are not lazily loaded; long accordions ship all HTML at once. (source: pack behaviour limitations, pack record \"accordion\")\n  - Nested accordions inside content need template-based items to stay editable. (source: pack behaviour limitations, pack record \"accordion\")\n- Content settings:\n  - Use the Accordion widget (one item open at a time) or Toggle (items open independently), matching the source behaviour.\n  - Item 1 Title: \"How long does a build take?\"\n  - Item 2 Title: \"What do you need from us?\"\n- Style settings:\n  - Title Color (title_color): rgb(17, 24, 39)\n  - Title Typography: Font Size (title_typography_font_size): 17px\n\n**Element 1.2: Flexbox Container - \"How long does a build take?\"**\n- Build as: Flexbox Container (Layout > Container)\n- Why this structure: Captured evidence: captured type \"generic\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.\n- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).\n- What it can do: Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content. [capability source: container profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]\n- Known limits (from the profile record named above; baseline facts, unverified for the target):\n  - Multiple box-shadow layers: The native Box Shadow control holds one shadow layer only. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Backdrop filter (frosted glass): No native control blurs what is behind a container. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Clip-path shapes and slanted edges: Native controls cannot cut a container into a polygon or diagonal edge. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Aspect ratio lock: Containers size by width and min-height; there is no native aspect-ratio field. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Masonry flow and subgrid: Flex containers cannot do true masonry columns or subgrid alignment. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Container queries: Elementor responsive controls are viewport breakpoints, not container queries. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n- Content settings:\n  - Width (width): about 600px at the capture viewport\n  - Text inside this container in the source: \"How long does a build take?\" (place it in a Heading or Text Editor widget inside the container)\n\n**Element 1.3: Flexbox Container - \"What do you need from us?\"**\n- Build as: Flexbox Container (Layout > Container)\n- Why this structure: Captured evidence: captured type \"generic\". It is rebuilt as the generic-content-stack structure: A clear Flexbox Container holding Heading, Text Editor, Image and Button widgets in the captured order; the low-confidence safe structure (v4 8.5). Nothing is faked and content stays editable. Decision confidence Medium; target availability is unverified for the target site.\n- Knowledge source: container profile in Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4; evidence source: baseline-dump, render-verification, hand-written-overlay; last validation 2026-12-10; render-verified in the baseline environment; a Flexbox Container holds no content of its own, children carry the editable content. Decision confidence: Medium (evidence Inferred).\n- What it can do: Controls the layout of its children (direction, justify content, align items, gap, wrap), its own width and min height, background, border, shadow, padding and margin. It holds no text or media content of its own; children carry the content. [capability source: container profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4]\n- Known limits (from the profile record named above; baseline facts, unverified for the target):\n  - Multiple box-shadow layers: The native Box Shadow control holds one shadow layer only. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Backdrop filter (frosted glass): No native control blurs what is behind a container. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Clip-path shapes and slanted edges: Native controls cannot cut a container into a polygon or diagonal edge. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Aspect ratio lock: Containers size by width and min-height; there is no native aspect-ratio field. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Masonry flow and subgrid: Flex containers cannot do true masonry columns or subgrid alignment. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n  - Container queries: Elementor responsive controls are viewport breakpoints, not container queries. (source: container/pattern profile, Knowledge Pack kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4)\n- Content settings:\n  - Width (width): about 600px at the capture viewport\n  - Text inside this container in the source: \"What do you need from us?\" (place it in a Heading or Text Editor widget inside the container)\n\n## Part 3: Limitations and QA checklist\n\n**Mapping summary (from the decision records in the Blueprint)**\n- Decisions recorded: 4 (confidence: `Medium` x4).\n- Widgets chosen (slug, decision confidence): `accordion (Medium)` x1.\n- Container patterns used: `generic-content-stack` x3.\n- Addon dependencies: 0 justified recommendation(s); detail and page dependency summary are in the limitations below. Nothing third-party is assumed installed.\n- Gaps left to scoped Custom CSS: 0 classified gap(s), each named in its element block with the limitation it covers and its Custom CSS availability gate.\n- Unverified for the target: 4 decision(s) depend on target facts that are neither declared nor detected (flagged per element with fallbacks); 0 decision(s) depend on something known absent on the target and were rerouted or recorded unfillable.\n\n**Limitations found during capture and mapping**\n- Mapping QA self-checks: 9 pass, 0 fail, 1 not-applicable (Elementor mapping QA, v4 24.3; per-check detail in the Blueprint capture_qa record, group mapping).\n- Addon dependencies: none. Native coverage was sufficient on this page, so no addon recommendation is made and no dependency is introduced.\n- No header was captured for this page, so this prompt has no header build part. Build the header from the target site existing Theme Builder header.\n- No footer was captured for this page, so this prompt has no footer build part.\n- Form backends, logins, checkout and search behaviour are never cloned; only the front end look is rebuilt.\n- Complex JavaScript animation, canvas and WebGL effects are approximated or left out; they are flagged where detected.\n- No screenshot evidence was captured with this Blueprint; compare the clone against the live source page.\n\n**QA checklist before calling it done**\n- [ ] Responsive widths: Not Detected. No test width was measured in this capture, so compare the clone against the source by eye at widths you choose and run Responsive Scan before calling responsive behaviour done.\n- [ ] At each checked width, confirm the header navigation mode, grid/flex stacking, typography, image crop and footer stacking match the observed change records in Part 1 and each section summary.\n- [ ] Check hover and focus states of buttons, links, cards and menu items against the source.\n- [ ] Check spacing: section padding, gaps and margins at every breakpoint in the per device tables.\n- [ ] Open every widget and confirm the content (text, image, link, form fields) is editable in its Content tab.\n- [ ] Confirm every element in the Navigator tree is a native container or a native widget from the classic whitelist, with content editable in its Content tab.\n- [ ] Test the form with a real submission to the chosen backend.\n"
+    }
+  }
+}

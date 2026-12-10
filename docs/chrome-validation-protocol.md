@@ -1,16 +1,17 @@
-# PixelForge Real-Chrome Validation Protocol (Phase 1 T2 + Phase 2 P2 + auto-menu, one combined session)
+# PixelForge Real-Chrome Validation Protocol (Phase 1 T2 + Phase 2 P2 + auto-menu + Phase 3 P2, one combined session)
 
 This is the checklist the owner runs in real Chrome to move PixelForge
 from **LV** (locally verified: syntax checks and Node tests) to **CV**
 (Chrome-verified) module by module. Until a step below is run and
 recorded with its evidence, that behaviour stays LV. Nothing in this
 document has been run yet. Owner decision **D8**: Phase 1 task **T3**
-(Steps 1-27), the Phase 2 responsive steps (Steps 28-40) and the
+(Steps 1-27), the Phase 2 responsive steps (Steps 28-40), the
 auto-menu steps (Steps 41-46, owner order 2026-12-10; the Device
-View preview is deferred by owner and has no steps here) run in
-**one combined session**, with all fixture sets served the same
-way below. Running the combined session is pending-owner;
-nothing is CV until then, for any phase.
+View preview is deferred by owner and has no steps here) and the
+Phase 3 knowledge steps (Steps 47-59) run in **one combined
+session**, with all fixture sets served the same way below.
+Running the combined session is pending-owner; nothing is CV
+until then, for any phase.
 
 Use only the local fixture pages in `tests/fixtures/`. Never run these
 steps on a client live site. No step asks you to log in, submit a form
@@ -18,7 +19,7 @@ or buy anything. If a step fails, do not quietly retry until it passes:
 write down what happened (see "How to report a failure" at the end),
 then continue with the next step.
 
-You need about 90 to 120 minutes for the combined session (Steps 1-27 Phase 1, Steps 28-40 Phase 2, Steps 41-46 auto-menu). You may split it into two sittings on the same extension build; record the date per step either way. Keep a notes file open. For every
+You need about 120 to 150 minutes for the combined session (Steps 1-27 Phase 1, Steps 28-40 Phase 2, Steps 41-46 auto-menu, Steps 47-59 Phase 3). You may split it into two sittings on the same extension build; record the date per step either way. Keep a notes file open. For every
 step write: step number, pass or fail, and the evidence named in
 "Evidence to note" (a screenshot of the popup or pill bar is perfect).
 
@@ -785,6 +786,255 @@ Expected: the manual capture records the accordion with
 any auto-toggle captures; the manual flow clicked nothing.
 
 Evidence to note: manual capture method and status wording.
+
+## Phase 3 knowledge behaviour (Steps 47-59, same combined session)
+
+Phase 3 taught PixelForge to decide from a versioned Knowledge
+Pack, to ask what the destination Elementor site has (or read
+signals on a page you designate), and to label everything else
+unverified for the target. These steps check that behaviour in
+the popup, the pill bar and the exported prompt. The target
+fixtures (`target-*.html`) are local pages with Elementor-like
+markup; they are not real Elementor sites, and no step logs in
+anywhere. Run the steps in order: later steps reuse the target
+profile earlier steps save and clear.
+
+### Step 47: Target controls start unknown
+
+1. Open `http://localhost:8931/hero-card-grid.html`, click the
+   PixelForge toolbar icon, and scroll to the
+   **Target Elementor site (optional)** section.
+2. If a target profile from an earlier run is shown, click
+   **Clear Target Profile** first, then close and reopen the
+   popup and return to the section.
+
+Expected: the summary line starts "Target:" and calls
+Elementor, Pro, Custom CSS, Theme Builder, Editor and
+Breakpoints unverified, with no designated-page signal reading
+stored. Version fields are blank, every dropdown shows **Unknown** (Editor mode: **Unknown
+(classic plan, unverified)**), and capture/export buttons work exactly as
+before with the target entirely unknown.
+
+Evidence to note: screenshot of the Target Elementor site
+section; the exact summary line.
+
+### Step 48: Invalid declaration is rejected, nothing saved
+
+1. In **Elementor version (blank if unknown)** type `abc`.
+2. In **Enabled breakpoints (blank if unknown)** type
+   `mobile=767, mobile=800`.
+3. Click **Save Target Profile**.
+
+Expected: a message under the buttons rejects the input with
+reasons naming the unreadable version and the duplicate
+breakpoint mode. The summary line still shows the target
+unverified: nothing was saved. Clear both fields afterwards.
+
+Evidence to note: exact rejection wording; summary line after
+the rejected save.
+
+### Step 49: Declared target saves and persists as user-declared
+
+1. Set **Elementor version** to `4.4.3`, **Elementor Pro** to
+   **Present**, **Elementor Pro version** to `4.4.2`,
+   **Custom CSS availability** to **Available**,
+   **Theme Builder availability** to **Available**, and
+   **Enabled breakpoints** to `mobile=767, tablet=1024`.
+2. Click **Save Target Profile**, close the popup, reopen it.
+
+Expected: the save message says the profile is saved on this
+device and declared facts stay labelled user-declared. After
+reopening, the fields show the same values and the summary
+line names each fact with "(user-declared)". Nothing calls a
+declared fact detected.
+
+Evidence to note: summary line before and after reopening;
+save message wording.
+
+### Step 50: Unknown-target export wording and pack identity
+
+1. Click **Clear Target Profile**.
+2. Open `http://localhost:8931/form.html`, click **Capture
+   Page**, then **Download Master Build Prompt (.md)** and open
+   the prompt. Find Part 1 and the Form widget block.
+
+Expected: Part 1 states the Knowledge Pack version
+`kp-e4.4.3-pro4.4.2-20261210-76ff1bd287d4`, the baseline
+environment it was observed in, that baseline facts are
+unverified for the target and are not target settings, and
+asks you to confirm the target Elementor and Pro versions.
+The Form block carries a Knowledge source line naming the pack
+record, its behaviour coverage and decision confidence, and
+flags the Pro widget and any Custom CSS block as unverified
+for the target. No line presents baseline versions or
+breakpoints as your site settings.
+
+Evidence to note: the Part 1 pack identity lines; the Form
+block Knowledge source line; one unverified flag line.
+
+### Step 51: Declared no-Pro export wording and earned addon justification
+
+1. In the popup Target Elementor site section set **Elementor
+   Pro** to **Absent**, leave the Pro version blank,
+   and click **Save Target Profile**.
+2. On `form.html` click **Capture Page** again, download the
+   prompt, and find the form instructions and the mapping
+   summary in the limitations part.
+
+Expected: the prompt no longer instructs building with the
+Pro Form widget as if Pro were available. It records the
+declared absence (user-declared, not detected), gives the
+fallback, and shows exactly one addon dependency discussion
+for the form with its justification: trigger evidence, why
+native controls cannot cover it, dependency cost, category
+first with brand names only as examples, and the no-addon
+fallback. The mapping summary counts match the blocks.
+
+Evidence to note: the form fallback wording; the addon
+justification lines; the mapping summary counts.
+
+### Step 52: Addon justification absent where not earned
+
+1. Set **Elementor Pro** back to **Present** with Pro
+   version `4.4.2`, click **Save Target Profile**.
+2. Open `hero-card-grid.html`, click **Capture Page**,
+   download the prompt, and search it for "addon".
+
+Expected: no addon dependency is recommended for the hero and
+card content. The mapping summary reports zero addon
+dependencies (or the equivalent no-addon line), and no brand
+name appears as a recommendation. Native widget blocks carry
+Knowledge source lines, and Custom CSS appears only as scoped
+gap blocks starting with the `selector` keyword.
+
+Evidence to note: the mapping summary addon count; search
+result for "addon".
+
+### Step 53: Read Target Signals on the classic target fixture
+
+1. Click **Clear Target Profile**.
+2. Open `http://localhost:8931/target-elementor-classic.html`,
+   open the popup, and click **Read Target Signals From This
+   Page**. Do not click anything on the page itself.
+
+Expected: the summary reports designated-page signals
+detected with widgets observed rendered there, presence only,
+never a full registry. Pro and Theme Builder are described as
+suggested or observed there, not as a registry or licence
+fact; version hints, if shown, stay suggestions. The page does
+not navigate, no form is submitted, and the pre-filled email
+value on the fixture never appears in the summary. Download
+the Blueprint after a **Capture Page** and search
+`elementor_environment`: detected and declared sources are
+separate, and the recorded designated-page URL carries no
+query string.
+
+Evidence to note: summary line after reading; the
+`designated_page` record; confirmation the page URL did not
+change.
+
+### Step 54: Non-Elementor and ambiguous fixtures stay honest
+
+1. Open `http://localhost:8931/target-non-elementor.html` and
+   click **Read Target Signals From This Page**.
+2. Open `http://localhost:8931/target-ambiguous.html` and
+   click **Read Target Signals From This Page** again.
+
+Expected: the first reading reports no Elementor signals
+observed (Not Detected, never proof the site has no
+Elementor) and the target stays ask-and-label. The second
+reports weak or ambiguous signals only and still does not
+claim a version, registry, breakpoint set or Custom CSS
+availability.
+
+Evidence to note: both summary lines, word for word.
+
+### Step 55: Atomic target fixture warns, classic plan labelled
+
+1. Open `http://localhost:8931/target-atomic.html` and click
+   **Read Target Signals From This Page**.
+2. Click **Capture Page**, download the prompt, and search it
+   for "Atomic".
+
+Expected: the reading reports Atomic elements observed, and
+the prompt warns that the plan is classic containers and
+widgets, that Atomic widgets are excluded, and that no
+setting was changed on any site. No Atomic widget is
+recommended anywhere in the prompt.
+
+Evidence to note: summary line; the Atomic warning lines.
+
+### Step 56: Pill target summary and signal reading parity
+
+1. On `target-elementor-classic.html`, click **Show
+   PixelForge Bar** in the popup. Read the pill target summary
+   line.
+2. Click **Read Target Signals** in the pill bar, then
+   **Export Master Prompt** and open the prompt Part 1.
+
+Expected: the pill summary matches the popup summary wording
+for the same stored profile and says declared facts are
+changed in the popup (Target Elementor site). The pill
+reading designates the page it is on, reads passively, and
+the exported prompt carries the same pack identity and target
+wording as a popup export. Declaration editing stays
+popup-only, stated in the summary itself.
+
+Evidence to note: pill summary screenshot; Part 1 target
+lines from the pill export.
+
+### Step 57: Clear Target Profile keeps the stored capture
+
+1. Save any declared target profile (Step 49 values), capture
+   `hero-card-grid.html`, then click **Clear Target Profile**.
+2. Reopen the popup.
+
+Expected: the clear message says the stored target profile
+was cleared from this device and exports already made keep
+their snapshot. The target summary is unverified again, the
+declaration fields are back to unknown defaults, and
+**Download Blueprint** is still enabled: the stored capture
+survived a target-only clear.
+
+Evidence to note: clear message wording; summary line;
+Download Blueprint enabled yes/no.
+
+### Step 58: Clear Stored Capture also removes the target profile
+
+1. Save a declared target profile again, and note your saved
+   responsive ladder.
+2. Click **Clear Stored Capture**, then reopen the popup and
+   read the Target Elementor site section.
+
+Expected: the status says the stored capture and the stored
+target profile (with any designated-page detection) were
+deleted from this device, other settings kept, and exports
+already made keep their snapshot. The target summary is
+unverified, declaration fields are unknown defaults,
+**Download Blueprint** is disabled, and your saved ladder is
+unchanged.
+
+Evidence to note: clear status wording; target summary line;
+ladder still saved yes/no.
+
+### Step 59: Knowledge honesty spot-check in the Blueprint
+
+1. With the target unknown (after Step 58), capture
+   `hero-card-grid.html` and **Download Blueprint**.
+2. Search the JSON for `elementor_knowledge_version`,
+   `mapping_decisions`, `elementor_environment` and
+   `capture_qa`.
+
+Expected: the knowledge version record names the pack version
+and fingerprint with baseline status unverified-for-target;
+mapping decisions carry six recorded checks, chosen structure,
+confidence and pack version per decision; the environment
+record labels the target not-declared; capture QA includes
+the mapping check family with pass, fail or not-applicable
+per check. The HTML widget is never a chosen widget.
+
+Evidence to note: the four records found; mapping QA counts;
+any decision without a pack version (there should be none).
 
 ## How to report a failure (Failure report template)
 

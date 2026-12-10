@@ -39,6 +39,13 @@ and nothing here ships inside the extension.
     again for Phase 2 Groups M-P (21 capture_qa checks including
     the 9 responsive checks, E-L root-measure expansion and
     responsive not-run inner records).
+  - `knowledge-harness.js`: Phase 3 Group A fabricated component /
+    target-environment harness, runtime-pack loader (fresh vm),
+    pack simulations (missing/blacklisted/partial) and the A3
+    Knowledge Pack integrity report.
+  - `mapping-baseline.json`: Phase 3 A2 mapping/prompt baseline from
+    fabricated hero/card-grid/form/nav/faq Blueprints; regenerate
+    deliberately only on an intended Phase 3 output change.
   - `schema-validator.js`: hand-rolled minimal JSON Schema validator
     (subset used by `schemas/blueprint.schema.json`; throws on any
     unsupported keyword).

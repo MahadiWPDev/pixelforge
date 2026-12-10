@@ -1,0 +1,956 @@
+{
+ "inventory": {
+  "platform_rules": [
+   "custom_css_selector_rule",
+   "custom_css_location",
+   "responsive_suffixes",
+   "responsive_rule",
+   "container_model",
+   "editing_rule",
+   "common_widget_advanced"
+  ],
+  "breakpoints": true,
+  "container": true,
+  "widgets": [
+   "heading",
+   "text-editor",
+   "image",
+   "button",
+   "video",
+   "icon-list",
+   "divider",
+   "spacer",
+   "form"
+  ],
+  "patterns": [
+   "card-group",
+   "faq",
+   "nav"
+  ]
+ },
+ "entries": {
+  "heading": {
+   "hand_written_keys": [
+    "title",
+    "link",
+    "header_size",
+    "align",
+    "title_color",
+    "typography",
+    "text_stroke",
+    "text_shadow",
+    "blend_mode"
+   ],
+   "matched_keys": [
+    "title",
+    "link",
+    "header_size",
+    "align",
+    "title_color",
+    "typography (group, expanded fields in pack)",
+    "text_stroke (group, expanded fields in pack)",
+    "text_shadow (group, expanded fields in pack)",
+    "blend_mode"
+   ],
+   "hand_written_only_keys": [],
+   "pack_only_control_count": 25,
+   "pack_control_count": 31,
+   "css_targets": [
+    "root",
+    "main",
+    "shadow"
+   ],
+   "menu_path": "Elements > General > Heading",
+   "limits": [
+    "gradient-text",
+    "clamp-typography",
+    "multi-text-shadow",
+    "pseudo-decoration",
+    "mixed-inline-styles"
+   ],
+   "pro_hand_written": false,
+   "pro_pack": false
+  },
+  "text-editor": {
+   "hand_written_keys": [
+    "editor",
+    "align",
+    "drop_cap",
+    "text_color",
+    "typography",
+    "drop_cap_primary_color",
+    "text_shadow"
+   ],
+   "matched_keys": [
+    "editor",
+    "align",
+    "drop_cap",
+    "text_color",
+    "typography (group, expanded fields in pack)",
+    "drop_cap_primary_color",
+    "text_shadow (group, expanded fields in pack)"
+   ],
+   "hand_written_only_keys": [],
+   "pack_only_control_count": 42,
+   "pack_control_count": 47,
+   "css_targets": [
+    "root",
+    "main",
+    "shadow"
+   ],
+   "menu_path": "Elements > General > Text Editor",
+   "limits": [
+    "gradient-text",
+    "per-paragraph-spacing",
+    "link-styling",
+    "custom-list-markers",
+    "multi-column-text",
+    "clamp-typography"
+   ],
+   "pro_hand_written": false,
+   "pro_pack": false
+  },
+  "image": {
+   "hand_written_keys": [
+    "image",
+    "image_size",
+    "image_custom_dimension",
+    "caption_source",
+    "caption",
+    "link_to",
+    "link",
+    "open_lightbox",
+    "align",
+    "width",
+    "height",
+    "max_width",
+    "object_fit",
+    "object_position",
+    "opacity",
+    "css_filters",
+    "hover_animation",
+    "border_type",
+    "border_width",
+    "border_color",
+    "border_radius",
+    "box_shadow",
+    "caption_align"
+   ],
+   "matched_keys": [
+    "image",
+    "image_size",
+    "image_custom_dimension",
+    "caption_source",
+    "caption",
+    "link_to",
+    "link",
+    "open_lightbox",
+    "align",
+    "width",
+    "height",
+    "opacity",
+    "css_filters (group, expanded fields in pack)",
+    "hover_animation",
+    "caption_align"
+   ],
+   "hand_written_only_keys": [
+    "max_width",
+    "object_fit",
+    "object_position",
+    "border_type",
+    "border_width",
+    "border_color",
+    "border_radius",
+    "box_shadow"
+   ],
+   "pack_only_control_count": 45,
+   "pack_control_count": 59,
+   "css_targets": [
+    "root",
+    "main",
+    "shadow"
+   ],
+   "menu_path": "Elements > General > Image",
+   "limits": [
+    "multi-shadow",
+    "clip-path",
+    "elliptical-radius",
+    "blend-mode",
+    "aspect-ratio"
+   ],
+   "pro_hand_written": false,
+   "pro_pack": false
+  },
+  "button": {
+   "hand_written_keys": [
+    "button_type",
+    "text",
+    "link",
+    "align",
+    "size",
+    "selected_icon",
+    "icon_align",
+    "icon_indent",
+    "button_id",
+    "button_css_id",
+    "typography",
+    "text_shadow",
+    "button_text_color",
+    "button_background_color",
+    "border_type",
+    "border_width",
+    "border_color",
+    "border_radius",
+    "box_shadow",
+    "text_padding",
+    "button_hover_text_color",
+    "button_background_hover_color",
+    "hover_animation"
+   ],
+   "matched_keys": [
+    "button_type",
+    "text",
+    "link",
+    "align",
+    "size",
+    "selected_icon",
+    "icon_align",
+    "icon_indent",
+    "button_css_id",
+    "typography (group, expanded fields in pack)",
+    "text_shadow (group, expanded fields in pack)",
+    "button_text_color",
+    "border_width",
+    "border_color",
+    "border_radius",
+    "text_padding",
+    "button_background_hover_color",
+    "hover_animation"
+   ],
+   "hand_written_only_keys": [
+    "button_id",
+    "button_background_color",
+    "border_type",
+    "box_shadow",
+    "button_hover_text_color"
+   ],
+   "pack_only_control_count": 97,
+   "pack_control_count": 113,
+   "css_targets": [
+    "root",
+    "main",
+    "shadow",
+    "text"
+   ],
+   "menu_path": "Elements > General > Button",
+   "limits": [
+    "gradient-background",
+    "gradient-text",
+    "multi-shadow",
+    "pseudo-decoration",
+    "backdrop-filter",
+    "exact-icon-placement"
+   ],
+   "pro_hand_written": false,
+   "pro_pack": false
+  },
+  "video": {
+   "hand_written_keys": [
+    "video_type",
+    "youtube_url",
+    "hosted_url",
+    "start",
+    "end",
+    "autoplay",
+    "play_on_mobile",
+    "loop",
+    "mute",
+    "controls",
+    "modestbranding",
+    "lazy_load",
+    "show_image_overlay",
+    "aspect_ratio",
+    "css_filters",
+    "play_icon_color",
+    "border_type",
+    "border_radius",
+    "box_shadow"
+   ],
+   "matched_keys": [
+    "video_type",
+    "youtube_url",
+    "hosted_url",
+    "start",
+    "end",
+    "autoplay",
+    "play_on_mobile",
+    "loop",
+    "mute",
+    "controls",
+    "lazy_load",
+    "show_image_overlay",
+    "aspect_ratio",
+    "css_filters (group, expanded fields in pack)",
+    "play_icon_color"
+   ],
+   "hand_written_only_keys": [
+    "modestbranding",
+    "border_type",
+    "border_radius",
+    "box_shadow"
+   ],
+   "pack_only_control_count": 48,
+   "pack_control_count": 62,
+   "css_targets": [
+    "root",
+    "main",
+    "shadow"
+   ],
+   "menu_path": "Elements > General > Video",
+   "limits": [
+    "custom-aspect-ratio",
+    "custom-player-ui",
+    "object-fit-video"
+   ],
+   "pro_hand_written": false,
+   "pro_pack": false
+  },
+  "icon-list": {
+   "hand_written_keys": [
+    "icon_list",
+    "view",
+    "space_between",
+    "icon_align",
+    "icon_color",
+    "icon_size",
+    "text_color",
+    "text_indent",
+    "typography",
+    "divider"
+   ],
+   "matched_keys": [
+    "icon_list",
+    "view",
+    "space_between",
+    "icon_align",
+    "icon_color",
+    "icon_size",
+    "text_color",
+    "text_indent",
+    "divider"
+   ],
+   "hand_written_only_keys": [
+    "typography"
+   ],
+   "pack_only_control_count": 37,
+   "pack_control_count": 46,
+   "css_targets": [
+    "root",
+    "main",
+    "shadow"
+   ],
+   "menu_path": "Elements > General > Icon List",
+   "limits": [
+    "per-item-colors",
+    "custom-markers",
+    "numbered-styles",
+    "connector-lines"
+   ],
+   "pro_hand_written": false,
+   "pro_pack": false
+  },
+  "divider": {
+   "hand_written_keys": [
+    "style",
+    "weight",
+    "color",
+    "width",
+    "align",
+    "gap",
+    "add_element",
+    "divider_text_color",
+    "typography"
+   ],
+   "matched_keys": [
+    "style",
+    "weight",
+    "color",
+    "width",
+    "align",
+    "gap",
+    "typography (group, expanded fields in pack)"
+   ],
+   "hand_written_only_keys": [
+    "add_element",
+    "divider_text_color"
+   ],
+   "pack_only_control_count": 39,
+   "pack_control_count": 45,
+   "css_targets": [
+    "root",
+    "main",
+    "shadow"
+   ],
+   "menu_path": "Elements > General > Divider",
+   "limits": [
+    "gradient-line",
+    "vertical-divider",
+    "animated-dash"
+   ],
+   "pro_hand_written": false,
+   "pro_pack": false
+  },
+  "spacer": {
+   "hand_written_keys": [
+    "space"
+   ],
+   "matched_keys": [
+    "space"
+   ],
+   "hand_written_only_keys": [],
+   "pack_only_control_count": 1,
+   "pack_control_count": 2,
+   "css_targets": [
+    "root",
+    "main",
+    "shadow"
+   ],
+   "menu_path": "Elements > General > Spacer",
+   "limits": [
+    "negative-space",
+    "fluid-space"
+   ],
+   "pro_hand_written": false,
+   "pro_pack": false
+  },
+  "form": {
+   "hand_written_keys": [
+    "form_name",
+    "form_fields",
+    "input_size",
+    "show_labels",
+    "button_text",
+    "actions",
+    "success_message",
+    "form_id",
+    "column_gap",
+    "row_gap",
+    "label_spacing",
+    "label_color",
+    "label_typography",
+    "field_text_color",
+    "field_typography",
+    "field_background_color",
+    "field_border_color",
+    "field_border_width",
+    "field_border_radius",
+    "button_typography",
+    "button_background_color",
+    "messages_typography"
+   ],
+   "matched_keys": [
+    "form_name",
+    "form_fields",
+    "input_size",
+    "show_labels",
+    "button_text",
+    "success_message",
+    "form_id",
+    "column_gap",
+    "row_gap",
+    "label_spacing",
+    "label_color",
+    "label_typography (group, expanded fields in pack)",
+    "field_text_color",
+    "field_typography (group, expanded fields in pack)",
+    "field_background_color",
+    "field_border_color",
+    "field_border_width",
+    "field_border_radius",
+    "button_typography (group, expanded fields in pack)",
+    "button_background_color"
+   ],
+   "hand_written_only_keys": [
+    "actions",
+    "messages_typography"
+   ],
+   "pack_only_control_count": 263,
+   "pack_control_count": 280,
+   "css_targets": [
+    "root",
+    "main",
+    "shadow",
+    "button"
+   ],
+   "menu_path": "Elements > Pro > Form",
+   "limits": [
+    "conditional-logic",
+    "floating-labels",
+    "custom-checkbox-radio",
+    "gradient-button",
+    "multi-column-precision"
+   ],
+   "pro_hand_written": true,
+   "pro_pack": true
+  },
+  "pattern:card-group": {
+   "hand_written_keys": [],
+   "matched_keys": [],
+   "hand_written_only_keys": [],
+   "pack_only_control_count": 454,
+   "pack_control_count": 454,
+   "css_targets": [
+    "root",
+    "inner",
+    "children"
+   ],
+   "menu_path": "Layout > Container, then one inner container per card",
+   "limits": [
+    "equal-height-media",
+    "whole-card-link",
+    "hover-lift-shadow"
+   ],
+   "pro_hand_written": false,
+   "pro_pack": null
+  },
+  "pattern:faq": {
+   "hand_written_keys": [
+    "tabs",
+    "selected_icon",
+    "selected_active_icon",
+    "title_html_tag",
+    "faq_schema",
+    "border_width",
+    "border_color",
+    "title_background",
+    "title_color",
+    "tab_active_color",
+    "title_typography",
+    "icon_align",
+    "content_background",
+    "content_typography"
+   ],
+   "matched_keys": [
+    "tabs",
+    "selected_icon",
+    "selected_active_icon",
+    "title_html_tag",
+    "faq_schema",
+    "border_width",
+    "border_color",
+    "title_background",
+    "title_color",
+    "tab_active_color",
+    "title_typography (group, expanded fields in pack)",
+    "icon_align",
+    "content_background (group, expanded fields in pack)",
+    "content_typography (group, expanded fields in pack)"
+   ],
+   "hand_written_only_keys": [],
+   "pack_only_control_count": 40,
+   "pack_control_count": 51,
+   "css_targets": [
+    "root",
+    "main",
+    "shadow"
+   ],
+   "menu_path": "Elements > General > Accordion / Toggle (Nested Accordion is Pro)",
+   "limits": [
+    "numbered-items",
+    "custom-open-animation"
+   ],
+   "pro_hand_written": false,
+   "pro_pack": false
+  },
+  "pattern:nav": {
+   "hand_written_keys": [
+    "menu",
+    "layout",
+    "align_items",
+    "pointer",
+    "animation_line",
+    "submenu_icon",
+    "dropdown",
+    "full_width",
+    "toggle_align",
+    "text_color_menu",
+    "text_color_menu_hover",
+    "text_color_menu_active",
+    "typography_menu",
+    "pointer_color_menu",
+    "distance_from_menu",
+    "background_color_dropdown",
+    "toggle_color"
+   ],
+   "matched_keys": [
+    "menu",
+    "layout",
+    "align_items",
+    "pointer",
+    "animation_line",
+    "submenu_icon",
+    "dropdown",
+    "full_width",
+    "toggle_align",
+    "pointer_color_menu (group, expanded fields in pack)",
+    "background_color_dropdown (group, expanded fields in pack)",
+    "toggle_color"
+   ],
+   "hand_written_only_keys": [
+    "text_color_menu",
+    "text_color_menu_hover",
+    "text_color_menu_active",
+    "typography_menu",
+    "distance_from_menu"
+   ],
+   "pack_only_control_count": 91,
+   "pack_control_count": 101,
+   "css_targets": [
+    "root",
+    "main",
+    "shadow"
+   ],
+   "menu_path": "Elements > Pro > Nav Menu (placed in Theme Builder > Header)",
+   "limits": [
+    "mega-menu-native",
+    "per-item-styling",
+    "hover-intent"
+   ],
+   "pro_hand_written": true,
+   "pro_pack": true
+  },
+  "container": {
+   "hand_written_keys": [
+    "content_width",
+    "boxed_width",
+    "width",
+    "min_height",
+    "flex_direction",
+    "justify_content",
+    "align_items",
+    "gap",
+    "flex_wrap",
+    "html_tag",
+    "link",
+    "background_type",
+    "background_overlay",
+    "border_type",
+    "border_width",
+    "border_color",
+    "border_radius",
+    "box_shadow",
+    "padding",
+    "margin",
+    "custom_css",
+    "_element_id",
+    "css_classes",
+    "overflow"
+   ],
+   "matched_keys": [
+    "content_width",
+    "boxed_width",
+    "width",
+    "min_height",
+    "flex_direction",
+    "flex_wrap",
+    "html_tag",
+    "link",
+    "background_overlay (group, expanded fields in pack)",
+    "border_width",
+    "border_color",
+    "border_radius",
+    "box_shadow (group, expanded fields in pack)",
+    "padding",
+    "margin",
+    "custom_css",
+    "_element_id",
+    "css_classes",
+    "overflow"
+   ],
+   "hand_written_only_keys": [
+    "justify_content",
+    "align_items",
+    "gap",
+    "background_type",
+    "border_type"
+   ],
+   "pack_only_control_count": 437,
+   "pack_control_count": 454,
+   "css_targets": [
+    "root",
+    "inner",
+    "children"
+   ],
+   "menu_path": "Layout > Container",
+   "limits": [
+    "multi-shadow",
+    "backdrop-filter",
+    "clip-path",
+    "aspect-ratio",
+    "masonry-subgrid",
+    "container-queries"
+   ],
+   "pro_hand_written": false,
+   "pro_pack": false
+  }
+ },
+ "conflicts": [
+  {
+   "entry": "image",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "max_width",
+   "hand_written_claim": "setting key \"max_width\" exists",
+   "pack_claim": "no control id \"max_width\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "image",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "object_fit",
+   "hand_written_claim": "setting key \"object_fit\" exists",
+   "pack_claim": "no control id \"object_fit\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "image",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "object_position",
+   "hand_written_claim": "setting key \"object_position\" exists",
+   "pack_claim": "no control id \"object_position\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "image",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "border_type",
+   "hand_written_claim": "setting key \"border_type\" exists",
+   "pack_claim": "no control id \"border_type\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "image",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "border_width",
+   "hand_written_claim": "setting key \"border_width\" exists",
+   "pack_claim": "no control id \"border_width\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "image",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "border_color",
+   "hand_written_claim": "setting key \"border_color\" exists",
+   "pack_claim": "no control id \"border_color\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "image",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "border_radius",
+   "hand_written_claim": "setting key \"border_radius\" exists",
+   "pack_claim": "no control id \"border_radius\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "image",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "box_shadow",
+   "hand_written_claim": "setting key \"box_shadow\" exists",
+   "pack_claim": "no control id \"box_shadow\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "button",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "button_id",
+   "hand_written_claim": "setting key \"button_id\" exists",
+   "pack_claim": "no control id \"button_id\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "button",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "button_background_color",
+   "hand_written_claim": "setting key \"button_background_color\" exists",
+   "pack_claim": "no control id \"button_background_color\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "button",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "border_type",
+   "hand_written_claim": "setting key \"border_type\" exists",
+   "pack_claim": "no control id \"border_type\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "button",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "box_shadow",
+   "hand_written_claim": "setting key \"box_shadow\" exists",
+   "pack_claim": "no control id \"box_shadow\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "button",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "button_hover_text_color",
+   "hand_written_claim": "setting key \"button_hover_text_color\" exists",
+   "pack_claim": "no control id \"button_hover_text_color\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "video",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "modestbranding",
+   "hand_written_claim": "setting key \"modestbranding\" exists",
+   "pack_claim": "no control id \"modestbranding\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "video",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "border_type",
+   "hand_written_claim": "setting key \"border_type\" exists",
+   "pack_claim": "no control id \"border_type\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "video",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "border_radius",
+   "hand_written_claim": "setting key \"border_radius\" exists",
+   "pack_claim": "no control id \"border_radius\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "video",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "box_shadow",
+   "hand_written_claim": "setting key \"box_shadow\" exists",
+   "pack_claim": "no control id \"box_shadow\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "icon-list",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "typography",
+   "hand_written_claim": "setting key \"typography\" exists",
+   "pack_claim": "no control id \"typography\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "divider",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "add_element",
+   "hand_written_claim": "setting key \"add_element\" exists",
+   "pack_claim": "no control id \"add_element\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "divider",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "divider_text_color",
+   "hand_written_claim": "setting key \"divider_text_color\" exists",
+   "pack_claim": "no control id \"divider_text_color\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "form",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "actions",
+   "hand_written_claim": "setting key \"actions\" exists",
+   "pack_claim": "no control id \"actions\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "form",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "messages_typography",
+   "hand_written_claim": "setting key \"messages_typography\" exists",
+   "pack_claim": "no control id \"messages_typography\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "pattern:nav",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "text_color_menu",
+   "hand_written_claim": "setting key \"text_color_menu\" exists",
+   "pack_claim": "no control id \"text_color_menu\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "pattern:nav",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "text_color_menu_hover",
+   "hand_written_claim": "setting key \"text_color_menu_hover\" exists",
+   "pack_claim": "no control id \"text_color_menu_hover\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "pattern:nav",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "text_color_menu_active",
+   "hand_written_claim": "setting key \"text_color_menu_active\" exists",
+   "pack_claim": "no control id \"text_color_menu_active\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "pattern:nav",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "typography_menu",
+   "hand_written_claim": "setting key \"typography_menu\" exists",
+   "pack_claim": "no control id \"typography_menu\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "pattern:nav",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "distance_from_menu",
+   "hand_written_claim": "setting key \"distance_from_menu\" exists",
+   "pack_claim": "no control id \"distance_from_menu\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "container",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "justify_content",
+   "hand_written_claim": "setting key \"justify_content\" exists",
+   "pack_claim": "no control id \"justify_content\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "container",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "align_items",
+   "hand_written_claim": "setting key \"align_items\" exists",
+   "pack_claim": "no control id \"align_items\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "container",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "gap",
+   "hand_written_claim": "setting key \"gap\" exists",
+   "pack_claim": "no control id \"gap\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "container",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "background_type",
+   "hand_written_claim": "setting key \"background_type\" exists",
+   "pack_claim": "no control id \"background_type\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  },
+  {
+   "entry": "container",
+   "kind": "hand-written-key-not-in-pack",
+   "key": "border_type",
+   "hand_written_claim": "setting key \"border_type\" exists",
+   "pack_claim": "no control id \"border_type\" (or expanded group fields) in the baseline pack record",
+   "resolution_rule": "Pack control existence wins for availability (D2); the hand-written key is kept in the overlay labelled unverified, never instructed as a confirmed native control."
+  }
+ ],
+ "discrepancy_count": 32
+}

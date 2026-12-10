@@ -1412,3 +1412,704 @@ Phase 2 state before this change.
 - **Screenshots**: auto-opened menu shots are `type: "state"`,
   `state: "auto-opened"`, id `shot-state-auto-<width>`, taken
   under emulation inside the same debugger attach.
+
+## Phase 3 Groups A-B: Knowledge Pack identity and versioning (B1-B6)
+
+Design first (B1), reviewed against v4 sections 8.1 and 8.2 and
+audit gap G13. Owner decision D1: the pack identity is derived from
+the baseline versions, the dump date and a content fingerprint. It
+is the Knowledge Pack's own identity, separate from the extension
+version (which stays 0.0.02) and separate from the Blueprint
+`schema_version` ("1.0", additive). The three version lines must
+never be conflated again: before this phase the distiller stamped
+the extension version onto the pack data, which is exactly the
+confusion G13 names.
+
+### Pack identity record (`PF_PACK.identity`, stamped by the distiller)
+
+| Field | Source / evidence |
+| --- | --- |
+| `pack_version` | Derived (Inferred from the derivation rule below, inputs Source): `kp-e<elementor>-pro<elementor_pro>-<dump YYYYMMDD>-<fingerprint first 12 hex>`, for example `kp-e4.4.3-pro4.4.2-20261210-<12 hex>`. |
+| `pack_schema_version` | PixelForge-declared shape version of the pack data the distiller consumes, starting at `"1.0"`. It changes only when field meaning/shape in `knowledge-pack/` changes in a way the distiller must know about; it is not read from `meta.json` (the pack carries no such field, audit G13). |
+| `baseline_environment.wordpress` / `.php` / `.elementor` / `.elementor_pro` | Source: `knowledge-pack/meta.json` (`wordpress`, `php`, `elementor`, `elementor_pro`). Baseline facts from that environment only, unverified for any target (v4 8.1). |
+| `baseline_environment.theme` / `.theme_version` / `.parent_theme` | Source: `meta.json` (`theme`, `theme_version`, `parent_theme`). |
+| `baseline_environment.parent_theme_version` | Not Detected: `meta.json` records the parent theme name but no version. Stored as `null` and named in `identity.not_detected`; never guessed from the child theme version. |
+| `baseline_environment.kit_id` | Source: `meta.json` `kit_id`. |
+| `baseline_environment.atomic_experiment` | Source: `meta.json` `atomic_editor` (active flag plus the experiment map). Records that the Atomic experiment was active in the source environment while the pack inventory is the classic whitelist; it says nothing about a target site. |
+| `dump.generated_at` / `dump.date` / `dump.route` | Source: `meta.json` `generated_at` and `dump_route`; `date` is the `YYYY-MM-DD` part of `generated_at` (derived, named as such). |
+| `enrichment.date` / `enrichment.method` / `enrichment.files_changed` | Source: `meta.json` `enrichment`. Behaviour-note enrichment is part of pack provenance, not a new dump. |
+| `counts` | Source + recomputed: `meta.json` `counts` (widgets, controls, group fields) plus whitelist/excluded-Atomic counts recomputed from `whitelist.json` by the distiller, so a stale meta count cannot silently pass. |
+| `fingerprint` | `{algorithm: "sha256", value, file_count, scope, kind}`. Computed by the distiller over every file under `knowledge-pack/` (sorted relative path plus content hash per file, hashed again). An integrity record for drift detection, explicitly not a security claim: it proves the distilled runtime came from these pack bytes, nothing about who produced them. |
+| `evidence` / `confidence` / `baseline_status` | `Source` / `High` for the identity facts themselves; `baseline_status: "unverified-for-target"` always, because baseline provenance proves nothing about a destination site. |
+| `not_detected` | Field paths whose value is `null` because the pack does not record them (today: `baseline_environment.parent_theme_version`). |
+
+What changes `pack_version`: a new dump (new baseline versions or
+dump date), an enrichment that edits pack files, or any other pack
+content change, because all three move the fingerprint. Profile
+completion work in later Phase 3 groups changes the pack version
+only if it edits `knowledge-pack/` bytes; runtime-only profile
+fields distilled from the same pack do not. What does not change
+it: extension releases, Blueprint schema additions, prompt wording,
+mapper logic, or regenerating the runtime files from an untouched
+pack (the fingerprint is deterministic, B3).
+
+`pack_schema_version` changes independently of `pack_version`: a
+new dump in the same data shape keeps the schema version and moves
+the pack version; a shape change bumps the schema version even if
+the baseline environment is identical.
+
+### Blueprint record (`elementor_knowledge_version`, B4/B5)
+
+Capture alone cannot fill this record: the content script does not
+load the runtime knowledge, so a fresh capture keeps the Phase 1
+derived placeholder (`status: "unverified"`, `value: null`). Every
+mapping run (the mapper, which the prompt generator also runs)
+replaces it, wherever the runtime knowledge is loaded, with the
+filled derived record: `status: "recorded"`, `kind: "derived"`,
+`evidence: "Source"`, `confidence: "High"`, a `reason` naming the
+baseline-versus-target limit, `pack_version`,
+`pack_schema_version`, `fingerprint` (algorithm + value),
+`baseline_elementor_version`, `baseline_elementor_pro_version` and
+`baseline_status: "unverified-for-target"`. The baseline versions
+are never presented as the target versions. Blueprints captured
+before this phase keep their placeholder and validate unchanged;
+the schema contract is the union of the placeholder shape and the
+filled shape, still additive under `schema_version "1.0"` (B5). A
+record claiming a pack version without baseline provenance does
+not validate.
+
+### Pack update discipline (B6)
+
+The same discipline as the extension README, from the data side:
+a future pack is dumped only from a dev/authorized environment with
+full provenance in `meta.json` (versions, theme/parent theme, Kit,
+experiments, dump date/route, enrichment date/method; metadata and
+original notes only, never plugin source), counts and coverage are
+re-read from the files, `node tools/distill-knowledge.js` is re-run
+so fingerprint and `pack_version` move with the bytes (an untouched
+pack regenerates the identical identity), `pack_schema_version`
+bumps only on a data-shape/meaning change, A3 integrity
+expectations in `tests/capture/phase3-groups-a-b.test.js` are
+updated deliberately in the same change, and baseline-versus-target
+wording (`baseline_status: "unverified-for-target"`) is preserved.
+No update channel is built in this phase (Phase 8); a fingerprint
+mismatch between `knowledge-pack/` and the shipped loader is drift
+to investigate, never a silent relabel. No step touches a client
+live site.
+
+### Widget profile records (Phase 3 Groups C-D)
+
+Runtime widget records (`PF_PACK.widgets[name]`, generated chunks)
+carry a `profile` object completing the v4 section 8.2 field list
+(`PF_PACK.profile_schema.fields`, 24 fields). Shape: `status`
+(list/list_reason/editor/atomic/tier/plugin_dependency/third_party/
+baseline_availability/target_availability/placeable/recommendable/
+no_controls_reason), `purpose` + `ideal_use_cases` with
+`purpose_evidence: "Inferred"`, derivation code and confidence
+(Medium full coverage, Low partial), `behaviour_coverage`,
+`control_classification` counts (content/layout/style/typography/
+responsive/advanced/not-detected; per-control role code `c` on each
+minimal control, rule in `profile_schema.classification_rule`),
+`group_controls` (types/parents/unmatched_parents),
+`conditional` (cap, recommendable, conditional_controls_total,
+kept[{control, condition, default?}], dropped counts, limitation),
+`render_structure_summary`, `output_classes`
+(classes/status/evidence/source; Not Detected when no class
+evidence), `selector_target.flavour` (meanings once in
+`profile_schema.selector_flavours`), `render_sample`
+(status/path/bytes/evidence), `known_bugs.status: "none-verified"`,
+`evidence_source[]`, `last_validation_date`, `render_verified`,
+`validation_kind`, `baseline_versions` with
+`baseline_status: "unverified-for-target"`. Records also carry
+structured `limitations[{text, source}]`,
+`css_fallbacks[{id, pattern, source}]`, and where applicable
+`hand_written_overlay` (D6, per-target verification status) and
+`knowledge_conflicts` (both claims named, D2). Loader-level:
+`absence_records` (Not Detected, D4), `pattern_profiles`,
+`container.profile`, `hand_written_reconciliation` summary. The
+field-by-field audit matrix fixture is
+`tests/capture/profile-field-matrix.json`, generated by
+`tools/knowledge-profiles.js audit`; it must be regenerated in the
+same change as any profile-shape change. This is runtime knowledge
+shape, not Blueprint schema; `schema_version` is unchanged.
+
+## Phase 3 Groups E-F: Widget Capability Decision Matrix (E1-E5, F1-F8)
+
+Design first (E1), reviewed against v4 sections 8.4 (six-step
+decision process), 8.5 (mapping rules), 8.6 (mapping examples), 9.2
+(native-first property families), 17 (evidence labels), 18
+(confidence), and 23 (raw capture evidence stays visibly separate
+from derived decisions). Every field below traces to one of those
+requirements; a field with no trace was removed, not kept for
+convenience. The engine lives in `extension/mapper.js`; no new
+runtime knowledge files are generated by these groups, and the pack
+identity is unchanged.
+
+### Mapping decision record (E1)
+
+One record per mapped component, stored under
+`blueprint.mapping_decisions.decisions[]` after a mapping run (F7).
+Capture alone keeps the Phase 1 derived placeholder
+(`status: "not-yet-produced"`); mapping replaces it with
+`{status: "recorded", kind: "derived", evidence, confidence, reason,
+pack_version, target_status, decision_count, decisions[]}`. Raw
+capture fields are never rewritten by mapping: a decision references
+its component, it does not annotate the captured component object.
+
+| Field | Trace |
+| --- | --- |
+| `id` (`dec-<component id>`) | v4 23 stable reference; the mapped element carries it as `mapping_ref` |
+| `component_ref` `{component_id, type, tag, role}` | v4 23 component fields; reference only, raw evidence stays in the capture tree |
+| `source_pattern` | v4 8.6 row / captured pattern the component matched (for example `tabs`, `card-grid`, `hero-overlay`, `generic`) |
+| `source_evidence[]` `{signal, detail, evidence}` | v4 17: the captured signals (tag, role, children, interaction, repeated pattern, media, text shape) the decision rests on, each labelled |
+| `checks[]` (exactly six, in order) `{step, name, outcome, evidence, detail, references[]}` | v4 8.4 steps 1-6: `native-control`, `control-combination`, `container-reconstruction`, `third-party-dependency`, `custom-css-gap`, `final-decision`. Outcome is `pass`, `fail`, `not-applicable` (with the reason in `detail`, never a silent skip), or `gap` for step 5 when unsupported properties remain |
+| `chosen` `{kind, widget, pattern, title, tier}` | v4 8.4 step 6 / 8.5: kind is `widget`, `container-pattern`, `combination`, `addon-discussion`, or `css-gap` is never a standalone kind (CSS only fills gaps beside a native structure, 8.5/9.2); `widget` is a whitelist slug or `null`, never `html`, never a shared stack |
+| `rejected_alternatives[]` `{candidate, reason, evidence}` | v4 8.4/8.5: candidates considered and why they lost (missing/blacklisted/partial/low-confidence/absence/static-not-loop) |
+| `capability_claims[]` `{claim, reference, evidence}` | E2 traceability: `reference` is `{kind, widget, control_id?/field?/index?/id?}` naming the exact profile field (control id, limitation entry, behaviour note, fallback pattern, profile field, absence record, pattern profile). A claim with no resolvable reference is Not Detected and cannot justify the decision |
+| `native_controls_used[]` `{control_id, property, source}` | v4 23 native controls used; every id verified present in the chosen widget/container/Advanced record |
+| `unsupported_properties[]` `{property, value, evidence, gap_name}` | v4 8.4 step 5: exact properties left after native matching; Phase 4 generates CSS from these, Phase 3 only records them |
+| `addon_justification` | v4 8.4 step 4: `null` when no addon is discussed, else `{reference, capability_gap, feature_needed, fallback}`; the full justification record shape is Group K, this is the reference the decision carries until then |
+| `target_availability` `{status, pro, custom_css, source}` | v4 8.3/8.5: `unverified-for-target` unless declared/detected target facts were supplied to the run; baseline presence is never target availability. Full target model is Groups H-J |
+| `absence_record` (optional) | C10/D4: the Not Detected record when the natural widget is outside the baseline inventory |
+| `container_reconstruction` (optional) `{action, owning_properties[], evidence}` | v4 8.5/F4: keep/drop wrapper decision naming the owning property evidence (background, positioning, width, overflow, shared layout) |
+| `content_dynamism` `{kind, evidence, detail}` | v4 8.5/F5: `static`, `dynamic-query`, or `ambiguous`; Loop Grid/Carousel only on `dynamic-query` evidence |
+| `evidence` / `confidence` / `confidence_inputs` | v4 17/18 + E5 rule table below |
+| `evidence_needed[]` | F3: what captured evidence would have raised confidence, recorded on low-confidence generic decisions |
+| `pack_version` | B4: the Knowledge Pack identity the decision used (`null` only for a fabricated/old pack with no identity, stated in `reason`) |
+| `reason` | F8: why-chosen text generated from this record (source evidence, capability reference, rejected alternative, confidence), not a canned per-widget string |
+
+### Capability claim traceability (E2)
+
+`mapper.validateCapabilityClaims(claims, pack)` resolves every
+reference against the loaded pack: a `control` reference must name a
+control id present in that widget (or container/Advanced) record; a
+`limitation` reference an existing limitation index; a
+`behaviour-note` reference the profile purpose/capability field; a
+`fallback-pattern` reference an existing `css_fallbacks` id; an
+`absence-record` reference an existing absence record; a
+`pattern-profile` reference a catalogue/pattern record.
+`mapper.sanitizeDecision(decision, pack)` downgrades any decision
+carrying an unresolvable claim: the claim is relabelled Not Detected,
+confidence drops to Low, and the downgrade is recorded in
+`traceability` on the record. Decisions the engine itself produces
+only carry claims it resolved while building them.
+
+### Native control coverage index (E3)
+
+`mapper.buildCoverageIndex(pack)` derives, deterministically from
+pack control metadata only, a per-widget (plus container) index over
+the v4 section 9.2 families: `width-height`, `padding-margin`,
+`gap`, `alignment`, `typography`, `color`, `background`,
+`border-radius`, `shadow`, `position`, `responsive-visibility`,
+`hover-focus`, `motion-transition`. Each family entry is
+`{status: "covered"|"not-detected", controls: [ids], responsive:
+[ids], derivation}` where `covered` means at least one control id in
+the record matches the family's documented id pattern, and
+`not-detected` means control metadata alone shows no such control;
+it is never a claim the widget cannot do it by another route. The
+shared Advanced stack coverage is indexed once as `advanced_shared`
+and merged by reference, not copied per widget. The index is
+generated at mapping time from the loaded pack (labelled
+`derivation: "control-id-patterns over pack records (E3)"`), so it
+cannot drift from the pack it describes and needs no generated file.
+
+### Combination and container pattern catalogue (E4)
+
+`mapper.PATTERN_CATALOGUE` extends the D5 pattern profiles
+(card-group, faq, nav) with the reconstructions the engine may
+choose: card-grid, hero-overlay, pill-badge, pricing-composition,
+icon-text-rows, image-caption, button-group, footer-columns,
+nested-menu-approximation, generic-content-stack. Each entry:
+`{name, title, structure, widgets[] (whitelist slugs only),
+editable_content, limits[], evidence_source, content_dynamism
+(static|dynamic-query|either), uses_html_widget: false,
+locks_content_in_css: false}`. Static patterns never name Loop
+Grid; the Loop rule (v4 8.5) is enforced by `content_dynamism` plus
+the F5 decision check, not by catalogue wording alone.
+
+### Decision confidence rules (E5)
+
+Confidence is derived, never asserted per widget. Inputs, each
+recorded in `confidence_inputs`: profile coverage (full/partial/
+absence/pattern), capability traceability (all claims resolved or
+not), target availability (verified/declared/unverified/
+known-absent), capture classification confidence (the component's
+`confidence_level`), and knowledge-conflict presence (D2).
+
+| Situation | Confidence | Consequence |
+| --- | --- | --- |
+| Full-coverage profile, all claims traced, classification Medium or High, target verified/declared for any Pro/Custom CSS dependence | High | Specialized widget stands |
+| Full-coverage profile and traced claims, but target unverified (the normal no-target run), or classification Medium with a pattern/combination choice | Medium | Specialized widget stands, target dependence flagged unverified |
+| Partial-coverage profile, or absence record, or untraceable claim after downgrade, or classification Low, or a knowledge conflict on the relied-on field | Low | Generic Container + Heading/Text/Image/Button structure is preferred over a specialized widget (v4 8.5) unless no generic structure can carry the behaviour, in which case the specialized choice stands labelled Low with `evidence_needed` recorded |
+| No profile, no pattern, no captured evidence to classify | Not Detected | Container pattern only; nothing specialized is guessed |
+
+Target-unverified alone never forces Low: it caps at Medium, because
+baseline knowledge is real evidence about the widget and only the
+target claim is unverified (v4 8.3). Known-absent target support for
+the only native path (for example a form with Pro declared absent)
+routes to the documented addon discussion or approximation instead
+of pretending the widget is available (F6; full gating is Group J).
+
+### Candidate generation and the 8.6 rows (F2)
+
+Candidates come from captured evidence (tag, role, structure,
+children, interaction inventory, repeated patterns, media type, text
+shape) matched against the pack, with the old 12-entry type table as
+one signal among several, not the only door. Each v4 8.6 row is a
+testable decision: section/row/column, hero overlay, heading +
+paragraph, CTA, responsive image, card grid, pill/badge, contact
+form, FAQ, tabs, navigation, mega menu, slider, pricing table,
+footer, CMS/product listing, plus the further specialized widgets
+the pack supports (accordion/toggle, icon box, image box, counter,
+gallery, testimonial, call to action, price list, social icons,
+search form, breadcrumbs absence). A specialized widget needs at
+least two independent captured signals (for example interaction kind
+plus repeated child structure, or explicit type plus matching child
+shape); one weak signal decides a container pattern at lower
+confidence and records the specialized candidate as rejected for
+insufficient evidence. Capture classification limits are stated in
+the decision, never guessed past.
+
+## Phase 3 Groups G-H: Property matching depth and target environment (G1-G5, H1-H5)
+
+Design first for H1 (and the G record shapes), reviewed against v4
+sections 8.3 (target environment list), 9.2 (native-first families,
+no duplicate CSS without a documented reason), 17/18 (evidence and
+confidence) and 23 (raw capture separate from derived records).
+Group H is the ask-and-label/model half of owner decision D2:
+detection strategy is Group I and is not built here, so no H code
+produces a `detected` fact. Popup/pill/service-worker wiring of the
+plain controls is Group N; H ships the validated model, the plain
+control value contract, local persistence logic and the export
+snapshot that N will wire. Ask-and-label never requires credentials
+and never reads a target site.
+
+### Property-to-control matching records (G1-G5)
+
+Every mapped element carries, beside the existing native lines and
+gap CSS (whose CSS text Phase 3 does not change):
+
+| Field | Trace |
+| --- | --- |
+| `property_assignments[]` `{property, value, control_id, source (widget/container/advanced), evidence, selector_flavour, target_dependence}` | 9.2 native-first: each captured property assigned to a control id verified present in the widget, container or shared Advanced pack record. A property with no verified control is never assigned by guess |
+| `advanced_matching` `{flavour, selector_target, meaning, applies, matched_control_ids[], pro_only_control_ids[], custom_css {control_id, pro_required, availability, target_flag}}` | G2: shared Advanced stack matched with the widget `advanced_selector_target` flavour respected (wrapper = `selector`, widget-container = `selector > .elementor-widget-container`, subset-239 = subset not enumerated in the runtime record so Advanced matching is not assumed, none = no Advanced targeting assumed). Pro-only Advanced families (Custom CSS, Motion Effects, Transform, Attributes, Sticky, per pack provenance) carry a target-dependent flag, never assumed present |
+| `responsive_decisions[]` `{property, device_mode, control_id, control_responsive_evidence, mode_status, baseline_status, value}` | G3: a responsive native setting is emitted only for a pack-verified responsive control; mode status is `baseline-enabled`, `baseline-disabled`, `target-declared` or `target-detected` (the last reserved for Group I). A baseline-disabled mode is instructed only as conditional on enabling/declaring that device, never as confirmed. Phase 2 `elementor_mappings` records (`baseline_status: "unverified-for-target"`, scoped-media-query `css_generated: false`) are consumed as decision context in `responsive_context`, never overwritten |
+| gap `classification` `{kind, property, value, evidence, why_native_cannot, limitation_reference, native_check, decision_step: 5, css_scope, target_dependence, duplicate_reason}` | G4: every unsupported property is a classified gap (gradient-text, multi-layer-shadow, elliptical-radius, backdrop-filter, clip-path, pseudo-decoration, clamp-typography, hover/focus-state, responsive-property, gradient-background, other). `limitation_reference` names a profile limitation entry where one matches, otherwise it is `null` and `native_check` records the coverage/native check that isolated the gap. Phase 4 generates and validates CSS; G only records |
+| `duplicate_css_check` `{status, duplicates[], documented[]}` | G5/9.2: no property is both native-assigned and in gap CSS for the same element without a documented reason (clamp override, state-specific hover/focus, device-specific responsive, pseudo-element layer). Undocumented duplicates are recorded as failures for Group L mapping QA, never silent output |
+
+The G1 audit (`mapper.propertyMatchingAudit(pack)`, fixture
+`tests/capture/property-matching-audit.json`) counts, over the 125
+recommendable baseline widgets and a fixed 34-property captured-style
+universe, how many property/widget pairs have a verified native
+route before the G expansion (recorded in the fixture) and after it
+(recomputed from the pack). Container matching is audited the same
+way. An expansion counts only where the control id exists in the
+pack record; transform matrices, backdrop-filter, clip-path and
+similar values with no directly enterable native control stay gaps
+even where a related control family exists.
+
+### Target environment record (H1)
+
+`blueprint.elementor_environment` is the Phase 1 derived placeholder
+on a fresh capture, or this recorded shape after a mapping run that
+was given a target profile/declaration (or explicitly given none, in
+which case every field is unknown and labelled unverified). Additive
+under schema_version 1.0; placeholder Blueprints validate unchanged.
+
+```text
+{ status: "recorded", kind: "derived", evidence, confidence, reason,
+  value: null, source: "user-declared" | "not-declared",
+  declared_at: ISO date | null, pack_version,
+  fields: {
+    elementor_version:     Field<string|null>,
+    elementor_pro:         Field<"present"|"absent"|"unknown">,
+    elementor_pro_version: Field<string|null>,
+    available_widgets:     Field<string[]|null>,
+    unavailable_widgets:   Field<string[]|null>,
+    experiments:           Field<object|null>,
+    enabled_breakpoints:   Field<{mode:{enabled,value}}|null>,
+    third_party_widgets:   Field<string[]|null>,
+    custom_css:            Field<"available"|"unavailable"|"unknown">,
+    theme_builder:         Field<"available"|"unavailable"|"unknown">,
+    features:              Field<{mega_menu}|null>
+  },
+  baseline: { pack_version, elementor_version, elementor_pro_version,
+              enabled_breakpoints, custom_css, theme_builder,
+              baseline_status: "unverified-for-target" },
+  drift: { status, records[], warnings[] },
+  warnings: [] }
+Field<T> = { value: T, source: "user-declared" | "not-detected" |
+             "baseline-assumed" | "detected" (Group I only),
+             evidence: "Inferred" (declared) | "Not Detected" |
+             "Source" (baseline/detected),
+             confidence: "Medium" (declared) | "Not Detected" | ...,
+             date: ISO date | null }
+```
+
+Every field traces to the v4 8.3 list (Elementor version, Pro
+version, active/available widgets, experiments/features, enabled
+breakpoints, third-party widgets, Custom CSS availability including
+its Pro requirement, Theme Builder availability); `features.mega_menu`
+is the 8.3 experiments/features slot the F6 decision already
+consumes, and `unavailable_widgets` is the negative half of
+available widgets that H5 drift needs. Unknown is first-class per
+field: `value: null`/`"unknown"`, source `not-detected`, evidence
+and confidence `Not Detected`. A user-declared fact is labelled
+`user-declared` with Medium confidence and is never upgraded to
+detected or verified. Baseline values live only under `baseline`,
+labelled unverified-for-target; they are never copied into `fields`.
+
+### Ask-and-label input, persistence, drift (H2/H3/H5)
+
+`mapper.parseTargetDeclaration(input, {now, pack})` is the plain
+control contract: version strings, Pro present/absent/unknown,
+enabled breakpoints (mode map or `{mobile: 767}` shorthand), Custom
+CSS and Theme Builder availability, all defaulting to unknown.
+Invalid input (unparseable version, Pro version without Pro present,
+unknown breakpoint mode, non-integer/out-of-range/duplicate/
+out-of-order breakpoint values, a widget both available and
+unavailable, a `detected` source claim) is rejected whole with
+recorded reasons before save, the Phase 2 ladder-input pattern.
+Inconsistent-but-possible declarations (Custom CSS or Theme Builder
+available with Pro declared absent) are kept as declared and carry a
+warning, because an addon or theme could provide them.
+
+`mapper.createTargetProfileStore(adapter)` persists the declared
+profile locally only (owner decision D7) under one storage key,
+with save/load/clear; clearing removes the profile and reports that
+it did. Each mapping/export snapshots the profile it used into
+`blueprint.elementor_environment` (deep copy), so a later profile
+change never silently changes an old Blueprint's meaning.
+
+`mapper.compareTargetToBaseline(record, pack)` records drift:
+version differences (older/newer/same, compared numerically),
+Pro absent against a Pro baseline, baseline widgets declared
+unavailable, breakpoints enabled in one environment and not the
+other or with different values, Custom CSS/Theme Builder present or
+absent against the baseline. Drift produces plain-language warnings
+and feeds E5 confidence through per-decision target availability
+(declared only for the dependence actually declared; unverified
+otherwise; known-absent where the needed support is declared
+absent). Baseline data is never silently adjusted. Full gating of
+recommendations on drift is Group J, not H.
+
+## Phase 3 Groups I-J: Target detection and availability gating (I1-I6, J1-J5)
+
+Design first, reviewed against v4 section 8.3 (target list), 8.4
+step 4 / 8.5 / 8.6 (dependency and fallback rules), 17/18
+(evidence and confidence) and audit G8/Q7/Q8. Owner decision D2:
+ask-and-label (Group H) plus signal reading from a page the user
+designates. The signal inventory with prove/suggest/cannot-prove
+per signal is `docs/target-detection.md` (I1); this section fixes
+the record shapes and precedence/gating rules the code implements.
+Popup/pill wiring of the designate-and-read gesture is Group N;
+Groups I-J ship the reader, the merge, and the gating the wiring
+will call. Nothing here logs in, clicks, fetches an admin
+endpoint, or reads form values, cookies, tokens or inline config.
+
+### Detection record (I2)
+
+`mapper.readTargetSignals(documentLike, {designated, user_gesture,
+page_url, now, pack})` is passive observation only. Without both
+`designated: true` and `user_gesture: true` it reads nothing and
+returns `status: "not-read"` with the reason, so ask-and-label is
+the recorded degradation. Otherwise it reads an allowlist only:
+`data-widget_type`, `data-element_type`, `data-e-type`,
+`data-elementor-type` and `class` attributes, `link[href]` /
+`script[src]` asset URLs (query stripped except a version-looking
+`ver` hint), the generator meta tag, body classes, and media
+query texts of already-loaded stylesheets attributed by generated
+-CSS URL (inaccessible sheets counted, never fetched). It returns:
+
+```text
+{ status: "detected" | "ambiguous" | "not-detected" | "not-read",
+  kind: "derived", evidence, confidence, reason, read_at,
+  method: "passive-dom-meta-asset-observation",
+  network_calls: 0, synthetic_clicks: 0,
+  designated_page: { url: origin+path only | null,
+                     designated, user_gesture },
+  signals: [{id, present, evidence, confidence, detail,
+             observed[]}],
+  observed_widgets: [{slug, skin, count,
+    origin: "baseline-free" | "baseline-pro" | "atomic-excluded"
+          | "absence-record" | "unknown-origin",
+    evidence: "Measured", confidence: "High"}],
+  observed_containers, atomic: {observed, slugs[], mixed_with_classic},
+  theme_builder_locations: [],
+  asset_hints: {elementor[], elementor_pro[], generated_css[],
+                version_hints[{path, ver, suggests,
+                               confidence: "Low"}]},
+  breakpoint_media: {queries[{text, widths[], source_path}],
+                     inaccessible_stylesheets, status},
+  suggestions: [], not_detected: [], warnings: [] }
+```
+
+`detected` requires strong rendered markup (S1/S3/S4/S5 data
+attributes). Weak signals alone (wrapper classes, body classes,
+asset URLs, version hints) are `ambiguous`. No signals is
+`not-detected`, which proves nothing about the target. Observed
+widget origin is classified against the loaded pack; without a
+pack every origin is `unknown-origin` and the record says so.
+
+### Merge and precedence (I3/I4/I5)
+
+`mapper.mergeTargetSources({declaration, detection}, pack)` (also
+reached through `targetEnvironmentRecord` / `normalizeTarget`
+options `targetDeclaration` + `targetDetection`) keeps every
+source visible. Each field gains
+`sources: {declared, detected, export}` (Field or null) beside the
+winning `value`/`source`/`evidence`/`confidence`, and the record
+gains `detection`, `conflicts[]`, `detected_at` and a `source` of
+`user-declared`, `not-declared`, `detected` or
+`declared-and-detected`. Baseline values stay under `baseline`
+only, now including the baseline Atomic experiment provenance,
+explicitly not the target state.
+
+Precedence, per field kind:
+
+- Directly observed presence wins for that presence: a rendered
+  widget, a rendered Pro widget (Pro present, Inferred/Medium), a
+  rendered Theme Builder location (available, Inferred/Medium),
+  Atomic markup (editor mode observed). A declaration saying the
+  opposite stays in `sources.declared`, a conflict record names
+  both, and decisions cite the winning source with the loser
+  visible. Detection never silently overwrites a declaration.
+- Detection never proves absence: no signal means the declared
+  value stands, or unknown. Declared absent/unavailable therefore
+  beats detected-nothing, with no conflict invented.
+- Suggestions never become field values: version hints, asset-only
+  Pro hints, body classes and breakpoint media widths are recorded
+  as suggestions beside the field; declared values win, unknown
+  stays unknown. A suggestion contradicting a declaration (media
+  width for a declared-disabled mode) is a conflict note, not an
+  overwrite.
+- Custom CSS has no detection path: declared or unknown, always.
+- Editor mode is a new field `editor_mode`
+  (`atomic` / `classic` / `unknown` declared;
+  `atomic-observed` / `classic-observed` / `mixed-observed`
+  detected). Unknown means the classic plan is an unverified
+  assumption, labelled as such (J5).
+
+Widget registry honesty (I4): `mapper.widgetAvailability(target,
+slug)` returns exactly one of `observed-on-designated-page`,
+`declared-available`, `export-provided`, `declared-unavailable`,
+`absent-from-provided-export`, or `not-detected`. Not observed is
+never absent. A full registry is claimed only from a
+user-provided export: `widget_registry_export: {format:
+"slug-list", widgets: [slugs]}` in the declaration input, slug
+strings only, no settings, licence data, user data or page
+content, capped and validated like other slug lists. It is
+labelled source `user-provided-export`, evidence Inferred,
+confidence Medium (it can be stale or from another site), and a
+widget missing from it is `absent-from-provided-export`, a gating
+input with its source cited, never a detected fact. An observed
+widget beats an export absence, with a conflict recorded.
+Third-party/unknown-origin observed widgets follow the same rule.
+
+Breakpoint declaration completeness (J3): a declared breakpoint
+map lists what the user stated; omitted modes are not declared,
+not disabled, unless the declaration carries
+`enabled_breakpoints_complete: true`, in which case omitted modes
+are declared disabled. Detection never completes the set.
+
+### Availability gating (J1-J5)
+
+Every decision gains `availability_gate` and, where a dependency
+is introduced, `dependency_record` (`{needed, why_native_cannot,
+fallback, assumed_installed: false, source}`; the addon
+justification record carries the same fields). Gate outcomes:
+`proceed-detected`, `proceed-declared`,
+`proceed-unverified-with-fallback`, `rerouted-free-alternative`,
+`rerouted-container-pattern`, `addon-discussion`,
+`gap-unfillable-by-custom-css`, `not-applicable`. The gate names
+the dependence, the target state and its winning source, the
+rejected Pro/unavailable widget where rerouted, the fallback, and
+the trade-off. A reroute caused by declared absence keeps
+`target_availability.status: "known-absent"` and Low confidence:
+the approximation is honest, not upgraded. A target conflict caps
+confidence at Medium (E5 extension).
+
+- J1 Pro gating: Pro present (declared or detected) proceeds
+  labelled; Pro unknown proceeds only with the unverified flag
+  and the fallback named; Pro declared absent, or the widget
+  declared unavailable / absent from a provided export, reroutes
+  to the documented free alternative, container pattern or addon
+  discussion in `PRO_FREE_ALTERNATIVES`, with the trade-off
+  recorded. Form and nav-menu follow F6 under the same gate.
+- J2 Custom CSS gating: each gap classification gains
+  `custom_css_gate {state, outcome, native_approximation,
+  addon_alternative}`. Declared available proceeds labelled;
+  unknown is flagged with the approximation named; declared
+  unavailable (or Pro declared absent with no Custom CSS declared
+  available) records the gap as unfillable by Custom CSS and the
+  prompt must not instruct pasting into a control the target is
+  known not to have. The CSS text is shown for reference only,
+  labelled not pasteable there.
+- J3 Breakpoint gating: responsive decisions gain
+  `gate {mode_state, user_task}`. Native per-device lines name
+  only declared/detected-suggested modes, or carry the
+  baseline-only flag plus the enable-or-confirm user task
+  (PixelForge never changes a target setting). Declared-disabled
+  modes emit no native line. Phase 2 scoped-media-query
+  recommendations stay valid regardless of mode enablement and
+  say so in the record and prompt.
+- J4 Third-party/absence gating: mega-menu, conditional-form,
+  product-listing, breadcrumbs and form-without-Pro decisions
+  carry the dependency record with the no-dependency fallback.
+  Category first, brands as examples only (owner D5), one addon
+  pack consistency stays Group K. Nothing third-party is assumed
+  installed, including widgets observed on the designated page.
+- J5 Atomic warning: declared or detected Atomic (including
+  mixed) produces `atomic_warning` on the target record, the
+  mapping decisions and the prompt: PixelForge plans classic
+  containers and widgets, the mismatch is a recorded limitation,
+  no Atomic widget is recommended, and no setting change is
+  recommended. Classic declared/observed produces none; unknown
+  labels the classic assumption unverified. The baseline pack
+  Atomic experiment provenance is cited as baseline history only.
+
+## Phase 3 Groups K-L: Addon recommendation rules and mapping QA (K1-K5, L1-L4)
+
+Design first, reviewed against v4 sections 8.4 step 4, 8.5, 8.6
+(addon recommendations justified by a capability gap, never inserted
+by default, dependencies minimal, exact feature named, one addon pack
+preferred) and 24.3 (mapping QA), audit G11 remainder, and owner
+decision D5 (category first, brand names as examples only, one pack).
+Nothing here asserts an addon capability, price, compatibility or
+install step: brand names already present in the repository (mega-menu
+and form examples) stay labelled example-only and unverified, and every
+other catalogue entry names no brand at all.
+
+### Addon catalogue and justification record (K1/K2)
+
+`mapper.ADDON_CATALOGUE` is the only list of situations where a
+recommendation may fire. Each entry states its trigger evidence, the
+native failure it requires, category-first wording, example brands
+(example-only, `verified: false`) or an empty example list, its pack
+family, dependency cost and no-addon fallback:
+
+```text
+mega-menu-panel            captured mega-menu evidence and native
+                           mega-menu capability not verified available
+conditional-form-logic     captured conditional field logic (never the
+                           limitation text alone; the old regex note
+                           is removed)
+form-without-pro           form component, no verified native form
+                           path on the declared target
+search-without-pro         search-form component, same gate
+login-without-pro          login component, same gate
+slider-beyond-native       slides/media/testimonial carousel rerouted
+                           by the availability gate, slide content or
+                           rotation lost in the free alternative
+absence-widget             C10 absence record (breadcrumbs, product
+                           listing); capability Not Detected
+```
+
+A recommendation exists only as `addon_justification` on the decision:
+
+```text
+{ reference, catalogue_id, status: "justified",
+  capability_gap, feature_needed, category,
+  examples: [{name, role: "example-only", verified: false}],
+  example_disclaimer, trigger_evidence: [{signal, detail, evidence}],
+  native_checks_failed: [{step, name, outcome, detail, references}],
+  dependency_cost, fallback, no_addon_fallback,
+  assumed_installed: false, evidence, confidence, source,
+  pack_consistency: {pack_family, recommended_pack_slot,
+    consistency, second_pack_reason},
+  needed, why_native_cannot }   (J4 mirrors)
+```
+
+`mapper.validateAddonJustification(record)` rejects a record with no
+catalogue entry, no trigger evidence, no failed native check (step
+references into the six 8.4 checks), no gap/feature/category/cost/
+fallback, `assumed_installed` not false, or an example not labelled
+example-only/unverified. The builder returns null instead of emitting
+an unjustified record, so a recommendation without a failed native
+check behind it cannot be produced. Step 4 of the decision checks
+carries outcome `gap` exactly when a justified record exists.
+
+### One-addon-pack consistency and no defaults (K3/K4/K5)
+
+`mapper.applyAddonPackConsistency(decisions)` runs over the whole
+page at mapping time. Elementor-addon-pack entries (mega menu,
+slider) share the single `primary-addon-pack` slot; dedicated
+categories (form plugin, search, login, absence widget) each take
+their own slot with a recorded reason: the catalogue categories
+differ and no single pack is verified in pack data to cover both, so
+an additional dependency is justified, never silent. Two different
+slots for the same pack family, or an additional slot without its
+reason, is a mapping QA failure. The page summary
+(`mapping_decisions.addon_summary`, mirrored on the plan) records
+recommendation count, dependency count, pack slots with decision
+references, `one_pack_consistent`, and `native_coverage_sufficient`
+(true exactly when zero recommendations fired). The prompt prints
+each justified record in its element block and the page-level
+dependency summary in the limitations part; a clean page prints that
+native coverage was sufficient and no addon brand name appears
+outside a justified block or that summary.
+
+### Mapping QA family (L1/L2)
+
+`mapper.mappingQaChecks(blueprint, pack, plan)` produces the v4 24.3
+family plus the hard-rule checks, group `mapping`, status exactly
+pass / fail / not-applicable with detail:
+
+```text
+mapping-widget-exists-in-pack        chosen widget in the selected
+                                     pack version (absence records
+                                     and patterns exempt by record)
+mapping-no-blacklisted-or-shared     no html, shared stack, Atomic or
+                                     non-placeable recommendation
+mapping-target-availability          available, or marked unverified
+                                     with fallback named; a known-
+                                     absent widget never chosen as
+                                     available; availability claims
+                                     carry a source
+mapping-native-preferred-over-css    G5 duplicate check clean and
+                                     every gap classification carries
+                                     its native check
+mapping-css-selector-scope           every gap scoped with the
+                                     selector keyword to the correct
+                                     flavour target
+mapping-content-editable             no content locked in CSS, no
+                                     HTML widget content
+mapping-addon-justified              every addon record passes K1;
+                                     step 4 gap exactly when justified
+mapping-addon-pack-consistency       one slot per pack family,
+                                     additional slots reasoned (K3)
+mapping-capability-claims-traceable  E2 references resolve; no
+                                     untraceable claim stands
+mapping-confidence-within-cap        decision confidence never above
+                                     the E5 derivation from its
+                                     recorded inputs
+```
+
+Checks run at mapping time (`mapper.map` merges them into
+`blueprint.capture_qa` beside the capture/measurement/responsive
+checks, recomputes counts, and mirrors failures into `limitations`
+with the `Mapping QA:` prefix and into
+`confidence_summary.not_detected` as kind `mapping-qa`, replacing any
+earlier mapping mirror so fixing the input prunes stale failures).
+Re-mapping after target facts change refreshes them. The capture QA
+refresh (`capture-qa.js` and its byte-identical copy in
+`content/capture.js`) preserves existing mapping checks and their
+mirrors, because a capture refresh does not change mapping decisions.
+With no recorded decisions the family is not-applicable, never a soft
+pass. The prompt limitations part keeps capture and mapping counts
+visible separately.
+
+### Decision regression corpus and schema contract (L3/L4)
+
+`tests/capture/decision-regression-corpus.json` stores fabricated
+components covering the 8.6 rows, partial widgets, absence records,
+Pro gating states and low-confidence cases with their expected
+decisions; an engine change that alters a decision fails the corpus
+until the expectation is updated on purpose with the reason recorded
+in the fixture. The Blueprint schema gains `addonJustification` and
+`dependencyRecord` definitions, the `mapping` QA group, and the full
+target-availability status set, additive under schema_version 1.0;
+placeholders and old shapes keep validating, while a decision without
+a pack version, an availability claim without a source, and an addon
+record without justification are rejected by schema and by the
+service-worker store validator.

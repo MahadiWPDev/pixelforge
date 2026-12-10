@@ -40,7 +40,7 @@
       <button id="btn-pill" type="button">Show PixelForge Bar</button>
       <button id="btn-clear" type="button">Clear Stored Capture</button>
     </div>
-    <p class="deferred-note">Clear Stored Capture deletes the stored Blueprint, all screenshot bytes in IndexedDB and the manual compare marks from this device. Your settings are kept.</p>
+    <p class="deferred-note">Clear Stored Capture deletes the stored Blueprint, all screenshot bytes in IndexedDB, the manual compare marks and the stored target profile (with any designated-page detection) from this device. Your other settings are kept. Exports already made keep the target snapshot they used.</p>
 
     <div class="actions secondary">
       <button id="btn-open-state" type="button">Capture Open State (5s delay)</button>
@@ -69,6 +69,55 @@
       </div>
       <div id="ladder-message" class="deferred-note" role="status"></div>
       <p class="deferred-note">Test widths are samples chosen for testing, not breakpoints. One Responsive Scan covers desktop, tablet and mobile widths, including the open mobile/tablet menu: at collapsed-nav widths PixelForge clicks only a confidently identified menu toggle, captures the open menu, then closes it and verifies closed. Links, forms, login, consent and purchase controls are never clicked, and an unsure toggle is recorded Not Detected. Responsive Scan uses the Chrome debugger for viewport emulation (Chrome shows a debugging banner) and always restores emulation and detaches afterwards. Standard capture remains available without it.</p>
+    </div>
+
+    <div class="settings">
+      <div class="settings-title">Target Elementor site (optional)</div>
+      <div id="target-summary" class="summary">Target: unverified. Loading stored target profile...</div>
+      <p class="deferred-note">Declare only what you know about the destination site. Unknown is the default and capture and export keep working with the target entirely unknown. Declared facts are labelled user-declared, never detected, and baseline Knowledge Pack facts stay unverified for the target.</p>
+      <label for="target-elementor-version">Elementor version (blank if unknown)</label>
+      <input id="target-elementor-version" type="text" placeholder="e.g. 4.4.3" autocomplete="off" spellcheck="false">
+      <label for="target-pro">Elementor Pro</label>
+      <select id="target-pro">
+        <option value="unknown">Unknown</option>
+        <option value="present">Present</option>
+        <option value="absent">Absent</option>
+      </select>
+      <label for="target-pro-version">Elementor Pro version (blank if unknown)</label>
+      <input id="target-pro-version" type="text" placeholder="e.g. 4.4.2" autocomplete="off" spellcheck="false">
+      <label for="target-custom-css">Custom CSS availability</label>
+      <select id="target-custom-css">
+        <option value="unknown">Unknown</option>
+        <option value="available">Available</option>
+        <option value="unavailable">Unavailable</option>
+      </select>
+      <label for="target-theme-builder">Theme Builder availability</label>
+      <select id="target-theme-builder">
+        <option value="unknown">Unknown</option>
+        <option value="available">Available</option>
+        <option value="unavailable">Unavailable</option>
+      </select>
+      <label for="target-editor-mode">Editor mode</label>
+      <select id="target-editor-mode">
+        <option value="unknown">Unknown (classic plan, unverified)</option>
+        <option value="classic">Classic</option>
+        <option value="atomic">Atomic</option>
+      </select>
+      <label for="target-breakpoints">Enabled breakpoints (blank if unknown)</label>
+      <input id="target-breakpoints" type="text" placeholder="e.g. mobile=767, tablet=1024, laptop=off" autocomplete="off" spellcheck="false">
+      <label class="toggle-row" for="target-breakpoints-complete">
+        <input id="target-breakpoints-complete" type="checkbox">
+        <span>That is the complete breakpoint set (modes not listed are disabled)</span>
+      </label>
+      <div class="actions secondary">
+        <button id="btn-target-save" type="button">Save Target Profile</button>
+        <button id="btn-target-clear" type="button">Clear Target Profile</button>
+      </div>
+      <div class="actions secondary">
+        <button id="btn-target-detect" type="button">Read Target Signals From This Page</button>
+      </div>
+      <p class="deferred-note">Read Target Signals designates the current tab page as a target page and reads only rendered Elementor markup, asset paths and media-query hints on it. It never logs in, clicks, submits a form or reads input values, passwords, cookies or tokens. Presence observed there is not a full widget registry. The profile is remembered on this device until you clear it; exports already made keep the snapshot they used.</p>
+      <div id="target-message" class="deferred-note" role="status"></div>
     </div>
 
     <label class="toggle-row" for="chk-hifi">
@@ -112,10 +161,16 @@
   <script src="knowledge/pack-widgets-8.js"></script>
   <script src="knowledge/pack-widgets-9.js"></script>
   <script src="knowledge/pack-widgets-10.js"></script>
+  <script src="knowledge/pack-widgets-11.js"></script>
+  <script src="knowledge/pack-widgets-12.js"></script>
+  <script src="knowledge/pack-widgets-13.js"></script>
+  <script src="knowledge/pack-widgets-14.js"></script>
+  <script src="knowledge/pack-widgets-15.js"></script>
   <script src="capture-qa.js"></script>
   <script src="auto-menu.js"></script>
   <script src="responsive.js"></script>
   <script src="mapper.js"></script>
+  <script src="target-ui.js"></script>
   <script src="prompt-generator.js"></script>
   <script src="hifi.js"></script>
   <script src="compare.js"></script>

@@ -1072,7 +1072,7 @@ test('mapper and prompt generator run on the G/H/I Blueprint shape', async funct
    * mapper runs against actual widget data, not an empty stub. */
   global.PF_PACK = require(path.join(
     ROOT, 'extension', 'knowledge', 'pack-knowledge.js'));
-  for (var i = 1; i <= 10; i++) {
+  for (var i = 1; i <= 15; i++) /* chunk count synced with PF_PACK.knowledge_files (Phase 3 C) */ {
     require(path.join(ROOT, 'extension', 'knowledge',
       'pack-widgets-' + i + '.js'));
   }
