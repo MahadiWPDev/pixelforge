@@ -4,9 +4,23 @@
  *
  * Reads the Elementor Knowledge Pack in ../knowledge-pack (live runtime dump
  * from a real Elementor + Elementor Pro install) and generates the compact
- * runtime knowledge file the extension maps with:
+ * runtime knowledge files the extension maps with:
  *
- *   extension/knowledge/pack-knowledge.js   (window.PF_PACK)
+ *   extension/knowledge/pack-knowledge.js   loader: window.PF_PACK core data
+ *   extension/knowledge/pack-widgets-1.js   chunk: full widget records
+ *   extension/knowledge/pack-widgets-2.js   chunk: full widget records
+ *   ...                                     (as many chunks as needed)
+ *
+ * Why the split: the generated knowledge used to be one 1.38 MB file, which
+ * cannot be synced to GitHub through the file API (single-argument limit of
+ * about 128 KB), so it was missing from the repo. The loader now carries
+ * only the core data (provenance, blacklist, counts, container stack,
+ * shared Advanced stack, breakpoint model, style-system essentials) plus a
+ * widget index WITHOUT controls or behaviour text. Each chunk file appends
+ * full widget records (controls and behaviour included) into
+ * PF_PACK.widgets, in whitelist order, and is kept under 110 KB. Every
+ * consumer must load the loader first, then all chunks in numeric order.
+ * The loader records the exact file list in PF_PACK.knowledge_files.
  *
  * What is kept per widget (whitelist.json, classic widgets only):
  *   name, title, pro flag, categories, advanced_selector_target,
@@ -15,7 +29,7 @@
  *   native control list reduced to what mapping decisions need:
  *   control id, tab, type, whether the control carries CSS selectors, and
  *   whether it is responsive. Defaults, options, ranges and conditions are
- *   dropped on purpose to keep the runtime file small.
+ *   dropped on purpose to keep the runtime files small.
  *
  * Owner rules baked in:
  *   - The HTML widget is never used or recommended. Its whitelist entry is
@@ -24,7 +38,8 @@
  *   - Atomic (v4) widgets are not in the whitelist and never appear here.
  *
  * Usage: node tools/distill-knowledge.js
- * Prints the widget count and the generated file size.
+ * Prints the widget/control counts and every generated file with its size.
+ * Stale chunk files from a previous run are removed before writing.
  */
 'use strict';
 
@@ -33,7 +48,10 @@ var path = require('path');
 
 var ROOT = path.join(__dirname, '..');
 var PACK = path.join(ROOT, 'knowledge-pack');
-var OUT = path.join(ROOT, 'extension', 'knowledge', 'pack-knowledge.js');
+var KNOWLEDGE_DIR = path.join(ROOT, 'extension', 'knowledge');
+var LOADER_OUT = path.join(KNOWLEDGE_DIR, 'pack-knowledge.js');
+var CHUNK_PREFIX = 'pack-widgets-';
+var MAX_CHUNK_BYTES = 105000; // Hard cap per chunk file, wrapper included.
 
 var BLACKLIST = ['html'];
 
@@ -63,6 +81,33 @@ function minimalControls(controls) {
   });
 }
 
+function chunkHeader(index, total) {
+  return [
+    '/*',
+    ' * PixelForge: distilled Knowledge Pack, widget chunk ' + index + ' of ' + total + '.',
+    ' *',
+    ' * GENERATED FILE. Do not edit by hand. Regenerate with:',
+    ' *   node tools/distill-knowledge.js',
+    ' * Source: knowledge-pack/ (live Elementor + Elementor Pro runtime dump).',
+    ' *',
+    ' * Load order: knowledge/pack-knowledge.js (loader) first, then the',
+    ' * pack-widgets-N.js chunks in numeric order. This chunk appends its',
+    ' * full widget records (controls and behaviour) into PF_PACK.widgets,',
+    ' * replacing the loader index entries for those widgets.',
+    ' */'
+  ].join('\n');
+}
+
+function chunkBody(records, index, total) {
+  return chunkHeader(index, total) + '\n(function (root) {\n  \'use strict\';\n' +
+    '  var P = root.PF_PACK;\n' +
+    '  if (!P) { P = root.PF_PACK = { widgets: {} }; }\n' +
+    '  if (!P.widgets) P.widgets = {};\n' +
+    '  var W = ' + JSON.stringify(records) + ';\n' +
+    '  Object.keys(W).forEach(function (k) { P.widgets[k] = W[k]; });\n' +
+    '})(typeof window !== \'undefined\' ? window : globalThis);\n';
+}
+
 function main() {
   var meta = readJson('meta.json');
   var whitelist = readJson('whitelist.json');
@@ -71,14 +116,17 @@ function main() {
   var advancedRaw = readJson('advanced-shared.json');
   var styleRaw = readJson('style-system.json');
 
-  var widgets = {};
+  var fullRecords = {};   // name -> full widget record (goes into chunks)
+  var indexRecords = {};  // name -> light index entry (goes into the loader)
+  var order = [];
   var counts = { total: 0, free: 0, pro: 0, blacklisted: 0, controls: 0 };
 
   whitelist.widgets.forEach(function (entry) {
     var name = entry.name;
     counts.total++;
+    order.push(name);
     if (BLACKLIST.indexOf(name) !== -1) {
-      widgets[name] = {
+      fullRecords[name] = {
         name: name,
         title: entry.title || name,
         pro: !!entry.pro,
@@ -92,27 +140,64 @@ function main() {
         controls: []
       };
       counts.blacklisted++;
-      return;
+    } else {
+      var file = readJson(path.join('widgets', name + '.json'));
+      var behaviour = file.behaviour || {};
+      var controls = minimalControls(file.controls);
+      counts.controls += controls.length;
+      if (entry.pro) counts.pro++; else counts.free++;
+      fullRecords[name] = {
+        name: name,
+        title: file.title || entry.title || name,
+        pro: !!entry.pro,
+        categories: file.categories || [],
+        advanced_selector_target: file.advanced_selector_target || 'wrapper',
+        behaviour_coverage: behaviour.coverage || (file.behaviour ? 'partial' : 'none'),
+        capability: condense(behaviour.how_it_works, 320),
+        render_structure: condense(behaviour.render_structure, 300),
+        limitations: (behaviour.limitations || []).map(function (l) { return condense(l, 220); }),
+        controls: controls
+      };
     }
-    var file = readJson(path.join('widgets', name + '.json'));
-    var behaviour = file.behaviour || {};
-    var controls = minimalControls(file.controls);
-    counts.controls += controls.length;
-    if (entry.pro) counts.pro++; else counts.free++;
-    widgets[name] = {
-      name: name,
-      title: file.title || entry.title || name,
-      pro: !!entry.pro,
-      categories: file.categories || [],
-      advanced_selector_target: file.advanced_selector_target || 'wrapper',
-      behaviour_coverage: behaviour.coverage || (file.behaviour ? 'partial' : 'none'),
-      capability: condense(behaviour.how_it_works, 320),
-      render_structure: condense(behaviour.render_structure, 300),
-      limitations: (behaviour.limitations || []).map(function (l) { return condense(l, 220); }),
-      controls: controls
+    var full = fullRecords[name];
+    indexRecords[name] = {
+      name: full.name,
+      title: full.title,
+      pro: full.pro,
+      categories: full.categories,
+      advanced_selector_target: full.advanced_selector_target,
+      behaviour_coverage: full.behaviour_coverage || 'none'
     };
+    if (full.blacklisted) {
+      indexRecords[name].blacklisted = true;
+      indexRecords[name].blacklisted_reason = full.blacklisted_reason;
+    }
   });
 
+  /* ---- Split the full records into size-capped chunks, in order. ---- */
+  var chunkRecordSets = [];
+  var current = {};
+  var currentNames = [];
+  order.forEach(function (name) {
+    var trial = {};
+    currentNames.concat([name]).forEach(function (n) { trial[n] = fullRecords[n]; });
+    var trialBytes = Buffer.byteLength(chunkBody(trial, 1, 1), 'utf8');
+    if (currentNames.length && trialBytes > MAX_CHUNK_BYTES) {
+      chunkRecordSets.push(current);
+      current = {};
+      currentNames = [];
+    }
+    current[name] = fullRecords[name];
+    currentNames.push(name);
+  });
+  if (currentNames.length) chunkRecordSets.push(current);
+
+  var chunkNames = chunkRecordSets.map(function (_, i) {
+    return CHUNK_PREFIX + (i + 1) + '.js';
+  });
+  var knowledgeFiles = ['pack-knowledge.js'].concat(chunkNames);
+
+  /* ---- Core data for the loader. ---- */
   var suffixes = {
     desktop: '',
     laptop: '_laptop',
@@ -149,7 +234,8 @@ function main() {
     },
     blacklist: BLACKLIST.slice(),
     counts: counts,
-    widgets: widgets,
+    knowledge_files: knowledgeFiles,
+    widgets: indexRecords,
     container: {
       note: 'Flexbox Container (and legacy section/column) control stack from container.json, reduced to id, tab, type, selector and responsive flags. Control entry keys: i = id, t = tab, y = type, s = carries CSS selectors, r = responsive, g = group parent control id.',
       control_count: (containerRaw.container && containerRaw.container.count) || (containerRaw.container ? containerRaw.container.controls.length : 0),
@@ -180,17 +266,22 @@ function main() {
 
   var header = [
     '/*',
-    ' * PixelForge: distilled Knowledge Pack (runtime knowledge).',
+    ' * PixelForge: distilled Knowledge Pack (runtime knowledge), LOADER.',
     ' *',
     ' * GENERATED FILE. Do not edit by hand. Regenerate with:',
     ' *   node tools/distill-knowledge.js',
     ' * Source: knowledge-pack/ (live Elementor + Elementor Pro runtime dump).',
     ' *',
-    ' * Exposes window.PF_PACK (also module.exports for Node tests).',
+    ' * This loader defines window.PF_PACK with the core data and a widget',
+    ' * index WITHOUT controls or behaviour text. The full widget records',
+    ' * live in the pack-widgets-N.js chunk files listed in',
+    ' * PF_PACK.knowledge_files; load them after this file, in order, or',
+    ' * PF_PACK.widgets will only contain index entries.',
+    ' *',
     ' * Control entries are minimal on purpose: { i: id, t: tab, y: type,',
     ' * s: carries CSS selectors, r: responsive, g: group parent id }.',
     ' * Defaults, options, ranges and conditions from the pack are dropped',
-    ' * to keep this file small; mapping decisions only need id, tab, type,',
+    ' * to keep these files small; mapping decisions only need id, tab, type,',
     ' * selector and responsive flags.',
     ' *',
     ' * The HTML widget appears only as a flagged blacklist record with no',
@@ -199,22 +290,40 @@ function main() {
     ' */'
   ].join('\n');
 
-  var body = header + '\n(function (root) {\n  \'use strict\';\n  var PF_PACK = ' +
+  var loaderBody = header + '\n(function (root) {\n  \'use strict\';\n  var PF_PACK = ' +
     JSON.stringify(pack, null, 1) + ';\n' +
     '  root.PF_PACK = PF_PACK;\n' +
     '  if (typeof module !== \'undefined\' && module.exports) { module.exports = PF_PACK; }\n' +
     '})(typeof window !== \'undefined\' ? window : globalThis);\n';
 
-  fs.writeFileSync(OUT, body, 'utf8');
-  var bytes = fs.statSync(OUT).size;
-  console.log('Wrote ' + OUT);
+  /* ---- Remove stale chunks, then write loader + chunks. ---- */
+  fs.readdirSync(KNOWLEDGE_DIR).forEach(function (f) {
+    if (f.indexOf(CHUNK_PREFIX) === 0 && f.slice(-3) === '.js') {
+      fs.unlinkSync(path.join(KNOWLEDGE_DIR, f));
+    }
+  });
+
+  var written = [];
+  fs.writeFileSync(LOADER_OUT, loaderBody, 'utf8');
+  written.push(['pack-knowledge.js', fs.statSync(LOADER_OUT).size]);
+
+  chunkRecordSets.forEach(function (records, i) {
+    var fileName = chunkNames[i];
+    var body = chunkBody(records, i + 1, chunkRecordSets.length);
+    var out = path.join(KNOWLEDGE_DIR, fileName);
+    fs.writeFileSync(out, body, 'utf8');
+    written.push([fileName, fs.statSync(out).size]);
+  });
+
   console.log('Widgets: ' + counts.total + ' whitelist entries (' + counts.free + ' free, ' +
-    counts.pro + ' pro, ' + counts.blacklisted + ' blacklisted), ' +
-    Object.keys(widgets).length + ' entries in PF_PACK.widgets');
+    counts.pro + ' pro, ' + counts.blacklisted + ' blacklisted)');
   console.log('Widget controls kept: ' + counts.controls +
     ', container controls: ' + pack.container.controls.length +
     ', advanced shared controls: ' + pack.advanced_shared.controls.length);
-  console.log('File size: ' + bytes + ' bytes (' + (bytes / 1024).toFixed(1) + ' KB)');
+  written.forEach(function (w) {
+    console.log('Wrote extension/knowledge/' + w[0] + ': ' + w[1] + ' bytes (' +
+      (w[1] / 1024).toFixed(1) + ' KB)');
+  });
 }
 
 main();
