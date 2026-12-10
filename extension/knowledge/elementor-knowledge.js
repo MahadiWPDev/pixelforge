@@ -8,8 +8,10 @@
  * each limit), and platform rules (the `selector` keyword, responsive setting
  * suffixes, where Motion Effects and Custom CSS live).
  *
- * Loaded by popup.html and used by prompt.js (the Visual Build Prompt
- * generator). It is deliberately NOT injected into pages: content scripts
+ * Loaded by popup.html and used by mapper.js for exact inner CSS target
+ * classes and menu paths of the core widgets (the distilled Knowledge
+ * Pack in pack-knowledge.js carries the full widget inventory). It is
+ * deliberately NOT injected into pages by the popup flow: content scripts
  * stay lean. Also loadable in Node for tests (module.exports at the bottom).
  *
  * Setting keys follow Elementor 3.x / 4.x classic controls. Where a key name
