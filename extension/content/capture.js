@@ -457,19 +457,73 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* Responsive measurement                                              */
+  /*                                                                     */
+  /* measureElement returns one flat, comparable snapshot of the style   */
+  /* and geometry properties the responsive merge diffs across widths.   */
+  /* The popup re-runs mode 'measure' under Chrome debugger viewport     */
+  /* emulation at a ladder of widths; section roots are matched by       */
+  /* index, so this list must stay in sectionRoots() order.              */
+  /* ------------------------------------------------------------------ */
+  function measureElement(el) {
+    var cs = window.getComputedStyle(el);
+    var rect = el.getBoundingClientRect();
+    function side(name) { return cs.getPropertyValue(name) || ''; }
+    return {
+      width: round(rect.width),
+      height: round(rect.height),
+      padding_top: side('padding-top'),
+      padding_right: side('padding-right'),
+      padding_bottom: side('padding-bottom'),
+      padding_left: side('padding-left'),
+      margin_top: side('margin-top'),
+      margin_right: side('margin-right'),
+      margin_bottom: side('margin-bottom'),
+      margin_left: side('margin-left'),
+      gap: cs.getPropertyValue('gap') || '',
+      flex_direction: cs.getPropertyValue('flex-direction') || '',
+      font_size: cs.getPropertyValue('font-size') || '',
+      line_height: cs.getPropertyValue('line-height') || '',
+      text_align: cs.getPropertyValue('text-align') || '',
+      display: cs.getPropertyValue('display') || '',
+      border_radius: cs.getPropertyValue('border-radius') || ''
+    };
+  }
+
+  function measureSections() {
+    var out = [];
+    var roots = sectionRoots();
+    for (var i = 0; i < roots.length; i++) {
+      out.push({ index: i, measure: measureElement(roots[i]) });
+    }
+    return out;
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Blueprint assembly                                                  */
   /* ------------------------------------------------------------------ */
   function newState() {
     return { count: 0, flat: [], assets: new Set() };
   }
 
-  function assembleBlueprint(sections, state) {
+  function assembleBlueprint(sections, state, header, footer, fullPage) {
     var assets = [];
     state.assets.forEach(function (item) {
       try { assets.push(JSON.parse(item)); } catch (e) { /* ignore */ }
     });
     var path = '/';
     try { path = new URL(window.location.href).pathname || '/'; } catch (e) { /* ignore */ }
+    var limitations = [
+      'Single viewport base capture (current window size); responsive passes are added by the popup when the Chrome debugger can attach.',
+      'No hover or focus state capture yet.',
+      'Basic rule-based section classification.'
+    ];
+    if (fullPage && !header) {
+      limitations.push('No header element was detected on this page, so the Blueprint has no header record.');
+    }
+    if (fullPage && !footer) {
+      limitations.push('No footer element was detected on this page, so the Blueprint has no footer record.');
+    }
     return {
       schema_version: '1.0',
       capture_id: 'pf-' + Date.now() + '-' + Math.floor(Math.random() * 100000),
@@ -477,16 +531,14 @@
       viewports: [{
         name: 'desktop', width: window.innerWidth, height: window.innerHeight,
         device_pixel_ratio: window.devicePixelRatio || 1,
-        note: 'Phase 0 captures the current viewport only.'
+        note: 'Base capture viewport.'
       }],
       design_tokens: buildTokens(state.flat),
       assets: assets,
+      header: header || null,
+      footer: footer || null,
       pages: [{ source_path: path, sections: sections }],
-      limitations: [
-        'Phase 0: single viewport capture (current window size).',
-        'Phase 0: no debugger-based responsive, hover or focus state capture.',
-        'Phase 0: basic rule-based section classification.'
-      ]
+      limitations: limitations
     };
   }
 
@@ -494,24 +546,38 @@
     await autoScroll();
     var state = newState();
     var sections = [];
+    var header = null;
+    var footer = null;
     var roots = sectionRoots();
     for (var i = 0; i < roots.length; i++) {
       var before = state.flat.length;
       var root = captureComponent(roots[i], null, 0, state);
       if (!root) continue;
+      root.measure = measureElement(roots[i]);
       var sectionFlat = state.flat.slice(before);
       var cls = classifySection(roots[i], sectionFlat);
-      sections.push({
+      var section = {
         id: 'sec-' + (sections.length + 1),
         type: cls.type,
         confidence: cls.confidence,
         elementor_mapping: mappingFor(cls.type),
         bbox: root.bbox,
         component_count: sectionFlat.length,
+        root_index: i,
         root: root
-      });
+      };
+      // Header and footer leave the normal section flow: they become
+      // dedicated Blueprint records (Theme Builder templates in Elementor),
+      // so the Build Prompt can treat them as separate build parts.
+      if (cls.type === 'footer' && !footer) {
+        footer = section;
+      } else if (cls.type === 'header' && !header && sections.length === 0) {
+        header = section;
+      } else {
+        sections.push(section);
+      }
     }
-    return assembleBlueprint(sections, state);
+    return assembleBlueprint(sections, state, header, footer, true);
   }
 
   function scanPage() {
@@ -626,6 +692,7 @@
     run: async function (mode) {
       if (mode === 'scan') return scanPage();
       if (mode === 'capture') return capturePage();
+      if (mode === 'measure') return measureSections();
       if (mode === 'pick') return armPicker();
       throw new Error('Unknown PixelForge capture mode: ' + mode);
     },
