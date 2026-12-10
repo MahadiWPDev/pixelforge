@@ -60,6 +60,9 @@ function ensureResponsive() {
 function breakpointsSource() {
   try {
     if (!packLoaded && typeof PF_PACK === 'undefined') {
+      // The loader alone is enough here: this only reads PF_PACK.breakpoints,
+      // which lives in the loader's core data. The widget chunks are loaded
+      // in page context by PF_INJECT_PROMPT_STACK, not in the worker.
       importScripts(chrome.runtime.getURL('knowledge/pack-knowledge.js'));
     }
     packLoaded = true;
@@ -113,6 +116,16 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     injectFiles(tabId, [
       'knowledge/elementor-knowledge.js',
       'knowledge/pack-knowledge.js',
+      'knowledge/pack-widgets-1.js',
+      'knowledge/pack-widgets-2.js',
+      'knowledge/pack-widgets-3.js',
+      'knowledge/pack-widgets-4.js',
+      'knowledge/pack-widgets-5.js',
+      'knowledge/pack-widgets-6.js',
+      'knowledge/pack-widgets-7.js',
+      'knowledge/pack-widgets-8.js',
+      'knowledge/pack-widgets-9.js',
+      'knowledge/pack-widgets-10.js',
       'mapper.js',
       'prompt-generator.js'
     ])
