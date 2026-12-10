@@ -1621,8 +1621,8 @@ test('full E-H pass validates, counts recomputable, honest labels', async functi
     /not counted again/);
   assert.ok(bp.limitations.some(function (l) {
     return l.includes('authored thresholds') &&
-      l.includes('nothing was clicked');
-  }));
+      l.includes('open states:');
+  }), 'limitation names open-state evidence honestly');
   assert.ok(!bp.limitations.some(function (l) {
     return l.includes('Not Detected until Phase 2 Groups G-L');
   }), 'stale A-D limitation replaced');

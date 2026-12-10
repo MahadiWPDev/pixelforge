@@ -1224,7 +1224,8 @@
           degraded: false, degradation: null,
           policy: 'Image bytes in IndexedDB under a soft budget; ' +
             'base viewport first, then key-width viewport/header ' +
-            'shots, then user-opened state shots. Quota pressure ' +
+            'shots, then open-state shots (auto-menu and ' +
+            'user-opened). Quota pressure ' +
             'downscales shots, then keeps metadata only.'
         };
         blueprint.screenshots.storage = storage;
@@ -1471,10 +1472,84 @@
       return entry;
     }
 
+
+    /*
+     * captureAutoMenuShot(ctx): screenshot of the auto-opened
+     * mobile/tablet menu while emulation for ctx.width is still
+     * active (CDP, like width shots). ctx: { tabId, debuggerApi,
+     * runInPage(mode,opts), blueprint, width, actualWidth,
+     * actualHeight, budgetBytes }
+     */
+    async function captureAutoMenuShot(ctx) {
+      var blueprint = ctx.blueprint;
+      var budget = ctx.budgetBytes || DEFAULT_BUDGET_BYTES;
+      var storage = sharedStorage(blueprint, budget);
+      var storeShot = makeStoreShot(storage, budget, blueprint,
+        ctx.width);
+      var normalization = recordNormalization(blueprint,
+        await normalizeAt(ctx.runInPage,
+          'norm-auto-menu-' + ctx.width, ctx.width,
+          'auto-opened'));
+      var entry = {
+        id: 'shot-state-auto-' + ctx.width, type: 'state',
+        status: 'not-detected', evidence: 'Not Detected',
+        confidence_level: 'Not Detected',
+        method: null,
+        viewport: {
+          width: ctx.actualWidth || ctx.width,
+          height: ctx.actualHeight ||
+            (ctx.width <= 767 ? 800 : 900),
+          device_pixel_ratio: 1
+        },
+        test_width: ctx.width,
+        section_id: null, component_id: null,
+        bbox: null, crop: null, image: null, storage: null,
+        normalization_ref: normalization.id,
+        seams: [], sticky_interference: [],
+        captured_at: null, reason: null,
+        state: 'auto-opened',
+        state_name: 'auto-menu-' + ctx.width,
+        state_kind: 'mobile-nav'
+      };
+      try {
+        if (!ctx.debuggerApi || !ctx.debuggerApi.sendCommand) {
+          throw new Error('no debugger session available for ' +
+            'CDP capture under emulation');
+        }
+        var result = await ctx.debuggerApi.sendCommand(
+          { tabId: ctx.tabId }, 'Page.captureScreenshot',
+          { format: 'png', captureBeyondViewport: false });
+        if (!result || !result.data) {
+          throw new Error('CDP capture returned no image data');
+        }
+        var dataUrl = 'data:image/png;base64,' + result.data;
+        var size = await cropper.inspect(dataUrl);
+        entry.captured_at = now();
+        entry.method = 'CDP-emulation';
+        await storeShot(entry, dataUrl, {
+          width: size.width, height: size.height,
+          format: 'png', scale_factor: 1
+        });
+        if (entry.status === 'captured') {
+          entry.confidence_level = 'Medium';
+        }
+      } catch (err) {
+        entry.status = 'not-detected';
+        entry.evidence = 'Not Detected';
+        entry.reason = 'Auto-menu screenshot failed at ' +
+          ctx.width + 'px (' + (err && err.message || err) +
+          '); the open-state record itself is unaffected.';
+      } finally {
+        await restoreUi(ctx.runInPage);
+      }
+      return entry;
+    }
+
     return {
       capture: capture,
       captureWidthShots: captureWidthShots,
-      captureStateShot: captureStateShot
+      captureStateShot: captureStateShot,
+      captureAutoMenuShot: captureAutoMenuShot
     };
   }
 
@@ -1503,6 +1578,12 @@
       var store = root && root.PixelForgeCaptureStore
         ? root.PixelForgeCaptureStore.defaultStore() : null;
       return createEngine({ store: store }).captureStateShot(ctx);
+    },
+    captureAutoMenuShot: function (ctx) {
+      var store = root && root.PixelForgeCaptureStore
+        ? root.PixelForgeCaptureStore.defaultStore() : null;
+      return createEngine({ store: store })
+        .captureAutoMenuShot(ctx);
     }
   };
 

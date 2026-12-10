@@ -25,7 +25,9 @@
  * width and the pass continues, unless the debugger/target is gone,
  * when remaining widths are recorded not-tested and the pass stops.
  * Cancel keeps completed widths and marks the pass cancelled.
- * No form values or secrets are read at any width.
+ * No form values or secrets are read at any width. The only
+ * clicks in this pass are auto-menu clicks on a confidently
+ * identified menu toggle (and the same toggle to close it).
  *
  * No DOM access at load: safe for the service worker
  * (importScripts) and Node tests (module.exports at the bottom).
@@ -575,6 +577,347 @@
     }
   }
 
+
+  /* ---------------------------------------------------------------- */
+  /* Auto-menu (owner order 2026-12-10, D3 reversed for menu toggles */
+  /* only): at collapsed-nav widths (tablet and below) detect the    */
+  /* toggle with PixelForgeAutoMenu scoring, click ONLY that toggle, */
+  /* settle, capture the open state (structure/styles/geometry via   */
+  /* the existing open-state mode) plus a screenshot when the caller */
+  /* supplies one, then click the same toggle to close and verify   */
+  /* closed. No confident toggle = Not Detected, never a guess-     */
+  /* click. Navigation on click = abort, record, restore via the    */
+  /* caller's restoreUrl. The menu is closed in every path that     */
+  /* opened it, including cancel and error.                          */
+  /* ---------------------------------------------------------------- */
+
+  function autoMenuModule(opts) {
+    if (opts && opts.autoMenuModule) return opts.autoMenuModule;
+    if (root && root.PixelForgeAutoMenu) {
+      return root.PixelForgeAutoMenu;
+    }
+    return null;
+  }
+  function autoMenuEnabled(opts) {
+    return (!opts || opts.autoMenu !== false) &&
+      !!autoMenuModule(opts || {});
+  }
+
+  async function captureAutoMenuAtWidth(tabId, runInPage, width,
+      opts, shotCtx) {
+    opts = opts || {};
+    var mod = autoMenuModule(opts);
+    var attempt = {
+      test_width: width,
+      viewport_width: width,
+      method: 'auto-toggle',
+      status: 'not-detected',
+      evidence: 'Not Detected',
+      confidence_level: 'Not Detected',
+      detection: null,
+      before: null,
+      after_open: null,
+      after_close: null,
+      close_verified: null,
+      navigation: null,
+      capture: null,
+      screenshot_id: null,
+      screenshot_entry: null,
+      screenshot_error: null,
+      reason: null
+    };
+    if (!mod) {
+      attempt.reason = 'Auto-menu detection module was not ' +
+        'loaded; the mobile menu was not opened and is Not ' +
+        'Detected at test width ' + width + 'px.';
+      return attempt;
+    }
+    var selected = null;
+    var opened = false;
+    var navigated = false;
+    async function cleanupMarkers() {
+      try {
+        await runInPage(tabId, 'menu-toggle-cleanup', {});
+      } catch (e) { /* markers are inert; page may have moved */ }
+    }
+    async function closeAndVerify() {
+      if (!opened || navigated || !selected) return;
+      var closeResult = null;
+      try {
+        closeResult = await runInPage(tabId, 'menu-toggle-click', {
+          candidate_index: selected.candidate_index,
+          expect: 'close'
+        });
+      } catch (closeErr) {
+        attempt.after_close = { error: closeErr.message };
+        attempt.close_verified = false;
+        return;
+      }
+      attempt.close_click = closeResult;
+      var state = null;
+      try {
+        state = await runInPage(tabId, 'menu-toggle-state', {
+          candidate_index: selected.candidate_index
+        });
+      } catch (stateErr) {
+        state = { found: false, error: stateErr.message };
+      }
+      attempt.after_close = state;
+      attempt.close_verified = !!(closeResult.already_closed ||
+        (state && state.found &&
+          (state.aria_expanded === false ||
+            state.panel_visible === false)));
+      if (!attempt.close_verified &&
+          state && state.found && state.aria_expanded === true) {
+        /* One retry with the same identified toggle only. */
+        try {
+          await runInPage(tabId, 'menu-toggle-click', {
+            candidate_index: selected.candidate_index,
+            expect: 'close'
+          });
+          var retryState = await runInPage(tabId,
+            'menu-toggle-state', {
+              candidate_index: selected.candidate_index
+            });
+          attempt.after_close = retryState;
+          attempt.close_retry = true;
+          attempt.close_verified = !!(retryState &&
+            retryState.found &&
+            (retryState.aria_expanded === false ||
+              retryState.panel_visible === false));
+        } catch (retryErr) {
+          attempt.close_verified = false;
+          attempt.after_close = { error: retryErr.message };
+        }
+      }
+    }
+    try {
+      var candidateResult = await runInPage(tabId,
+        'menu-toggle-candidates', { requested_width: width });
+      var detection = mod.selectToggle(
+        (candidateResult && candidateResult.candidates) || [],
+        { width: width });
+      attempt.detection = detection;
+      attempt.before = {
+        url: candidateResult ? candidateResult.url : null,
+        signature: null
+      };
+      try {
+        var probe = await runInPage(tabId, 'open-state-probe', {});
+        attempt.before.signature = probe ? probe.signature : null;
+        attempt.before.open_state_kinds = probe ? probe.kinds : [];
+      } catch (probeErr) {
+        attempt.before.probe_error = probeErr.message;
+      }
+      if (detection.status !== 'confident') {
+        attempt.status = detection.status;
+        attempt.evidence = detection.evidence;
+        attempt.confidence_level = detection.confidence_level;
+        attempt.reason = detection.reason;
+        await cleanupMarkers();
+        return attempt;
+      }
+      selected = detection.selected;
+      attempt.confidence_level = detection.confidence_level;
+      if (opts.isCancelled && opts.isCancelled()) {
+        attempt.status = 'cancelled';
+        attempt.evidence = 'Not Detected';
+        attempt.reason = 'Responsive Scan was cancelled before ' +
+          'the identified menu toggle at test width ' + width +
+          'px was clicked; nothing was clicked.';
+        await cleanupMarkers();
+        return attempt;
+      }
+      var clickResult = await runInPage(tabId,
+        'menu-toggle-click', {
+          candidate_index: selected.candidate_index,
+          expect: 'open'
+        });
+      attempt.open_click = clickResult;
+      if (!clickResult || !clickResult.clicked) {
+        attempt.status = clickResult && clickResult.already_open
+          ? 'already-open' : 'open-failed';
+        attempt.evidence = 'Not Detected';
+        attempt.reason = (clickResult && clickResult.reason) ||
+          'The identified menu toggle could not be clicked at ' +
+          'test width ' + width + 'px; no open state captured.';
+        await cleanupMarkers();
+        return attempt;
+      }
+      opened = true;
+      /* Settle: reuse the layout settle probe; a settle failure is
+       * recorded and capture still proceeds, labelled. */
+      try {
+        attempt.settle = await waitForSettle(tabId, runInPage,
+          width, opts);
+      } catch (settleErr) {
+        if (settleErr.code === 'PF_CANCELLED') {
+          attempt.status = 'cancelled';
+          attempt.reason = 'Responsive Scan was cancelled ' +
+            'while the auto-opened menu at test width ' + width +
+            'px was settling; the menu was closed again.';
+          await closeAndVerify();
+          await cleanupMarkers();
+          return attempt;
+        }
+        attempt.settle = {
+          status: 'probe-failed', evidence: 'Not Detected',
+          reason: settleErr.message
+        };
+      }
+      var afterState = null;
+      try {
+        afterState = await runInPage(tabId, 'menu-toggle-state', {
+          candidate_index: selected.candidate_index
+        });
+      } catch (stateErr) {
+        afterState = { found: false, error: stateErr.message };
+      }
+      attempt.after_open = afterState;
+      var beforeUrl = (clickResult.before &&
+        clickResult.before.url) || attempt.before.url;
+      var afterUrl = (afterState && afterState.url) ||
+        (clickResult.after && clickResult.after.url) || null;
+      navigated = !!clickResult.navigated ||
+        (beforeUrl && afterUrl && beforeUrl !== afterUrl) ||
+        (afterState && afterState.found === false &&
+          clickResult.after &&
+          clickResult.after.url !== beforeUrl);
+      if (navigated) {
+        attempt.status = 'navigation-aborted';
+        attempt.evidence = 'Measured';
+        attempt.navigation = {
+          from_url: beforeUrl,
+          to_url: afterUrl,
+          restored: false,
+          restore_error: null
+        };
+        if (opts.restoreUrl && beforeUrl) {
+          try {
+            await opts.restoreUrl(tabId, beforeUrl);
+            attempt.navigation.restored = true;
+          } catch (restoreErr) {
+            attempt.navigation.restore_error = restoreErr.message;
+          }
+        } else {
+          attempt.navigation.restore_error =
+            'No restore callback was supplied by the caller.';
+        }
+        attempt.reason = 'Clicking the identified menu toggle ' +
+          'at test width ' + width + 'px navigated from ' +
+          beforeUrl + ' to ' + afterUrl + '; the auto-menu ' +
+          'attempt was aborted, no open state was captured ' +
+          'from that click, and the original URL was ' +
+          (attempt.navigation.restored
+            ? 'restored.' : 'NOT restored (' +
+              attempt.navigation.restore_error + ').');
+        await cleanupMarkers();
+        return attempt;
+      }
+      if (opts.isCancelled && opts.isCancelled()) {
+        attempt.status = 'cancelled';
+        attempt.evidence = 'Not Detected';
+        attempt.reason = 'Responsive Scan was cancelled after ' +
+          'the menu was auto-opened at test width ' + width +
+          'px; the menu was closed again and no open-state ' +
+          'capture was kept.';
+        await closeAndVerify();
+        await cleanupMarkers();
+        return attempt;
+      }
+      /* Capture the open state with the existing open-state mode
+       * (structure, styles, geometry), keeping states that match
+       * the selected toggle or a menu kind. */
+      var pageCapture = await runInPage(tabId, 'open-state', {
+        state_name: 'auto-menu-' + width,
+        kind_hint: 'mobile-nav'
+      });
+      var states = (pageCapture && pageCapture.states) || [];
+      var matched = states.filter(function (state) {
+        var triggerSelector = state.trigger &&
+          state.trigger.selector_evidence;
+        return triggerSelector === selected.selector_evidence ||
+          ['mobile-nav', 'mega-menu', 'dropdown']
+            .indexOf(state.kind) !== -1;
+      });
+      attempt.capture = Object.assign({}, pageCapture, {
+        states: matched.length ? matched : states,
+        matched_state_count: matched.length
+      });
+      if (opts.captureAutoMenuScreenshot) {
+        try {
+          var entry = await opts.captureAutoMenuScreenshot(
+            width, shotCtx || {}, attempt);
+          if (entry) {
+            attempt.screenshot_entry = entry;
+            attempt.screenshot_id = entry.id || null;
+          }
+        } catch (shotErr) {
+          attempt.screenshot_error = shotErr.message;
+        }
+      }
+      await closeAndVerify();
+      if (attempt.capture.states.length) {
+        attempt.status = attempt.close_verified
+          ? 'captured' : 'captured-close-unverified';
+        attempt.evidence = 'Measured';
+        attempt.reason = 'Mobile/tablet menu auto-opened by ' +
+          'clicking only the identified toggle (' +
+          selected.selector_evidence + ', score ' +
+          selected.score + ') at test width ' + width +
+          'px, captured open, then ' +
+          (attempt.close_verified
+            ? 'closed with the same toggle and verified closed.'
+            : 'close could NOT be verified; see after_close.');
+      } else {
+        attempt.status = 'open-not-captured';
+        attempt.evidence = 'Not Detected';
+        attempt.confidence_level = 'Not Detected';
+        attempt.reason = 'The identified toggle was clicked ' +
+          'at test width ' + width + 'px but no open menu ' +
+          'state was detected afterwards; recorded Not ' +
+          'Detected, never reported as captured open. The ' +
+          'toggle was clicked again to close (' +
+          (attempt.close_verified
+            ? 'verified closed' : 'close unverified') + ').';
+      }
+      await cleanupMarkers();
+      return attempt;
+    } catch (err) {
+      attempt.status = err.code === 'PF_CANCELLED'
+        ? 'cancelled' : 'error';
+      attempt.evidence = 'Not Detected';
+      attempt.reason = 'Auto-menu attempt at test width ' +
+        width + 'px failed (' + err.message + '); ' +
+        (opened && !navigated
+          ? 'the opened menu was closed again.'
+          : 'no menu was left open by PixelForge.');
+      if (opened && !navigated) await closeAndVerify();
+      await cleanupMarkers();
+      return attempt;
+    }
+  }
+
+  function autoMenuAttemptSummary(attempt) {
+    if (!attempt) return null;
+    return {
+      test_width: attempt.test_width,
+      status: attempt.status,
+      evidence: attempt.evidence,
+      confidence_level: attempt.confidence_level,
+      method: 'auto-toggle',
+      selected_selector: attempt.detection &&
+          attempt.detection.selected
+        ? attempt.detection.selected.selector_evidence : null,
+      selected_score: attempt.detection &&
+          attempt.detection.selected
+        ? attempt.detection.selected.score : null,
+      close_verified: attempt.close_verified,
+      screenshot_id: attempt.screenshot_id || null,
+      reason: attempt.reason
+    };
+  }
+
   function perWidthRecord(width, profile, kind, purpose) {
     return {
       requested_width: width,
@@ -687,9 +1030,13 @@
       cleanup: {
         emulation_cleared: false, touch_disabled: false,
         page_scale_reset: false, scroll_restored: null,
-        detached: false, errors: []
+        detached: false, errors: [],
+        auto_menus_closed: null
       },
-      identity_mismatches: 0
+      identity_mismatches: 0,
+      auto_menu_enabled: autoMenuEnabled(opts),
+      auto_menu_attempts: [],
+      auto_menu_screenshot_entries: []
     };
     var byWidth = {};
     var recordsByWidth = {};
@@ -724,6 +1071,8 @@
 
     var cancelled = false;
     var stoppedEarly = false;
+    var cancelAfterCurrentWidth = false;
+    var navigationUnrestored = false;
     try {
       if (pageState) {
         try {
@@ -928,6 +1277,56 @@
                 (shotErr && shotErr.message) || shotErr);
             }
           }
+          /* Auto-menu: at collapsed-nav widths, open the menu
+           * with the identified toggle only, capture it, close
+           * and verify, while emulation for this width is still
+           * active. An auto-menu failure never fails the width
+           * measurement; it is recorded on the attempt. */
+          if (kind === 'ladder' && pageState &&
+              autoMenuEnabled(opts)) {
+            if (autoMenuModule(opts).isCollapsedWidth(w)) {
+              var attempt = await captureAutoMenuAtWidth(
+                tabId, runInPage, w, opts, {
+                  tabId: tabId,
+                  debuggerApi: {
+                    sendCommand: function (target, method, params) {
+                      return debuggerCommand(tabId, method, params);
+                    }
+                  },
+                  runInPage: runInPage,
+                  actualWidth: actualWidth,
+                  actualHeight: actualHeight
+                });
+              meta.auto_menu_attempts.push(attempt);
+              rec.auto_menu = autoMenuAttemptSummary(attempt);
+              if (attempt.screenshot_entry) {
+                meta.auto_menu_screenshot_entries.push(
+                  attempt.screenshot_entry);
+              }
+              if (attempt.status === 'cancelled') {
+                cancelAfterCurrentWidth = true;
+              }
+              if (attempt.status === 'navigation-aborted' &&
+                  !(attempt.navigation &&
+                    attempt.navigation.restored)) {
+                navigationUnrestored = true;
+              }
+            } else {
+              rec.auto_menu = {
+                test_width: w, status: 'not-attempted',
+                evidence: 'Not Detected',
+                confidence_level: 'Not Detected',
+                method: 'auto-toggle',
+                selected_selector: null, selected_score: null,
+                close_verified: null, screenshot_id: null,
+                reason: 'Test width ' + w + 'px is a desktop/' +
+                  'full-nav width; the menu toggle is only ' +
+                  'auto-clicked at collapsed-nav widths (' +
+                  autoMenuModule(opts).COLLAPSED_MAX_WIDTH +
+                  'px and below).'
+              };
+            }
+          }
           return 'measured';
         } catch (widthErr) {
           if (widthErr.code === 'PF_CANCELLED') {
@@ -975,6 +1374,23 @@
           }
         } else if (outcome === 'cancelled') {
           cancelled = true;
+          break;
+        }
+        if (cancelAfterCurrentWidth) {
+          cancelled = true;
+          break;
+        }
+        if (navigationUnrestored) {
+          stoppedEarly = true;
+          meta.failures.push({
+            stage: 'auto-menu-navigation',
+            requested_width: widths[i],
+            error: 'Auto-menu toggle click navigated and the ' +
+              'original URL could not be restored; remaining ' +
+              'widths were not tested on the wrong page.',
+            evidence: 'Not Detected',
+            confidence_level: 'Not Detected'
+          });
           break;
         }
       }
@@ -1123,6 +1539,11 @@
           meta.cleanup.errors.push('restore scroll: ' + e.message);
         }
       }
+      meta.cleanup.auto_menus_closed =
+        meta.auto_menu_attempts.every(function (a) {
+          return a.status !== 'captured-close-unverified' &&
+            a.close_verified !== false;
+        });
       await debuggerDetach(tabId);
       meta.cleanup.detached = true;
     }
@@ -1170,7 +1591,7 @@
   /* bound reporting. Owner decisions: D5 roots plus key components  */
   /* capped at 300 total with truncation recorded; D2 refinement     */
   /* probes either side of authored thresholds first, strict cap 12; */
-  /* D3 no synthetic clicks ever (nothing here clicks anything).     */
+  /* Auto-menu is the only clicker here, toggle only (see above).   */
   /* The change records built here are the reusable basic records    */
   /* Group I classification builds on: adjacent-width comparison,    */
   /* bounded ranges, tolerance filtering, fluid-candidate marking.   */
@@ -2952,8 +3373,8 @@
         extraction_status: context.extractionStatus || null,
         widths_not_tested: context.widthsNotTested || [],
         states_not_captured: [
-          'open dropdown/menu/accordion/tab/modal states ' +
-          '(Group J, user-opened only, owner decision D3)'],
+          'open dropdown/menu/accordion/tab/modal states not ' +
+          'auto-captured or user-opened yet'],
         width_screenshots: 'Not Detected until Group L'
       },
       counts: {
@@ -3109,8 +3530,9 @@
   /* Phase 2 Groups I-L: layout-change classification, header/nav    */
   /* modes and user-opened states, Elementor breakpoint mapping,     */
   /* and width/state screenshot planning and references. Owner        */
-  /* decisions: D3 the user opens states by hand and the extension   */
-  /* never clicks or dispatches synthetic events; D4 width           */
+  /* decisions: D3 as reversed 2026-12-10 for menu toggles only     */
+  /* (auto-menu clicks only the identified toggle; every other      */
+  /* state is user-opened by hand); D4 width                        */
   /* screenshots at key widths only (viewport plus header), section */
   /* shots stay at the base width; D6 a confirmed non-aligned        */
   /* threshold gets a scoped CSS media query recommendation         */
@@ -4469,7 +4891,12 @@
     return refs;
   }
 
-  /* ---- J: user-opened state records (D3, never clicks) ---- */
+  /* ---- J: open-state records. Manual captures are user-opened
+   * (Capture Open State); auto-menu captures are opened by
+   * PixelForge clicking only the identified menu toggle during
+   * Responsive Scan (owner order 2026-12-10, D3 reversed for
+   * menu toggles only). Both live in open_states.captures with
+   * their method named; nothing else is ever clicked. ---- */
 
   var OPEN_STATE_KINDS = ['dropdown', 'mega-menu', 'mobile-nav',
     'accordion', 'tabs', 'modal', 'drawer'];
@@ -4479,12 +4906,14 @@
       status: 'not-detected',
       evidence: 'Not Detected',
       confidence_level: 'Not Detected',
-      reason: reason || 'No user-opened state has been captured ' +
-        'yet. The user opens a dropdown, menu, accordion, tab ' +
-        'or modal by hand, then runs the state capture; ' +
-        'PixelForge never clicks anything open.',
+      reason: reason || 'No open state has been captured yet. ' +
+        'Responsive Scan auto-opens the mobile/tablet menu by ' +
+        'clicking only a confidently identified menu toggle at ' +
+        'collapsed-nav widths; other states are captured when ' +
+        'the user opens them by hand and runs Capture Open State.',
       captures: [],
       not_captured: [],
+      auto_attempts: [],
       user_opened_only: true,
       extension_clicked: false,
       viewport_width: null,
@@ -4535,6 +4964,136 @@
     });
   }
 
+
+  function refreshOpenStatesSummary(blueprint, openStates) {
+    var captures = openStates.captures || [];
+    var withStates = captures.filter(function (c) {
+      return c.states && c.states.length;
+    });
+    var autoCaptures = withStates.filter(function (c) {
+      return c.method === 'auto-toggle';
+    });
+    var manualCaptures = withStates.filter(function (c) {
+      return c.method !== 'auto-toggle';
+    });
+    openStates.not_captured =
+      openStateNotCaptured(blueprint, captures);
+    openStates.extension_clicked = captures.some(function (c) {
+      return !!c.extension_clicked;
+    });
+    openStates.user_opened_only = !openStates.extension_clicked;
+    openStates.status = withStates.length ? 'captured'
+      : 'not-detected';
+    openStates.evidence = withStates.length
+      ? 'Measured' : 'Not Detected';
+    openStates.confidence_level = withStates.length
+      ? 'Medium' : 'Not Detected';
+    if (withStates.length) {
+      openStates.reason = autoCaptures.length +
+        ' auto-opened menu capture(s) (method auto-toggle, ' +
+        'only the identified toggle clicked) and ' +
+        manualCaptures.length + ' user-opened state ' +
+        'capture(s) recorded; ' +
+        openStates.not_captured.length +
+        ' inventoried interaction(s) still not captured.';
+    }
+    return openStates;
+  }
+
+  /* Merge one Responsive Scan's auto-menu attempts into an
+   * open_states record. Prior auto captures/attempts from an
+   * earlier scan are replaced (a re-run must not stack stale
+   * menus); manual user-opened captures are kept untouched. */
+  function applyAutoMenuAttempts(blueprint, priorOpenStates,
+      attempts) {
+    var openStates = priorOpenStates
+      ? clone(priorOpenStates) : emptyOpenStates();
+    openStates.captures = (openStates.captures || [])
+      .filter(function (c) { return c.method !== 'auto-toggle'; });
+    openStates.auto_attempts = (attempts || []).map(
+      function (attempt) {
+        var summary = clone(attempt);
+        delete summary.capture;
+        delete summary.screenshot_entry;
+        return summary;
+      });
+    (attempts || []).forEach(function (attempt) {
+      var states = attempt.capture &&
+        attempt.capture.states || [];
+      if (!states.length) return;
+      openStates.captures.push({
+        id: 'state-capture-auto-' + attempt.test_width,
+        status: attempt.status,
+        evidence: 'Measured',
+        confidence_level: attempt.confidence_level || 'Medium',
+        state_name: 'auto-menu-' + attempt.test_width,
+        method: 'auto-toggle',
+        user_opened: false,
+        opened_by: 'pixelforge-auto-toggle',
+        extension_clicked: true,
+        synthetic_events_dispatched: true,
+        width: attempt.test_width,
+        viewport_height: attempt.capture.viewport
+          ? attempt.capture.viewport.height : null,
+        viewport: attempt.capture.viewport || null,
+        scroll: attempt.capture.scroll || null,
+        scroll_state: attempt.capture.scroll
+          ? 'scroll ' + attempt.capture.scroll.x + ',' +
+            attempt.capture.scroll.y : null,
+        captured_at: attempt.captured_at ||
+          new Date().toISOString(),
+        changed_mid_capture:
+          !!attempt.capture.changed_mid_capture,
+        change_detail: attempt.capture.change_detail || null,
+        states: clone(states),
+        detection: clone(attempt.detection),
+        before: clone(attempt.before),
+        after_open: clone(attempt.after_open),
+        after_close: clone(attempt.after_close),
+        close_verified: attempt.close_verified,
+        navigation: clone(attempt.navigation),
+        screenshot_id: attempt.screenshot_id || null,
+        screenshot_refs: [],
+        screenshot_evidence: attempt.screenshot_error
+          ? {
+              status: 'not-detected', refs: [],
+              reason: 'Auto-menu screenshot failed (' +
+                attempt.screenshot_error + '); the open-state ' +
+                'record is still valid without it.'
+            }
+          : {
+              status: 'not-planned', refs: [],
+              reason: attempt.screenshot_id
+                ? 'Screenshot entry attached by reference.'
+                : 'No auto-menu screenshot was captured at ' +
+                  'this width; the state record says so.'
+            },
+        reason: attempt.reason
+      });
+    });
+    if (!(attempts || []).length) {
+      /* No auto attempt ran (for example desktop-only ladder):
+       * keep the prior reason unless auto captures were dropped. */
+      refreshOpenStatesSummary(blueprint, openStates);
+      return openStates;
+    }
+    refreshOpenStatesSummary(blueprint, openStates);
+    if (!openStates.captures.some(function (c) {
+      return c.states && c.states.length;
+    })) {
+      openStates.reason = 'Auto-menu attempts at test width(s) ' +
+        attempts.map(function (a) { return a.test_width; })
+          .join(', ') + 'px captured no open menu: ' +
+        attempts.map(function (a) {
+          return a.test_width + 'px ' + a.status;
+        }).join('; ') + '. See open_states.auto_attempts for ' +
+        'the detection evidence and reasons; nothing was ' +
+        'guess-clicked. Manual Capture Open State remains ' +
+        'available.';
+    }
+    return openStates;
+  }
+
   function applyOpenStateCapture(blueprint, pageCapture, opts) {
     opts = opts || {};
     if (!blueprint.responsive_capture ||
@@ -4558,6 +5117,7 @@
         : 'Not Detected',
       state_name: opts.stateName || pageCapture.state_name ||
         (states.length ? states[0].kind : 'open-state'),
+      method: 'user-opened',
       user_opened: true,
       opened_by: 'user-by-hand',
       extension_clicked: false,
@@ -4602,24 +5162,12 @@
           'Capture Open State again.'
     };
     rc.open_states.captures.push(capture);
-    rc.open_states.not_captured =
-      openStateNotCaptured(blueprint, rc.open_states.captures);
-    var anyCaptured = rc.open_states.captures.some(function (c) {
+    refreshOpenStatesSummary(blueprint, rc.open_states);
+    if (!rc.open_states.captures.some(function (c) {
       return c.states && c.states.length;
-    });
-    rc.open_states.status = anyCaptured ? 'captured'
-      : 'not-detected';
-    rc.open_states.evidence = anyCaptured
-      ? 'Measured' : 'Not Detected';
-    rc.open_states.confidence_level = anyCaptured
-      ? 'Medium' : 'Not Detected';
-    rc.open_states.reason = anyCaptured
-      ? rc.open_states.captures.filter(function (c) {
-          return c.states.length;
-        }).length + ' user-opened state capture(s) recorded; ' +
-        rc.open_states.not_captured.length +
-        ' inventoried interaction(s) still not captured.'
-      : capture.reason;
+    })) {
+      rc.open_states.reason = capture.reason;
+    }
     if (!rc.analysis_status) rc.analysis_status = analysisStatus();
     rc.analysis_status.open_states = {
       status: rc.open_states.status,
@@ -4636,31 +5184,23 @@
           return item.kind + ' ' + item.interaction_id +
             ' not captured';
         });
-      if (!rc.open_states.not_captured.length && anyCaptured) {
-        rc.breakpoint_summary.not_detected_scope
-          .states_not_captured = [];
-      }
     }
     blueprint.limitations = (blueprint.limitations || [])
       .filter(function (line) {
         return line.indexOf('Open states:') !== 0;
       });
     blueprint.limitations.push('Open states: ' +
-      (anyCaptured
-        ? 'user-opened state(s) captured by hand-opened flow; ' +
-          'nothing was clicked by PixelForge. '
-        : 'no open state captured yet; nothing was clicked. ') +
-      rc.open_states.not_captured.length +
-      ' inventoried interaction(s) remain not captured.');
+      rc.open_states.reason);
     attachScreenshotRefs(blueprint);
     updateResponsiveConfidenceSummary(blueprint);
     refreshQa(blueprint);
     return capture;
   }
 
-  /* J2 flow: probe, capture, probe again. The extension records
-   * the state the user opened by hand; it never clicks, submits,
-   * or dispatches synthetic events. An optional screenshot
+  /* J2 manual flow: probe, capture, probe again. The extension
+   * records the state the user opened by hand; this manual flow
+   * never clicks, submits, or dispatches synthetic events. An
+   * optional screenshot
    * callback (Group L engine) attaches a state shot under the
    * same budget; without one the record says so. */
   async function captureOpenState(tabId, runInPage, blueprint, opts) {
@@ -4743,8 +5283,8 @@
       elementor_mappings: deferred('Elementor breakpoint mapping', null),
       width_screenshots: deferred('Width screenshots', null),
       open_states: deferred(
-        'User-opened state capture (the user opens by hand; ' +
-        'PixelForge never clicks)', null)
+        'Open-state capture (auto-menu during Responsive Scan ' +
+        'plus manual user-opened Capture Open State)', null)
     };
   }
 
@@ -4789,8 +5329,8 @@
         inaccessible_stylesheets: null,
         widths_not_tested: [],
         states_not_captured: [
-          'open dropdown/menu/accordion/tab/modal states ' +
-          '(Group J, user-opened only)']
+          'open dropdown/menu/accordion/tab/modal states not ' +
+          'auto-captured or user-opened yet']
       },
       counts: { authored_confirmed: 0, authored_unverified: 0,
         observed_ranges_without_authored_match: 0,
@@ -6043,6 +6583,10 @@
         blueprint.responsive_capture.open_states
       ? clone(blueprint.responsive_capture.open_states)
       : emptyOpenStates();
+    var mergedOpenStates = meta && meta.auto_menu_enabled
+      ? applyAutoMenuAttempts(blueprint, priorOpenStates,
+          meta.auto_menu_attempts || [])
+      : priorOpenStates;
     analysis.elementor_mappings = {
       status: status === 'failed' || status === 'not-run'
         ? 'not-detected' : 'captured',
@@ -6085,10 +6629,10 @@
       state: 'top-of-page'
     };
     analysis.open_states = {
-      status: priorOpenStates.status,
-      evidence: priorOpenStates.evidence,
-      confidence_level: priorOpenStates.confidence_level,
-      reason: priorOpenStates.reason,
+      status: mergedOpenStates.status,
+      evidence: mergedOpenStates.evidence,
+      confidence_level: mergedOpenStates.confidence_level,
+      reason: mergedOpenStates.reason,
       viewport_width: null,
       state: null
     };
@@ -6280,7 +6824,7 @@
         layoutDetection.classification_summary,
       screenshot_plan: screenshotPlan,
       screenshot_refs: [],
-      open_states: priorOpenStates,
+      open_states: mergedOpenStates,
       analysis_status: analysis
     };
     record.measurement_caps.responsive_capture_bytes =
@@ -6310,8 +6854,8 @@
         'record(s) against the baseline device model ' +
         '(unverified for the target). Width screenshots follow ' +
         'the key-width plan in responsive_capture.' +
-        'screenshot_plan; open states are captured only when ' +
-        'the user opens them by hand; nothing was clicked.';
+        'screenshot_plan; open states: ' +
+        record.open_states.reason;
     } else if (status === 'cancelled') {
       limitation = 'Responsive pass cancelled: completed test ' +
         'widths (' + (testedWidths.join(', ') || 'none') +
@@ -6548,11 +7092,20 @@
           });
         if (opts.captureWidthScreenshots) {
           applyWidthScreenshotEntries(blueprint,
-            (err.responsive_meta &&
-              err.responsive_meta.width_screenshot_entries) || [],
+            ((err.responsive_meta &&
+              err.responsive_meta.width_screenshot_entries) || [])
+              .concat((err.responsive_meta &&
+                err.responsive_meta
+                  .auto_menu_screenshot_entries) || []),
             shotPlan,
             'Responsive pass was cancelled before this planned ' +
             'width screenshot ran; recorded Not Detected.');
+        } else if (err.responsive_meta &&
+            (err.responsive_meta.auto_menu_screenshot_entries ||
+              []).length) {
+          applyWidthScreenshotEntries(blueprint,
+            err.responsive_meta.auto_menu_screenshot_entries,
+            { shots: [] }, null);
         }
       } else {
         recordResponsiveFailure(blueprint, err, {
@@ -6567,9 +7120,16 @@
         authoredMedia: extraction });
     if (opts.captureWidthScreenshots) {
       applyWidthScreenshotEntries(blueprint,
-        result.meta.width_screenshot_entries || [], shotPlan,
+        (result.meta.width_screenshot_entries || []).concat(
+          result.meta.auto_menu_screenshot_entries || []),
+        shotPlan,
         'Planned width screenshot did not run (its test width ' +
         'failed or was not tested); recorded Not Detected.');
+    } else if ((result.meta.auto_menu_screenshot_entries ||
+        []).length) {
+      applyWidthScreenshotEntries(blueprint,
+        result.meta.auto_menu_screenshot_entries,
+        { shots: [] }, null);
     }
     result.by_width._meta = result.meta;
     return result.by_width;
@@ -6611,8 +7171,13 @@
       'Standard capture remains available without Responsive ' +
         'Scan: if the debugger cannot attach, the base capture ' +
         'stands and responsive data is labelled Not Detected.',
-      'Nothing is clicked, submitted or logged into; open states ' +
-        'are recorded only when you open them by hand.'
+      'One scan covers desktop, tablet and mobile test widths. ' +
+        'At collapsed-nav widths PixelForge clicks only a ' +
+        'confidently identified menu toggle to capture the open ' +
+        'menu, then closes it and verifies closed; links, forms, ' +
+        'login, consent and purchase controls are never clicked, ' +
+        'and an unsure toggle is recorded Not Detected. Manual ' +
+        'Capture Open State still records states you open by hand.'
     ];
   }
 
@@ -6683,8 +7248,9 @@
       (rc.open_states.not_captured || []).length;
     if (openNotCaptured) {
       notDetected.push(openNotCaptured +
-        ' open state(s) not captured (open by hand, then Capture ' +
-        'Open State)');
+        ' inventoried open state(s) not captured (auto-menu ' +
+        'covers the nav toggle; open others by hand, then ' +
+        'Capture Open State)');
     }
     var shotNd = (rc.screenshot_refs || []).filter(function (r) {
       return r.status === 'not-detected';
@@ -6697,6 +7263,12 @@
       notDetected.push(rc.authored_media.sheets_inaccessible +
         ' inaccessible stylesheet(s) media queries');
     }
+    var autoAttempts = (rc.open_states &&
+      rc.open_states.auto_attempts) || [];
+    var autoCaptured = autoAttempts.filter(function (a) {
+      return a.status === 'captured' ||
+        a.status === 'captured-close-unverified';
+    });
     var lines = [
       'Responsive Scan ' + (rc.status || 'not-run') + ': tested ' +
         'widths ' + (tested.join(', ') || 'none') +
@@ -6708,6 +7280,16 @@
         ' bounded range(s), ' + countStatus('inferred') +
         ' inferred, ' + unverified + ' authored-unverified. ' +
         'Exact values exist only on confirmed authored thresholds.',
+      'Mobile/tablet menu: ' + (autoAttempts.length
+        ? autoCaptured.length + ' open-menu capture(s) auto-' +
+          'captured at test width(s) ' +
+          (autoCaptured.map(function (a) {
+            return a.test_width;
+          }).join(', ') || 'none') + 'px; attempts: ' +
+          autoAttempts.map(function (a) {
+            return a.test_width + 'px ' + a.status;
+          }).join('; ') + '.'
+        : 'no auto-menu attempt recorded for this pass.'),
       'Not Detected: ' + (notDetected.length
         ? notDetected.join('; ') + '.'
         : 'nothing recorded as missing for this pass.')
@@ -6783,6 +7365,9 @@
     emptyOpenStates: emptyOpenStates,
     applyOpenStateCapture: applyOpenStateCapture,
     captureOpenState: captureOpenState,
+    captureAutoMenuAtWidth: captureAutoMenuAtWidth,
+    autoMenuAttemptSummary: autoMenuAttemptSummary,
+    applyAutoMenuAttempts: applyAutoMenuAttempts,
     redactSelectorText: redactSelectorText,
     redactQueryText: redactQueryText,
     fingerprintOfComponent: fingerprintOfComponent,

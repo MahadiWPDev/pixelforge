@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Device View no toggle header</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+.site-header{position:relative;display:flex;align-items:center;gap:24px;padding:16px 24px;background:#14213d;color:#fff}
+.logo{font-weight:800;color:#fff;text-decoration:none}
+.main-nav{display:flex;gap:20px}.main-nav a{color:#fff;text-decoration:none}
+.menu-toggle{display:none;background:#fca311;border:0;padding:10px 14px;font-weight:700;cursor:pointer}
+.mobile-panel{display:none;background:#1d3557;padding:16px 24px}
+.mobile-panel.open{display:block}
+.mobile-panel a{display:block;color:#fff;padding:8px 0}
+main{padding:40px 24px}
+@media (max-width:900px){.main-nav{display:none}.menu-toggle{display:block}}
+
+.header-actions{margin-left:auto;display:flex;gap:12px}.header-actions a{color:#fff}
+
+</style>
+</head>
+<body data-fixture="device-view-no-toggle">
+
+<header class="site-header">
+  <a class="logo" href="#top">Fixture Studio</a>
+  <nav class="main-nav" aria-label="Main"><a href="#services">Services</a><a href="#work">Work</a></nav>
+  <div class="header-actions"><a href="#login">Log in</a><a href="#contact">Contact</a></div>
+</header>
+<main><h1>No toggle header</h1>
+<p>Expected toggle behaviour: there is no menu toggle at any width. PixelForge must record Not Detected with a reason and must not guess-click the logo, Log in, or Contact links.</p></main>
+</body>
+</html>

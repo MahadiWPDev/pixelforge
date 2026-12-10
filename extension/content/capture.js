@@ -2233,7 +2233,8 @@
   /* geometry and computed style are read: never form values, never      */
   /* text content beyond a length class, never declaration values in     */
   /* authored-media extraction, and no network call is ever made (G5).   */
-  /* Nothing is clicked, submitted or opened (owner decision D3).        */
+  /* Measurement clicks/submits/opens nothing; auto-menu toggle      */
+  /* clicking lives in its own modes below, toggle only.              */
   /* ------------------------------------------------------------------ */
   var RESPONSIVE_CHILD_POSITIONS_CAP = 24;
   var RESPONSIVE_STICKY_SCAN_CAP = 2000;
@@ -3349,8 +3350,8 @@
             'thresholds are all Not Detected.',
           inaccessible_stylesheets: null,
           widths_not_tested: [], states_not_captured: [
-            'open dropdown/menu/accordion/tab/modal states ' +
-            '(Group J, user-opened only)']
+            'open dropdown/menu/accordion/tab/modal states not ' +
+            'auto-captured or user-opened yet']
         },
         counts: { authored_confirmed: 0, authored_unverified: 0,
           observed_ranges_without_authored_match: 0,
@@ -3422,11 +3423,14 @@
       open_states: {
         status: 'not-detected', evidence: 'Not Detected',
         confidence_level: 'Not Detected',
-        reason: 'No user-opened state has been captured yet. ' +
-          'Open a dropdown/menu/accordion/tab/modal by hand, ' +
-          'then use Capture Open State; PixelForge never ' +
-          'clicks (owner decision D3).',
-        captures: [], not_captured: [],
+        reason: 'No open state has been captured yet. ' +
+          'Responsive Scan auto-opens the mobile/tablet menu ' +
+          'by clicking only a confidently identified menu ' +
+          'toggle at collapsed-nav widths; other states are ' +
+          'captured when the user opens them by hand and runs ' +
+          'Capture Open State.',
+        captures: [], not_captured: [], auto_attempts: [],
+        user_opened_only: true, extension_clicked: false,
         viewport_width: null, state: null
       },
       analysis_status: {
@@ -3440,8 +3444,9 @@
           'Elementor breakpoint mapping', null),
         width_screenshots: deferred('Width screenshots', null),
         open_states: deferred(
-          'User-opened state capture (the user opens by hand; ' +
-          'PixelForge never clicks)', null)
+          'Open-state capture (auto-menu during Responsive ' +
+          'Scan plus manual user-opened Capture Open State)',
+          null)
       }
     };
   }
@@ -6799,8 +6804,10 @@
         tested: false,
         open_state_evidence: {
           label: 'Not Detected',
-          reason: 'Open/activated state was not tested; capture never ' +
-            'clicks or opens page components (open-state capture is Phase 2).'
+          reason: 'Open/activated state was not tested in the ' +
+            'base capture; the menu open state is auto-captured ' +
+            'during Responsive Scan, other states by manual ' +
+            'Capture Open State.'
         },
         transition: triggerComp ? transitionOf(triggerComp) : null,
         duration: null,
@@ -7914,48 +7921,83 @@
         '); partial data is never presented as complete.');
     }
 
-    /* Group J honesty: user-opened only, nothing clicked,
-     * not-captured inventory explicit. */
+    /* Open-state honesty: manual captures are user-opened with
+     * no clicks; auto-menu captures may claim a click only with
+     * method auto-toggle, confident detection evidence, and
+     * close verified (or an explicit close-unverified status).
+     * Not-captured inventory stays explicit. */
     var openStates = rc.open_states || null;
     if (!openStates || !Array.isArray(openStates.captures)) {
       add('responsive-open-states', 'fail',
         'open_states record is missing; uncaptured open states ' +
         'must be explicit, not absent.');
-    } else if (openStates.extension_clicked) {
+    } else if (openStates.extension_clicked &&
+        !openStates.captures.some(function (c) {
+          return c.method === 'auto-toggle' &&
+            c.extension_clicked;
+        })) {
       add('responsive-open-states', 'fail',
-        'open_states claims the extension clicked; open states ' +
-        'are user-opened only, nothing is ever clicked.');
+        'open_states claims the extension clicked without an ' +
+        'auto-toggle capture with detection evidence.');
     } else if (!openStates.captures.length &&
-        !(openStates.not_captured || []).length) {
+        !(openStates.not_captured || []).length &&
+        !(openStates.auto_attempts || []).length) {
       add('responsive-open-states', 'not-applicable',
-        'No user-opened state captured and no inventoried ' +
+        'No open state captured and no inventoried ' +
         'interaction awaiting one; open states are Not Detected ' +
-        'until the user opens one by hand.');
+        'until Responsive Scan auto-opens the menu or the user ' +
+        'opens a state by hand.');
     } else {
       var stateProblems = [];
-      if (openStates.extension_clicked) {
-        stateProblems.push('open_states claims the extension clicked');
-      }
+      var autoCount = 0;
+      var manualCount = 0;
       openStates.captures.forEach(function (capture, i) {
-        if (capture.extension_clicked ||
-            capture.synthetic_events_dispatched ||
-            capture.opened_by !== 'user-by-hand') {
-          stateProblems.push('open-state capture ' + i +
-            ' is not recorded as user-opened with no clicks');
+        if (capture.method === 'auto-toggle') {
+          autoCount++;
+          var detection = capture.detection || {};
+          if (!capture.extension_clicked ||
+              detection.status !== 'confident' ||
+              !detection.selected) {
+            stateProblems.push('auto-menu capture ' + i +
+              ' lacks confident toggle detection evidence');
+          }
+          if (capture.status === 'captured' &&
+              capture.close_verified !== true) {
+            stateProblems.push('auto-menu capture ' + i +
+              ' claims captured but close was not verified');
+          }
+        } else {
+          manualCount++;
+          if (capture.extension_clicked ||
+              capture.synthetic_events_dispatched ||
+              (capture.opened_by &&
+                capture.opened_by !== 'user-by-hand')) {
+            stateProblems.push('manual open-state capture ' + i +
+              ' is not recorded as user-opened with no clicks');
+          }
         }
-        if (capture.status === 'captured' &&
+        if ((capture.status === 'captured' ||
+            capture.status === 'captured-close-unverified') &&
             !(capture.states && capture.states.length)) {
           stateProblems.push('open-state capture ' + i +
             ' claims captured with no states');
         }
       });
+      if (openStates.extension_clicked && !autoCount) {
+        stateProblems.push('open_states claims the extension ' +
+          'clicked without an auto-toggle capture');
+      }
       if (stateProblems.length) {
         add('responsive-open-states', 'fail',
           stateProblems.join('; ') + '.');
       } else {
         add('responsive-open-states', 'pass',
-          openStates.captures.length + ' user-opened state ' +
-          'capture(s) recorded with extension_clicked false; ' +
+          autoCount + ' auto-opened menu capture(s) (only the ' +
+          'identified toggle clicked, close verified where ' +
+          'captured) and ' + manualCount + ' user-opened state ' +
+          'capture(s) recorded; ' +
+          (openStates.auto_attempts || []).length +
+          ' auto-menu attempt(s) with detection evidence; ' +
           (openStates.not_captured || []).length +
           ' inventoried interaction(s) explicitly not captured.');
       }
@@ -9308,11 +9350,11 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Group J: user-opened state capture (owner decision D3)              */
+  /* Group J: open-state capture (manual user-opened + auto-menu)       */
   /*                                                                     */
-  /* The user opens dropdowns/menus/accordions/tabs/modals BY HAND.     */
-  /* PixelForge NEVER clicks, never dispatches synthetic events, never  */
-  /* presses keys, never submits a form. This code only reads the DOM   */
+  /* Manual flow: the user opens states BY HAND and this code only      */
+  /* reads them. Auto-menu (below) is the sole exception: it clicks     */
+  /* only the identified menu toggle. No keys, no form submission.      */
   /* state the user left open: geometry, structure, labels, positioning.*/
   /* Form field values are never read; labels/placeholders only.        */
   /* ------------------------------------------------------------------ */
@@ -9749,7 +9791,8 @@
       reason: states.length ? null
         : 'No open dropdown/menu/accordion/tab/modal/drawer ' +
           'state was detected on the page. Open the state by ' +
-          'hand, then capture again; PixelForge never clicks.',
+          'hand, then capture again; this manual capture itself ' +
+          'never clicks.',
       user_opened: true,
       opened_by: 'user-by-hand',
       extension_clicked: false,
@@ -9767,6 +9810,301 @@
           'no form values, passwords, cookies or tokens read.'
       }
     };
+  }
+
+
+  /* ------------------------------------------------------------------ */
+  /* Auto-menu (owner order 2026-12-10, D3 reversed for menu toggles    */
+  /* only): page-side candidate collection and the single permitted     */
+  /* click. Scoring/selection lives in extension/auto-menu.js; this     */
+  /* code only describes candidates, clicks the ONE candidate index     */
+  /* the orchestrator selected after re-validating refusals here,       */
+  /* reads state, and removes its marker attributes. Links, submit/     */
+  /* form controls, consent/login/purchase patterns are refused here     */
+  /* too (defense in depth). Form values are never read; an href is     */
+  /* recorded as a kind only, never in full.                            */
+  /* ------------------------------------------------------------------ */
+
+  var MENU_TOGGLE_REFUSAL = /(cookie|consent|accept all|log ?in|sign ?in|sign ?up|checkout|buy now|add to cart|purchase|subscribe|search|submit)/;
+
+  function menuToggleAncestor(el, predicate) {
+    var node = el;
+    while (node && node.tagName) {
+      if (predicate(node)) return node;
+      node = node.parentNode;
+    }
+    return null;
+  }
+  function menuToggleInHeader(el) {
+    return !!menuToggleAncestor(el, function (node) {
+      return node.tagName === 'HEADER' ||
+        (node.getAttribute &&
+          node.getAttribute('role') === 'banner');
+    });
+  }
+  function menuToggleInNav(el) {
+    return !!menuToggleAncestor(el, function (node) {
+      return node.tagName === 'NAV' ||
+        (node.getAttribute &&
+          node.getAttribute('role') === 'navigation');
+    });
+  }
+  function menuToggleInForm(el) {
+    return !!menuToggleAncestor(el, function (node) {
+      return node.tagName === 'FORM';
+    });
+  }
+  function menuToggleHrefKind(el) {
+    if (!el.getAttribute) return 'none';
+    var href = el.getAttribute('href');
+    if (href === null || href === '') return 'none';
+    if (href === '#') return 'hash-only';
+    if (href.charAt(0) === '#') return 'fragment';
+    if (/^(javascript|data|blob|file):/i.test(href)) return 'unsafe-scheme';
+    if (/^(mailto|tel|sms):/i.test(href)) return 'contact';
+    if (/^https?:\/\//i.test(href) || href.indexOf('//') === 0) {
+      return 'absolute';
+    }
+    return 'path';
+  }
+  function menuTogglePanel(el) {
+    var controls = el.getAttribute &&
+      el.getAttribute('aria-controls');
+    if (!controls) return null;
+    try { return document.getElementById(controls); }
+    catch (e) { return null; }
+  }
+  function menuTogglePanelVisible(el) {
+    var panel = menuTogglePanel(el);
+    if (!panel) return null;
+    try { return isVisible(panel, window.getComputedStyle(panel)); }
+    catch (e) { return null; }
+  }
+  function menuToggleUrl() {
+    var href = '';
+    try { href = String(window.location.href || ''); }
+    catch (e) { href = ''; }
+    var noHash = href.split('#')[0];
+    return {
+      url: sanitizeRecordedUrl(noHash),
+      hash_present: href.indexOf('#') !== -1
+    };
+  }
+  function menuToggleDescriptor(el, index) {
+    var cs = null;
+    try { cs = window.getComputedStyle(el); } catch (e) { cs = null; }
+    var panel = menuTogglePanel(el);
+    var expanded = el.getAttribute &&
+      el.getAttribute('aria-expanded');
+    return {
+      candidate_index: index,
+      selector_evidence: selectorPath(el),
+      tag: el.tagName.toLowerCase(),
+      type: (el.getAttribute && el.getAttribute('type')) || null,
+      role: (el.getAttribute && el.getAttribute('role')) || null,
+      classes: openStateClassText(el).split(/\s+/)
+        .filter(Boolean).slice(0, 12),
+      id_attr: el.getAttribute && el.getAttribute('id') &&
+          !suspiciousAttrValue(el.getAttribute('id'))
+        ? el.getAttribute('id') : null,
+      aria_expanded: expanded === 'true' ? true
+        : (expanded === 'false' ? false : null),
+      aria_controls: (el.getAttribute &&
+        el.getAttribute('aria-controls')) || null,
+      aria_haspopup: (el.getAttribute &&
+        el.getAttribute('aria-haspopup')) || null,
+      aria_label: cleanText((el.getAttribute &&
+        el.getAttribute('aria-label')) || '').slice(0, 120) || null,
+      text: cleanText(ownText(el)).slice(0, 120) || null,
+      title: cleanText((el.getAttribute &&
+        el.getAttribute('title')) || '').slice(0, 120) || null,
+      href_kind: menuToggleHrefKind(el),
+      in_form: menuToggleInForm(el),
+      in_header: menuToggleInHeader(el),
+      in_nav: menuToggleInNav(el),
+      visible: cs ? isVisible(el, cs) : false,
+      disabled: !!(el.disabled ||
+        (el.getAttribute &&
+          el.getAttribute('disabled') !== null)),
+      bbox: bboxOf(el),
+      panel_exists: !!panel,
+      panel_visible: panel ? menuTogglePanelVisible(el) : null,
+      panel_selector_evidence: panel ? selectorPath(panel) : null
+    };
+  }
+  function menuToggleCandidates() {
+    var found = [];
+    var seen = [];
+    var nodes = [];
+    try {
+      nodes = Array.prototype.slice.call(document.querySelectorAll(
+        'button, a, input, [role="button"], [aria-expanded]'));
+    } catch (e) { nodes = []; }
+    nodes.forEach(function (el) {
+      if (seen.indexOf(el) !== -1 || isPixelForgeUI(el)) return;
+      var cls = openStateClassText(el);
+      var keep = menuToggleInHeader(el) || menuToggleInNav(el) ||
+        (el.getAttribute &&
+          el.getAttribute('aria-expanded') !== null) ||
+        /(menu[-_]?toggle|nav[-_]?toggle|hamburger|burger|navbar[-_]?toggler)/.test(cls);
+      if (!keep) return;
+      seen.push(el);
+      found.push(el);
+    });
+    found = found.slice(0, 40);
+    var candidates = found.map(function (el, index) {
+      try {
+        el.setAttribute('data-pixelforge-toggle-candidate',
+          String(index));
+      } catch (e) { /* click lookup then fails honestly */ }
+      return menuToggleDescriptor(el, index);
+    });
+    var url = menuToggleUrl();
+    return {
+      candidates: candidates,
+      candidate_count: candidates.length,
+      viewport: {
+        width: window.innerWidth || null,
+        height: window.innerHeight || null
+      },
+      url: url.url,
+      evidence: 'Measured',
+      note: 'Candidate descriptors only (labels, classes, ARIA, ' +
+        'geometry, href kind); no form values, passwords, ' +
+        'cookies or tokens read, and nothing was clicked yet.'
+    };
+  }
+  function menuToggleFind(index) {
+    try {
+      return document.querySelector(
+        '[data-pixelforge-toggle-candidate="' + index + '"]');
+    } catch (e) { return null; }
+  }
+  function menuToggleStateOf(el) {
+    var expanded = el && el.getAttribute &&
+      el.getAttribute('aria-expanded');
+    return {
+      aria_expanded: expanded === 'true' ? true
+        : (expanded === 'false' ? false : null),
+      panel_visible: el ? menuTogglePanelVisible(el) : null,
+      url: menuToggleUrl().url
+    };
+  }
+  function menuToggleClick(opts) {
+    opts = opts || {};
+    var index = opts.candidate_index;
+    var el = menuToggleFind(index);
+    if (!el) {
+      return {
+        clicked: false, candidate_index: index,
+        reason: 'Selected toggle candidate ' + index +
+          ' was not found in the page; nothing was clicked.'
+      };
+    }
+    var descriptor = menuToggleDescriptor(el, index);
+    var tag = descriptor.tag;
+    var label = ((descriptor.aria_label || '') + ' ' +
+      (descriptor.text || '') + ' ' +
+      descriptor.classes.join(' ')).toLowerCase();
+    var refusal = null;
+    if (tag === 'a' || tag === 'input' || tag === 'select' ||
+        tag === 'textarea' || tag === 'label') {
+      refusal = tag + ' elements are never auto-clicked';
+    } else if (descriptor.type === 'submit' ||
+        descriptor.type === 'reset' ||
+        descriptor.type === 'image') {
+      refusal = 'submit/reset controls are never auto-clicked';
+    } else if (descriptor.in_form) {
+      refusal = 'controls inside a form are never auto-clicked';
+    } else if (!descriptor.visible || descriptor.disabled) {
+      refusal = 'toggle is not visible or is disabled';
+    } else if (MENU_TOGGLE_REFUSAL.test(label)) {
+      refusal = 'label/class matches a never-click pattern';
+    } else if (typeof el.click !== 'function') {
+      refusal = 'toggle has no click method';
+    }
+    var before = menuToggleStateOf(el);
+    if (refusal) {
+      return {
+        clicked: false, candidate_index: index,
+        selector_evidence: descriptor.selector_evidence,
+        refusal_reason: refusal, before: before,
+        reason: 'Page-side refusal: ' + refusal +
+          '; nothing was clicked.'
+      };
+    }
+    if (opts.expect === 'open' && before.aria_expanded === true) {
+      return {
+        clicked: false, candidate_index: index,
+        selector_evidence: descriptor.selector_evidence,
+        already_open: true, before: before,
+        reason: 'Toggle already reports aria-expanded="true"; ' +
+          'it was not clicked again to open.'
+      };
+    }
+    if (opts.expect === 'close' &&
+        before.aria_expanded === false &&
+        before.panel_visible === false) {
+      return {
+        clicked: false, candidate_index: index,
+        selector_evidence: descriptor.selector_evidence,
+        already_closed: true, before: before,
+        reason: 'Toggle already reports closed; no close ' +
+          'click was needed.'
+      };
+    }
+    el.click();
+    var after = menuToggleStateOf(el);
+    return {
+      clicked: true,
+      candidate_index: index,
+      selector_evidence: descriptor.selector_evidence,
+      expect: opts.expect || null,
+      before: before,
+      after: after,
+      navigated: before.url !== after.url,
+      evidence: 'Measured',
+      note: 'Only the selected menu toggle was clicked.'
+    };
+  }
+  function menuToggleState(opts) {
+    opts = opts || {};
+    var el = menuToggleFind(opts.candidate_index);
+    var probe = openStateProbe();
+    if (!el) {
+      return {
+        found: false, candidate_index: opts.candidate_index,
+        url: menuToggleUrl().url,
+        open_state_signature: probe.signature,
+        open_state_kinds: probe.kinds,
+        reason: 'Toggle candidate not found (the page may ' +
+          'have navigated or re-rendered).'
+      };
+    }
+    var state = menuToggleStateOf(el);
+    return {
+      found: true,
+      candidate_index: opts.candidate_index,
+      selector_evidence: selectorPath(el),
+      aria_expanded: state.aria_expanded,
+      panel_visible: state.panel_visible,
+      url: state.url,
+      open_state_signature: probe.signature,
+      open_state_kinds: probe.kinds,
+      evidence: 'Measured'
+    };
+  }
+  function menuToggleCleanup() {
+    var removed = 0;
+    try {
+      Array.prototype.slice.call(document.querySelectorAll(
+        '[data-pixelforge-toggle-candidate]'))
+        .forEach(function (el) {
+          el.removeAttribute('data-pixelforge-toggle-candidate');
+          removed++;
+        });
+    } catch (e) { /* best effort; markers are inert */ }
+    return { removed: removed };
   }
 
   /* ------------------------------------------------------------------ */
@@ -9799,6 +10137,18 @@
         }
         if (mode === 'open-state-probe') return openStateProbe();
         if (mode === 'open-state') return captureOpenStatePage(opts);
+        if (mode === 'menu-toggle-candidates') {
+          return menuToggleCandidates();
+        }
+        if (mode === 'menu-toggle-click') {
+          return menuToggleClick(opts);
+        }
+        if (mode === 'menu-toggle-state') {
+          return menuToggleState(opts);
+        }
+        if (mode === 'menu-toggle-cleanup') {
+          return menuToggleCleanup();
+        }
         if (mode === 'pick') return armPicker(opts);
         if (mode === 'pick-header') {
           return armPicker(Object.assign({}, opts, { target: 'header' }));

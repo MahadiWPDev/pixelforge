@@ -1379,3 +1379,36 @@ threshold records a scoped CSS media query recommendation with
   per-threshold / per-section / per-width / per-state
   `screenshot_evidence` resolve to entries or state the explicit
   absence.
+
+## Auto-menu (2026-12-10, D3 reversed for menu toggles only)
+
+Owner order 2026-12-10 reverses Phase 2 decision D3 for menu
+toggles only; the Device View preview is deferred by owner and
+is not built. The historical D3 notes above describe the
+Phase 2 state before this change.
+
+- **Detection** (`open_states.auto_attempts[]`): one record per
+  collapsed-nav test width (1024px and below) with status
+  (captured, captured-close-unverified, not-detected, ambiguous,
+  navigation-aborted, open-not-captured, cancelled, error),
+  evidence label, confidence, the full detection record
+  (candidate scores, identification signals, refused candidates
+  with reasons), before/after-open/after-close state,
+  `close_verified`, navigation record where a toggle click
+  navigated (aborted and restored), and screenshot reference.
+  Links, submit/form controls, consent, login, purchase and
+  search patterns are refused even with strong toggle signals;
+  no confident toggle means Not Detected, never a guess-click.
+- **Captures** (`open_states.captures[]`): auto-menu captures
+  carry `method: "auto-toggle"`, `user_opened: false`,
+  `opened_by: "pixelforge-auto-toggle"`,
+  `extension_clicked: true`, the detection record, and
+  `close_verified`. Manual captures carry
+  `method: "user-opened"` and `extension_clicked: false` and
+  keep working unchanged. `open_states.extension_clicked` is
+  true only when an auto-toggle capture exists; QA and the
+  service-worker validator reject a click claim without
+  confident detection evidence.
+- **Screenshots**: auto-opened menu shots are `type: "state"`,
+  `state: "auto-opened"`, id `shot-state-auto-<width>`, taken
+  under emulation inside the same debugger attach.

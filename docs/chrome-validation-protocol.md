@@ -1,14 +1,16 @@
-# PixelForge Real-Chrome Validation Protocol (Phase 1 T2 + Phase 2 P2, one combined session)
+# PixelForge Real-Chrome Validation Protocol (Phase 1 T2 + Phase 2 P2 + auto-menu, one combined session)
 
 This is the checklist the owner runs in real Chrome to move PixelForge
 from **LV** (locally verified: syntax checks and Node tests) to **CV**
 (Chrome-verified) module by module. Until a step below is run and
 recorded with its evidence, that behaviour stays LV. Nothing in this
 document has been run yet. Owner decision **D8**: Phase 1 task **T3**
-(Steps 1-27) and the Phase 2 responsive steps (Steps 28-40) run in
-**one combined session** after the Phase 2 build, with both fixture
-sets served the same way below. Running the combined session is
-pending-owner; nothing is CV until then, for either phase.
+(Steps 1-27), the Phase 2 responsive steps (Steps 28-40) and the
+auto-menu steps (Steps 41-46, owner order 2026-12-10; the Device
+View preview is deferred by owner and has no steps here) run in
+**one combined session**, with all fixture sets served the same
+way below. Running the combined session is pending-owner;
+nothing is CV until then, for any phase.
 
 Use only the local fixture pages in `tests/fixtures/`. Never run these
 steps on a client live site. No step asks you to log in, submit a form
@@ -16,7 +18,7 @@ or buy anything. If a step fails, do not quietly retry until it passes:
 write down what happened (see "How to report a failure" at the end),
 then continue with the next step.
 
-You need about 75 to 100 minutes for the combined session (Steps 1-27 Phase 1, Steps 28-40 Phase 2). You may split it into two sittings on the same extension build; record the date per step either way. Keep a notes file open. For every
+You need about 90 to 120 minutes for the combined session (Steps 1-27 Phase 1, Steps 28-40 Phase 2, Steps 41-46 auto-menu). You may split it into two sittings on the same extension build; record the date per step either way. Keep a notes file open. For every
 step write: step number, pass or fail, and the evidence named in
 "Evidence to note" (a screenshot of the popup or pill bar is perfect).
 
@@ -568,7 +570,7 @@ Evidence to note: change categories found per fixture.
    (optional)** and click **Capture Open State (5s delay)**.
 3. The popup closes or counts down: hover the **Services** menu item
    by hand so its dropdown opens, and keep it open until capture
-   finishes. PixelForge must not click anything for you.
+   finishes. This manual capture must not click anything for you.
 4. Reopen the popup, download the Blueprint, search `open_states`.
 
 Expected: status says an open state was captured (dropdown) with a
@@ -590,7 +592,7 @@ Evidence to note: status wording; screenshot reference if shown.
 Expected: the first capture records the accordion state you opened.
 The second does not report a closed accordion as captured open; it
 either records only states still open or says no open state was
-detected. Nothing is clicked by the extension in either case.
+detected. This manual flow clicks nothing in either case.
 
 Evidence to note: both status lines.
 
@@ -678,6 +680,111 @@ disabled and Responsive Scan says no capture is stored yet instead
 of reusing stale responsive data.
 
 Evidence to note: clear status wording; ladder still saved yes/no.
+
+
+## Auto-menu behaviour (Steps 41-46, same combined session)
+
+Owner order 2026-12-10: Responsive Scan auto-opens the
+mobile/tablet menu by clicking only a confidently identified
+menu toggle at collapsed-nav widths, captures it, closes it and
+verifies closed. No manual step. The Device View preview is
+deferred by owner; there are no preview steps in this protocol.
+
+### Step 41: Hamburger auto-open, capture, close verified (popup)
+
+1. Open `http://localhost:8931/device-view-hamburger.html`, set
+   the Standard ladder, click **Capture Page** and watch the page
+   during Responsive Scan. Do not touch the menu yourself.
+2. Download the Blueprint and search `auto_attempts` and
+   `auto-toggle`. Download the prompt and find the header
+   per-device table.
+
+Expected: during the scan the menu visibly opens and closes by
+itself at collapsed widths and is closed when the scan ends, with
+no debugging banner left and the page back at normal width. The
+completion summary names the mobile/tablet menu captures.
+`auto_attempts` records captured attempts at collapsed widths
+with detection signals, score and `close_verified: true`;
+captures carry `method: "auto-toggle"` and a
+`shot-state-auto-<width>` screenshot reference. The prompt
+header device table has a Menu state row saying auto-opened
+menu captured, close verified at tablet/mobile columns.
+
+Evidence to note: completion summary wording; attempt widths
+and statuses; screenshot ids; menu closed at end yes/no.
+
+### Step 42: Mega menu auto-capture
+
+1. Open `http://localhost:8931/device-view-mega-menu.html`,
+   click **Capture Page**, download the Blueprint, search
+   `auto-toggle`.
+
+Expected: the mega panel is auto-opened at collapsed widths,
+captured with its column/group structure, closed and verified;
+no link inside the panel is clicked and the page does not
+navigate.
+
+Evidence to note: captured state kind and group count; close
+verified yes/no.
+
+### Step 43: No-toggle header is Not Detected, nothing guess-clicked
+
+1. Open `http://localhost:8931/device-view-no-toggle.html`,
+   click **Capture Page**, download the Blueprint, search
+   `auto_attempts`.
+
+Expected: attempts at collapsed widths are `not-detected` with
+the reason and refused candidates (logo/login/contact links)
+recorded; the page never navigates, no link is clicked, and no
+open-menu capture is claimed.
+
+Evidence to note: attempt statuses and refusal reasons; page
+URL unchanged yes/no.
+
+### Step 44: Navigating toggle aborts and restores
+
+1. Open `http://localhost:8931/device-view-navigating-toggle.html`,
+   click **Capture Page** and watch the tab. Download the
+   Blueprint and search `navigation-aborted`.
+
+Expected: the toggle click navigates, PixelForge aborts that
+attempt, records `navigation-aborted` with from/to URLs, and
+restores the tab to the navigating-toggle fixture; no open-menu
+capture is claimed from that click, emulation is restored and
+no debugging banner is left. If restore fails, the record says
+so and remaining widths are not tested on the wrong page;
+report that as a failure with the exact wording.
+
+Evidence to note: final tab URL; navigation record wording;
+restored yes/no.
+
+### Step 45: Pill Responsive Scan auto-menu parity
+
+1. On `device-view-hamburger.html`, show the pill bar, hover
+   **Responsive Scan** and read the summary, then click
+   **Responsive Scan**. Do not touch the menu.
+2. Click **Export Master Prompt** and find the Menu state row.
+
+Expected: the pill pre-run summary matches the popup wording
+including the auto-menu toggle-only rule; the menu auto-opens,
+is captured, closes and verifies exactly as in Step 41; the
+completion summary names the menu captures; the prompt Menu
+state row matches.
+
+Evidence to note: pill summary screenshot; completion wording.
+
+### Step 46: Manual Capture Open State still works after auto-menu
+
+1. After Step 41, open `http://localhost:8931/accordion.html`,
+   click **Capture Open State (5s delay)**, open an accordion
+   item by hand during the delay.
+2. Download the Blueprint and search `user-opened`.
+
+Expected: the manual capture records the accordion with
+`method: "user-opened"` and `extension_clicked: false`, beside
+any auto-toggle captures; the manual flow clicked nothing.
+
+Evidence to note: manual capture method and status wording.
 
 ## How to report a failure (Failure report template)
 

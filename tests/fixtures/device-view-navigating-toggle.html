@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Device View navigating toggle must abort</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+.site-header{position:relative;display:flex;align-items:center;gap:24px;padding:16px 24px;background:#14213d;color:#fff}
+.logo{font-weight:800;color:#fff;text-decoration:none}
+.main-nav{display:flex;gap:20px}.main-nav a{color:#fff;text-decoration:none}
+.menu-toggle{display:none;background:#fca311;border:0;padding:10px 14px;font-weight:700;cursor:pointer}
+.mobile-panel{display:none;background:#1d3557;padding:16px 24px}
+.mobile-panel.open{display:block}
+.mobile-panel a{display:block;color:#fff;padding:8px 0}
+main{padding:40px 24px}
+@media (max-width:900px){.main-nav{display:none}.menu-toggle{display:block}}
+
+</style>
+</head>
+<body data-fixture="device-view-navigating-toggle">
+
+<header class="site-header">
+  <a class="logo" href="#top">Fixture Studio</a>
+  <nav class="main-nav" aria-label="Main"><a href="#services">Services</a><a href="#work">Work</a></nav>
+  <button class="menu-toggle nav-toggle" type="button" aria-expanded="false" aria-controls="mobile-menu">Menu</button>
+</header>
+<nav id="mobile-menu" class="mobile-panel" aria-label="Mobile"><a href="#services">Services</a></nav>
+<main><h1>Navigating toggle</h1>
+<p>Expected toggle behaviour: this toggle looks confident but its click navigates to another local fixture. PixelForge must abort the auto-menu attempt, record the navigation, restore the original URL, and never report an open menu capture from this click.</p></main>
+<script>
+document.querySelector('.nav-toggle').addEventListener('click',function(){window.location.assign('device-view-no-toggle.html');});
+</script>
+</body>
+</html>

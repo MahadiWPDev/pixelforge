@@ -385,7 +385,74 @@
     });
     return chain;
   }
-  function deviceTable(rootComp, blueprint) {
+
+  /* Auto-menu evidence for prompt tables/lines: attempts and
+   * captures from responsive_capture.open_states. */
+  function autoMenuAttemptAt(rc, width) {
+    var attempts = (rc.open_states &&
+      rc.open_states.auto_attempts) || [];
+    return attempts.filter(function (a) {
+      return a.test_width === width;
+    })[0] || null;
+  }
+  function autoMenuCell(rc, mode) {
+    if (mode === 'widescreen' || mode === 'desktop' ||
+        mode === 'laptop' || mode === 'tablet_extra') {
+      return 'full nav width, toggle not auto-clicked';
+    }
+    var width = MODE_WIDTHS[mode];
+    var attempt = autoMenuAttemptAt(rc, width);
+    if (!attempt) return 'Not Detected: no auto-menu attempt';
+    if (attempt.status === 'captured') {
+      return 'auto-opened menu captured, close verified' +
+        (attempt.screenshot_id
+          ? ', screenshot ' + attempt.screenshot_id : '');
+    }
+    if (attempt.status === 'captured-close-unverified') {
+      return 'auto-opened menu captured, close NOT verified';
+    }
+    return 'Not Detected: ' + attempt.status;
+  }
+  function autoMenuLines(blueprint) {
+    var rc = responsiveOf(blueprint);
+    var openStates = rc.open_states || {};
+    var attempts = openStates.auto_attempts || [];
+    var captures = (openStates.captures || []).filter(
+      function (c) { return c.method === 'auto-toggle'; });
+    var manual = (openStates.captures || []).filter(
+      function (c) { return c.method !== 'auto-toggle'; });
+    var lines = [];
+    if (attempts.length) {
+      lines.push('- Mobile/tablet menu (auto-captured): ' +
+        captures.length + ' open-menu capture(s) at tested ' +
+        'width(s) ' + (captures.map(function (c) {
+          return c.width;
+        }).join(', ') || 'none') + 'px. PixelForge clicked ' +
+        'only the confidently identified menu toggle, captured ' +
+        'the open panel structure/styles/geometry, then closed ' +
+        'it and verified closed where recorded. Attempts: ' +
+        attempts.map(function (a) {
+          return a.test_width + 'px ' + a.status;
+        }).join('; ') + '. Build the collapsed menu to match ' +
+        'the captured open panel at tablet and mobile widths; ' +
+        'attempts marked Not Detected or ambiguous were not ' +
+        'guess-clicked and must be checked against the source.');
+    } else {
+      lines.push('- Mobile/tablet menu: no auto-menu attempt ' +
+        'is recorded in this Blueprint (Responsive Scan has ' +
+        'not run at collapsed-nav widths, or predates auto-' +
+        'menu); the open menu state is Not Detected here.');
+    }
+    if (manual.length) {
+      lines.push('- User-opened states also captured by hand: ' +
+        manual.map(function (c) {
+          return c.state_name + ' at ' + c.width + 'px';
+        }).join(', ') + '.');
+    }
+    return lines;
+  }
+
+  function deviceTable(rootComp, blueprint, section) {
     var chain = effectiveChain(rootComp);
     if (!chain.desktop) return [];
     var rc = responsiveOf(blueprint || {});
@@ -440,6 +507,11 @@
     addRow('Font Size', function (m) { return m.font_size; },
       'differs');
     addRow('Display', function (m) { return m.display; }, 'differs');
+    if (section && section.type === 'header') {
+      rows.push('| Menu state | ' + modes.map(function (m) {
+        return autoMenuCell(rc, m);
+      }).join(' | ') + ' |');
+    }
     if (!rows.length) return [];
     var header = '| Setting | ' + modes.map(function (m) {
       var w = modeWidth(m);
@@ -524,7 +596,7 @@
     lines.push(headingLabel);
     lines.push('- Container: Flexbox Container (Layout > Container), added as a top level container.');
     nativeGroups(lines, mapped.container.native);
-    var table = deviceTable(rootComp, blueprint);
+    var table = deviceTable(rootComp, blueprint, mapped.section);
     if (table.length) {
       lines.push('- Per device values for this container:');
       table.forEach(function (l) { lines.push(l); });
@@ -611,6 +683,9 @@
       if (hStructure.mobile_toggle) {
         lines.push('- Mobile menu toggle present in the source; match its position and icon at tablet and mobile widths.');
       }
+      autoMenuLines(blueprint).forEach(function (l) {
+        lines.push(l);
+      });
       (hStructure.ctas || []).forEach(function (cta) {
         lines.push('- Header call to action button: "' + cta.label + '"' +
           (cta.href ? ' linked to ' + cta.href : '') + '.');
@@ -919,7 +994,10 @@
           return interactions.counts_by_kind[k] + ' ' + k;
         }).join(', ');
       lines.push('- Interaction inventory from capture: ' + kinds +
-        '. Open states are captured only when the user opens them by hand (Capture Open State); verify any state listed as not captured in responsive_capture.open_states against the source manually.');
+        '. The mobile/tablet menu is auto-captured during Responsive Scan by clicking only the identified toggle; other open states are captured when the user opens them by hand (Capture Open State). Verify any state listed as not captured in responsive_capture.open_states against the source manually.');
+      autoMenuLines(blueprint).forEach(function (l) {
+        lines.push(l);
+      });
       (interactions.libraries || []).forEach(function (lib) {
         lines.push('- Animation library present on the source: ' +
           lib.name + ' (presence evidence only; recreate the motion with native Elementor entrance animations or Motion Effects where possible, do not assume identical choreography).');

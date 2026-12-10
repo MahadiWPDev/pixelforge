@@ -26,7 +26,11 @@
  *                          shows the test widths ladder/debugger/fallback summary
  *                          before the run and the status line shows
  *                          the plain-language completion summary.
- *                          Ladder editing lives in the popup (O2).
+ *                          One scan covers desktop/tablet/mobile
+ *                          including the auto-opened menu (only
+ *                          the identified toggle is clicked, then
+ *                          closed and verified). Ladder editing
+ *                          lives in the popup (O2).
  *   Export Master Prompt-> generates the Master Build Prompt from the
  *                          latest stored capture (mapper.js plus
  *                          prompt-generator.js plus the knowledge files,
@@ -154,8 +158,13 @@
         'Standard capture remains available without Responsive ' +
           'Scan: if the debugger cannot attach, the base capture ' +
           'stands and responsive data is labelled Not Detected.',
-        'Nothing is clicked, submitted or logged into; open states ' +
-          'are recorded only when you open them by hand.'
+        'One scan covers desktop, tablet and mobile test widths. ' +
+          'At collapsed-nav widths PixelForge clicks only a ' +
+          'confidently identified menu toggle to capture the open ' +
+          'menu, then closes it and verifies closed; links, forms, ' +
+          'login, consent and purchase controls are never clicked, ' +
+          'and an unsure toggle is recorded Not Detected. Manual ' +
+          'Capture Open State still records states you open by hand.'
       ];
     }
 
@@ -196,8 +205,9 @@
         (rc.open_states.not_captured || []).length;
       if (openNotCaptured) {
         notDetected.push(openNotCaptured +
-          ' open state(s) not captured (open by hand, then Capture ' +
-          'Open State)');
+          ' inventoried open state(s) not captured (auto-menu ' +
+          'covers the nav toggle; open others by hand, then ' +
+          'Capture Open State)');
       }
       var shotNd = (rc.screenshot_refs || []).filter(function (r) {
         return r.status === 'not-detected';
@@ -210,6 +220,12 @@
         notDetected.push(rc.authored_media.sheets_inaccessible +
           ' inaccessible stylesheet(s) media queries');
       }
+      var autoAttempts = (rc.open_states &&
+        rc.open_states.auto_attempts) || [];
+      var autoCaptured = autoAttempts.filter(function (a) {
+        return a.status === 'captured' ||
+          a.status === 'captured-close-unverified';
+      });
       var lines = [
         'Responsive Scan ' + (rc.status || 'not-run') + ': tested ' +
           'widths ' + (tested.join(', ') || 'none') +
@@ -221,6 +237,16 @@
           ' bounded range(s), ' + countStatus('inferred') +
           ' inferred, ' + unverified + ' authored-unverified. ' +
           'Exact values exist only on confirmed authored thresholds.',
+        'Mobile/tablet menu: ' + (autoAttempts.length
+          ? autoCaptured.length + ' open-menu capture(s) auto-' +
+            'captured at test width(s) ' +
+            (autoCaptured.map(function (a) {
+              return a.test_width;
+            }).join(', ') || 'none') + 'px; attempts: ' +
+            autoAttempts.map(function (a) {
+              return a.test_width + 'px ' + a.status;
+            }).join('; ') + '.'
+          : 'no auto-menu attempt recorded for this pass.'),
         'Not Detected: ' + (notDetected.length
           ? notDetected.join('; ') + '.'
           : 'nothing recorded as missing for this pass.')
@@ -529,8 +555,9 @@
     }
   }
 
-  /* Group J (D3): user opens the state by hand; PixelForge
-   * never clicks. Immediate capture suits states that stay
+  /* Manual open state: user opens the state by hand; this
+   * manual flow never clicks. Immediate capture suits states
+   * that stay
    * open; the armed 5s capture suits dropdowns that would
    * close when this bar is clicked. */
   async function onOpenState(delayMs) {
@@ -539,7 +566,7 @@
     setStatus(delayMs
       ? 'Open-state capture armed for 5 seconds. Open the ' +
         'dropdown, menu, accordion, tab or modal by hand now; ' +
-        'PixelForge never clicks.'
+        'this manual capture never clicks.'
       : 'Capturing the open state you opened by hand...');
     try {
       var res = await sendMessage({
@@ -556,7 +583,7 @@
             ? ' with screenshot ' + res.screenshot_ref : '') +
           '. Stored in the Blueprint.'
         : 'No open state was detected. Open it by hand and ' +
-          'try again; nothing was clicked.',
+          'try again; this manual capture clicked nothing.',
         res.state_count ? 'ok' : 'error');
     } catch (err) {
       setStatus('Open-state capture failed: ' + err.message, 'error');

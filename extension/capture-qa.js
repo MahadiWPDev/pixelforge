@@ -892,48 +892,83 @@
         '); partial data is never presented as complete.');
     }
 
-    /* Group J honesty: user-opened only, nothing clicked,
-     * not-captured inventory explicit. */
+    /* Open-state honesty: manual captures are user-opened with
+     * no clicks; auto-menu captures may claim a click only with
+     * method auto-toggle, confident detection evidence, and
+     * close verified (or an explicit close-unverified status).
+     * Not-captured inventory stays explicit. */
     var openStates = rc.open_states || null;
     if (!openStates || !Array.isArray(openStates.captures)) {
       add('responsive-open-states', 'fail',
         'open_states record is missing; uncaptured open states ' +
         'must be explicit, not absent.');
-    } else if (openStates.extension_clicked) {
+    } else if (openStates.extension_clicked &&
+        !openStates.captures.some(function (c) {
+          return c.method === 'auto-toggle' &&
+            c.extension_clicked;
+        })) {
       add('responsive-open-states', 'fail',
-        'open_states claims the extension clicked; open states ' +
-        'are user-opened only, nothing is ever clicked.');
+        'open_states claims the extension clicked without an ' +
+        'auto-toggle capture with detection evidence.');
     } else if (!openStates.captures.length &&
-        !(openStates.not_captured || []).length) {
+        !(openStates.not_captured || []).length &&
+        !(openStates.auto_attempts || []).length) {
       add('responsive-open-states', 'not-applicable',
-        'No user-opened state captured and no inventoried ' +
+        'No open state captured and no inventoried ' +
         'interaction awaiting one; open states are Not Detected ' +
-        'until the user opens one by hand.');
+        'until Responsive Scan auto-opens the menu or the user ' +
+        'opens a state by hand.');
     } else {
       var stateProblems = [];
-      if (openStates.extension_clicked) {
-        stateProblems.push('open_states claims the extension clicked');
-      }
+      var autoCount = 0;
+      var manualCount = 0;
       openStates.captures.forEach(function (capture, i) {
-        if (capture.extension_clicked ||
-            capture.synthetic_events_dispatched ||
-            capture.opened_by !== 'user-by-hand') {
-          stateProblems.push('open-state capture ' + i +
-            ' is not recorded as user-opened with no clicks');
+        if (capture.method === 'auto-toggle') {
+          autoCount++;
+          var detection = capture.detection || {};
+          if (!capture.extension_clicked ||
+              detection.status !== 'confident' ||
+              !detection.selected) {
+            stateProblems.push('auto-menu capture ' + i +
+              ' lacks confident toggle detection evidence');
+          }
+          if (capture.status === 'captured' &&
+              capture.close_verified !== true) {
+            stateProblems.push('auto-menu capture ' + i +
+              ' claims captured but close was not verified');
+          }
+        } else {
+          manualCount++;
+          if (capture.extension_clicked ||
+              capture.synthetic_events_dispatched ||
+              (capture.opened_by &&
+                capture.opened_by !== 'user-by-hand')) {
+            stateProblems.push('manual open-state capture ' + i +
+              ' is not recorded as user-opened with no clicks');
+          }
         }
-        if (capture.status === 'captured' &&
+        if ((capture.status === 'captured' ||
+            capture.status === 'captured-close-unverified') &&
             !(capture.states && capture.states.length)) {
           stateProblems.push('open-state capture ' + i +
             ' claims captured with no states');
         }
       });
+      if (openStates.extension_clicked && !autoCount) {
+        stateProblems.push('open_states claims the extension ' +
+          'clicked without an auto-toggle capture');
+      }
       if (stateProblems.length) {
         add('responsive-open-states', 'fail',
           stateProblems.join('; ') + '.');
       } else {
         add('responsive-open-states', 'pass',
-          openStates.captures.length + ' user-opened state ' +
-          'capture(s) recorded with extension_clicked false; ' +
+          autoCount + ' auto-opened menu capture(s) (only the ' +
+          'identified toggle clicked, close verified where ' +
+          'captured) and ' + manualCount + ' user-opened state ' +
+          'capture(s) recorded; ' +
+          (openStates.auto_attempts || []).length +
+          ' auto-menu attempt(s) with detection evidence; ' +
           (openStates.not_captured || []).length +
           ' inventoried interaction(s) explicitly not captured.');
       }

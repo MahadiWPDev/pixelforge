@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Device View mega menu</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+.site-header{position:relative;display:flex;align-items:center;gap:24px;padding:16px 24px;background:#14213d;color:#fff}
+.logo{font-weight:800;color:#fff;text-decoration:none}
+.main-nav{display:flex;gap:20px}.main-nav a{color:#fff;text-decoration:none}
+.menu-toggle{display:none;background:#fca311;border:0;padding:10px 14px;font-weight:700;cursor:pointer}
+.mobile-panel{display:none;background:#1d3557;padding:16px 24px}
+.mobile-panel.open{display:block}
+.mobile-panel a{display:block;color:#fff;padding:8px 0}
+main{padding:40px 24px}
+@media (max-width:900px){.main-nav{display:none}.menu-toggle{display:block}}
+
+.mega-panel{display:none;grid-template-columns:1fr 1fr 1fr;gap:24px;background:#edf2f4;padding:24px}
+.mega-panel.open{display:grid}.mega-panel a{display:block;color:#14213d;padding:6px 0}
+@media (max-width:900px){.mega-panel.open{grid-template-columns:1fr}}
+
+</style>
+</head>
+<body data-fixture="device-view-mega-menu">
+
+<header class="site-header">
+  <a class="logo" href="#top">Fixture Studio</a>
+  <nav class="main-nav" aria-label="Main"><a href="#services">Services</a><a href="#work">Work</a></nav>
+  <button class="menu-toggle mega-menu-toggle" type="button" aria-expanded="false" aria-controls="mega-menu" aria-haspopup="true">Menu</button>
+</header>
+<div id="mega-menu" class="mega-panel mega-menu">
+  <div><h2>Design</h2><a href="#web">Web design</a><a href="#brand">Branding</a></div>
+  <div><h2>Build</h2><a href="#woo">WooCommerce</a><a href="#care">Care plans</a></div>
+  <div><h2>Company</h2><a href="#about">About</a><a href="#contact">Contact</a></div>
+</div>
+<main><h1>Mega menu panel</h1>
+<p>Expected toggle behaviour: at collapsed widths PixelForge may click only the mega menu toggle, capture the three column panel structure, then close with the same toggle and verify closed.</p></main>
+<script>
+(function(){var t=document.querySelector('.mega-menu-toggle'),p=document.getElementById('mega-menu');
+t.addEventListener('click',function(){var open=p.classList.toggle('open');t.setAttribute('aria-expanded',String(open));});})();
+</script>
+</body>
+</html>

@@ -145,8 +145,13 @@ function progressText(message) {
       'Standard capture remains available without Responsive ' +
         'Scan: if the debugger cannot attach, the base capture ' +
         'stands and responsive data is labelled Not Detected.',
-      'Nothing is clicked, submitted or logged into; open states ' +
-        'are recorded only when you open them by hand.'
+      'One scan covers desktop, tablet and mobile test widths. ' +
+        'At collapsed-nav widths PixelForge clicks only a ' +
+        'confidently identified menu toggle to capture the open ' +
+        'menu, then closes it and verifies closed; links, forms, ' +
+        'login, consent and purchase controls are never clicked, ' +
+        'and an unsure toggle is recorded Not Detected. Manual ' +
+        'Capture Open State still records states you open by hand.'
     ];
   }
 
@@ -187,8 +192,9 @@ function progressText(message) {
       (rc.open_states.not_captured || []).length;
     if (openNotCaptured) {
       notDetected.push(openNotCaptured +
-        ' open state(s) not captured (open by hand, then Capture ' +
-        'Open State)');
+        ' inventoried open state(s) not captured (auto-menu ' +
+        'covers the nav toggle; open others by hand, then ' +
+        'Capture Open State)');
     }
     var shotNd = (rc.screenshot_refs || []).filter(function (r) {
       return r.status === 'not-detected';
@@ -201,6 +207,12 @@ function progressText(message) {
       notDetected.push(rc.authored_media.sheets_inaccessible +
         ' inaccessible stylesheet(s) media queries');
     }
+    var autoAttempts = (rc.open_states &&
+      rc.open_states.auto_attempts) || [];
+    var autoCaptured = autoAttempts.filter(function (a) {
+      return a.status === 'captured' ||
+        a.status === 'captured-close-unverified';
+    });
     var lines = [
       'Responsive Scan ' + (rc.status || 'not-run') + ': tested ' +
         'widths ' + (tested.join(', ') || 'none') +
@@ -212,6 +224,16 @@ function progressText(message) {
         ' bounded range(s), ' + countStatus('inferred') +
         ' inferred, ' + unverified + ' authored-unverified. ' +
         'Exact values exist only on confirmed authored thresholds.',
+      'Mobile/tablet menu: ' + (autoAttempts.length
+        ? autoCaptured.length + ' open-menu capture(s) auto-' +
+          'captured at test width(s) ' +
+          (autoCaptured.map(function (a) {
+            return a.test_width;
+          }).join(', ') || 'none') + 'px; attempts: ' +
+          autoAttempts.map(function (a) {
+            return a.test_width + 'px ' + a.status;
+          }).join('; ') + '.'
+        : 'no auto-menu attempt recorded for this pass.'),
       'Not Detected: ' + (notDetected.length
         ? notDetected.join('; ') + '.'
         : 'nothing recorded as missing for this pass.')
@@ -641,6 +663,22 @@ async function onSaveLadder() {
  * pill/service-worker path, which calls the same captureWidths). */
 async function runResponsiveScan(tab, blueprint) {
   var respOpts = await responsivePassOpts();
+  respOpts.captureAutoMenuScreenshot = function (width, ctx) {
+    return PixelForgeScreenshots.captureAutoMenuShot({
+      tabId: tab.id,
+      debuggerApi: ctx.debuggerApi,
+      runInPage: function (mode, pageOpts) {
+        return runInPage(tab.id, mode, pageOpts);
+      },
+      blueprint: blueprint,
+      width: width,
+      actualWidth: ctx.actualWidth,
+      actualHeight: ctx.actualHeight
+    });
+  };
+  respOpts.restoreUrl = function (tabId, url) {
+    return restoreTabUrl(tabId, url);
+  };
   respOpts.captureWidthScreenshots = function (width, shots, ctx) {
     return PixelForgeScreenshots.captureWidthShots({
       tabId: tab.id,
@@ -847,6 +885,25 @@ async function injectCapture(tabId) {
   });
 }
 
+/* Auto-menu navigation restore: if a toggle click navigated,
+ * put the tab back on the recorded (sanitized) URL, wait for
+ * load, and re-inject capture.js so the scan can continue. */
+async function restoreTabUrl(tabId, url) {
+  if (!/^https?:\/\//i.test(String(url || ''))) {
+    throw new Error('Refusing to restore a non-http(s) URL.');
+  }
+  await chrome.tabs.update(tabId, { url: url });
+  var deadline = Date.now() + 10000;
+  while (Date.now() < deadline) {
+    var tab = await chrome.tabs.get(tabId);
+    if (tab && tab.status === 'complete') break;
+    await new Promise(function (resolve) {
+      setTimeout(resolve, 200);
+    });
+  }
+  await injectCapture(tabId);
+}
+
 async function runInPage(tabId, mode, opts) {
   var results = await chrome.scripting.executeScript({
     target: { tabId: tabId },
@@ -889,9 +946,9 @@ async function onScan() {
   }
 }
 
-/* Group J (D3): arm a delayed open-state capture in the service
- * worker, then the user opens the state by hand. PixelForge
- * never clicks. Works even if this popup closes. */
+/* Manual open state: arm a delayed capture in the service
+ * worker, then the user opens the state by hand. This manual
+ * flow never clicks. Works even if this popup closes. */
 async function onCaptureOpenState() {
   try {
     var tab = await getActiveTab();
@@ -899,7 +956,8 @@ async function onCaptureOpenState() {
     var name = els['open-state-name'].value.trim() || null;
     setStatus('Open-state capture armed for 5 seconds. Open the ' +
       'dropdown, menu, accordion, tab or modal by hand now; ' +
-      'PixelForge will record what you opened and never clicks.');
+      'PixelForge will record what you opened; this manual ' +
+      'capture never clicks.');
     var response = await chrome.runtime.sendMessage({
       type: 'PF_CAPTURE_OPEN_STATE',
       tab_id: tab.id,
@@ -914,7 +972,8 @@ async function onCaptureOpenState() {
             ? ' with screenshot ' + response.screenshot_ref : '') +
           '. It is stored in the Blueprint.'
         : 'No open state was detected. Open it by hand and try ' +
-          'again; nothing was clicked.', response.state_count ? 'ok' : 'error');
+          'again; this manual capture clicked nothing.',
+          response.state_count ? 'ok' : 'error');
     } else {
       setStatus('Open-state capture failed: ' +
         ((response && response.error) || 'unknown error'), 'error');

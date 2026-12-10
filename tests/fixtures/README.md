@@ -48,6 +48,10 @@ Group T protocol; nothing here is Chrome-verified (CV) yet. See
 | `responsive-overflow.html` | Phase 2 A1: authored max-width 700px strip gains 640px min-width, so horizontal overflow appears at narrow test widths | A, D, later F5/I5 |
 | `responsive-fluid.html` | Phase 2 A1: no media queries at all; fluid clamp/vw/auto-fit layout only, so discovery must report no authored threshold | A, later G/H/I4 |
 | `responsive-mobile-first.html` | Phase 2 A1: authored min-width 560px grid 1 to 2 columns and type step; 900px grid 2 to 3; 1100px padding/type step | A, later G/H |
+| `device-view-hamburger.html` | Device View: hamburger toggle with aria-expanded/aria-controls opens a mobile panel and closes again; only the toggle may be auto-clicked | Device View A/C |
+| `device-view-mega-menu.html` | Device View: mega-menu toggle opens a three-column mega panel at collapsed widths and closes again | Device View A/C |
+| `device-view-navigating-toggle.html` | Device View: confident-looking toggle whose click navigates to another fixture; auto-menu must abort, record and restore, never report an open capture | Device View A/C |
+| `device-view-no-toggle.html` | Device View: header with logo/login/contact links and no toggle; result must be Not Detected, never a guess-click | Device View A/B |
 
 Rules that apply to every fixture:
 

@@ -34,6 +34,9 @@
  *                        plain-language completion_summary
  *   PF_GET_RESPONSIVE_LADDER  saved ladder + pre-run summary lines
  *                        for the pill bar (O1/O2)
+ * Responsive Scan includes auto-menu: at collapsed-nav widths
+ * only a confidently identified menu toggle is clicked, the open
+ * menu captured, then closed and verified (owner 2026-12-10).
  *
  * Storage keys (retention per D8: kept until overwritten by a newer
  * capture or deleted by Clear Stored Capture; no expiry, nothing
@@ -277,18 +280,40 @@ function validateBlueprint(blueprint) {
         errors.push('responsive_capture.open_states.captures ' +
           'present but not an array');
       }
-      if (rc.open_states.extension_clicked) {
-        errors.push('responsive_capture.open_states claims the ' +
-          'extension clicked; open states are user-opened only');
-      }
       (Array.isArray(rc.open_states.captures)
         ? rc.open_states.captures : []).forEach(function (c, i) {
-        if (isPlainObject(c) && (c.extension_clicked ||
-            c.synthetic_events_dispatched)) {
-          errors.push('responsive_capture.open_states.captures[' +
-            i + '] claims a click or synthetic event');
+        if (!isPlainObject(c)) return;
+        if (c.extension_clicked || c.synthetic_events_dispatched) {
+          /* Only auto-menu captures may claim a click, and only
+           * with confident detection evidence recorded. */
+          var detection = c.detection || {};
+          if (c.method !== 'auto-toggle' ||
+              detection.status !== 'confident' ||
+              !detection.selected) {
+            errors.push('responsive_capture.open_states.' +
+              'captures[' + i + '] claims a click without ' +
+              'method auto-toggle and confident toggle ' +
+              'detection evidence');
+          }
+        }
+        if (c.method === 'auto-toggle' &&
+            c.close_verified !== true &&
+            c.status === 'captured') {
+          errors.push('responsive_capture.open_states.' +
+            'captures[' + i + '] is auto-toggle captured but ' +
+            'close was not verified');
         }
       });
+      if (rc.open_states.extension_clicked &&
+          !(Array.isArray(rc.open_states.captures) &&
+            rc.open_states.captures.some(function (c) {
+              return isPlainObject(c) &&
+                c.method === 'auto-toggle' &&
+                c.extension_clicked;
+            }))) {
+        errors.push('responsive_capture.open_states claims the ' +
+          'extension clicked without an auto-toggle capture');
+      }
     }
     if (isPlainObject(rc.ladder) && 'widths' in rc.ladder &&
         !Array.isArray(rc.ladder.widths)) {
@@ -559,7 +584,8 @@ var openStateCancelled = false;
 
 function ensureResponsive() {
   if (!responsiveLoaded && typeof PixelForgeResponsive === 'undefined') {
-    importScripts(chrome.runtime.getURL('responsive.js'));
+    importScripts(chrome.runtime.getURL('auto-menu.js'),
+      chrome.runtime.getURL('responsive.js'));
   }
   responsiveLoaded = true;
 }
@@ -656,8 +682,8 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     return;
   }
 
-  /* Group J (owner decision D3): the user opens the state by
-   * hand during the delay; PixelForge never clicks. The delay
+  /* Manual open state: the user opens the state by hand
+   * during the delay; this manual flow never clicks. The delay
    * lets the popup close and the user open the menu/modal. */
   if (message.type === 'PF_CAPTURE_OPEN_STATE') {
     var openTabId = tabId || message.tab_id;
@@ -677,7 +703,7 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
           });
         }
         if (openStateCancelled) {
-          sendResponse({ ok: false, error: 'Open-state capture cancelled before it ran; nothing was clicked.' });
+          sendResponse({ ok: false, error: 'Open-state capture cancelled before it ran; this manual capture clicked nothing.' });
           return;
         }
         var store = captureStore();
@@ -824,6 +850,42 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
             });
           };
         }
+        if (typeof PixelForgeScreenshots !== 'undefined') {
+          passOpts.captureAutoMenuScreenshot =
+            function (width, ctx) {
+              return PixelForgeScreenshots.captureAutoMenuShot({
+                tabId: tabId,
+                debuggerApi: ctx.debuggerApi,
+                runInPage: function (mode, pageOpts) {
+                  return swRunInPage(tabId, mode, pageOpts);
+                },
+                blueprint: blueprint,
+                width: width,
+                actualWidth: ctx.actualWidth,
+                actualHeight: ctx.actualHeight
+              });
+            };
+        }
+        /* Auto-menu navigation restore: back to the recorded
+         * sanitized URL, wait for load, re-inject capture.js. */
+        passOpts.restoreUrl = async function (restoreTabId, url) {
+          if (!/^https?:\/\//i.test(String(url || ''))) {
+            throw new Error('Refusing to restore a ' +
+              'non-http(s) URL.');
+          }
+          await chrome.tabs.update(restoreTabId, { url: url });
+          var deadline = Date.now() + 10000;
+          while (Date.now() < deadline) {
+            var restoredTab = await chrome.tabs.get(restoreTabId);
+            if (restoredTab &&
+                restoredTab.status === 'complete') break;
+            await new Promise(function (resolve) {
+              setTimeout(resolve, 200);
+            });
+          }
+          await injectFiles(restoreTabId,
+            ['content/capture.js']);
+        };
         try {
           await PixelForgeResponsive.captureWidths(tabId, swRunInPage, blueprint, breakpointsSource(), passOpts);
         } catch (passErr) {

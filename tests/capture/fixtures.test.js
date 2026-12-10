@@ -14,7 +14,8 @@ var FIXTURES_DIR = path.join(__dirname, '..', 'fixtures');
 /* file -> substrings that must be present for the fixture to exercise
  * its documented case. Keep in sync with tests/fixtures/README.md. */
 var EXPECTED = {
-  'index.html': ['hero-card-grid.html', 'tabs.html'],
+  'index.html': ['hero-card-grid.html', 'tabs.html',
+    'device-view-hamburger.html', 'device-view-no-toggle.html'],
   'hero-card-grid.html': ['class="hero"', 'card-grid', 'alt="Alpha service illustration"',
     '@media (max-width:760px)'],
   'header-dropdown-nav.html': ['<header', 'main-nav', 'dropdown', 'aria-haspopup'],
@@ -73,7 +74,15 @@ var EXPECTED = {
   'responsive-fluid.html': ['fluid-grid', 'clamp(', 'auto-fit'],
   'responsive-mobile-first.html': ['card-grid',
     '@media (min-width:560px)', '@media (min-width:900px)',
-    '@media (min-width:1100px)']
+    '@media (min-width:1100px)'],
+  'device-view-hamburger.html': ['menu-toggle', 'aria-expanded="false"',
+    'aria-controls="mobile-menu"', 'Expected toggle behaviour'],
+  'device-view-mega-menu.html': ['mega-menu-toggle', 'mega-panel',
+    'aria-controls="mega-menu"', 'Expected toggle behaviour'],
+  'device-view-navigating-toggle.html': ['nav-toggle',
+    'device-view-no-toggle.html', 'must abort'],
+  'device-view-no-toggle.html': ['No toggle header', 'Not Detected',
+    'must not guess-click']
 };
 
 var VOID_TAGS = {
