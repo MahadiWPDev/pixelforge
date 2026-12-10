@@ -24,8 +24,10 @@
     <div class="actions secondary">
       <button id="btn-download" type="button" disabled>Download Blueprint</button>
       <button id="btn-prompt" type="button" disabled>Download Master Build Prompt (.md)</button>
-      <button id="btn-send" type="button" disabled>Send to WordPress</button>
+      <button id="btn-send" type="button" disabled>Send to WordPress (deferred)</button>
     </div>
+
+    <p class="deferred-note">WordPress building is <strong>deferred and not part of v1</strong> (plan v4, section 39). The companion plugin is frozen at 0.0.02. The Send button and the WordPress fields below remain only for sites already running that frozen plugin.</p>
 
     <div class="actions secondary">
       <button id="btn-pill" type="button">Show PixelForge Bar</button>
@@ -37,6 +39,7 @@
     </label>
 
     <div class="settings">
+      <div class="settings-title">WordPress (deferred, frozen plugin only)</div>
       <label for="wp-url">WordPress URL</label>
       <input id="wp-url" type="url" placeholder="https://your-site.com" autocomplete="off" spellcheck="false">
       <label for="wp-token">Pairing token</label>
@@ -61,6 +64,16 @@
 
   <script src="knowledge/elementor-knowledge.js"></script>
   <script src="knowledge/pack-knowledge.js"></script>
+  <script src="knowledge/pack-widgets-1.js"></script>
+  <script src="knowledge/pack-widgets-2.js"></script>
+  <script src="knowledge/pack-widgets-3.js"></script>
+  <script src="knowledge/pack-widgets-4.js"></script>
+  <script src="knowledge/pack-widgets-5.js"></script>
+  <script src="knowledge/pack-widgets-6.js"></script>
+  <script src="knowledge/pack-widgets-7.js"></script>
+  <script src="knowledge/pack-widgets-8.js"></script>
+  <script src="knowledge/pack-widgets-9.js"></script>
+  <script src="knowledge/pack-widgets-10.js"></script>
   <script src="responsive.js"></script>
   <script src="mapper.js"></script>
   <script src="prompt-generator.js"></script>
