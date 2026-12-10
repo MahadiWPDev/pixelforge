@@ -9,6 +9,12 @@
  *                   the next time the popup opens (the popup closes as soon as
  *                   the user clicks on the page).
  *   btn-download -> saves the current Blueprint as a JSON file
+ *   btn-prompt   -> generates the Visual Build Prompt (prompt.js plus the
+ *                   Elementor knowledge base) from the current Blueprint and
+ *                   downloads it as pixelforge-prompt.md
+ *   Capture Page also runs multi-breakpoint measurement passes through
+ *   chrome.debugger viewport emulation and merges them into the Blueprint
+ *   as Elementor device mode differences (see captureResponsiveWidths).
  *   btn-send     -> POST {wpUrl}/wp-json/pixelforge/v1/blueprint with the
  *                   X-PixelForge-Token header
  *   btn-mark-source / btn-mark-clone -> store a downscaled screenshot of the
@@ -36,7 +42,7 @@ var busy = false;
 document.addEventListener('DOMContentLoaded', init);
 
 function init() {
-  ['btn-scan', 'btn-capture', 'btn-section', 'btn-download', 'btn-send',
+  ['btn-scan', 'btn-capture', 'btn-section', 'btn-download', 'btn-prompt', 'btn-send',
    'btn-mark-source', 'btn-mark-clone', 'btn-compare', 'compare-info',
    'compare-result', 'wp-url', 'wp-token', 'status', 'summary'].forEach(function (id) {
     els[id] = document.getElementById(id);
@@ -46,6 +52,7 @@ function init() {
   els['btn-capture'].addEventListener('click', onCapture);
   els['btn-section'].addEventListener('click', onSection);
   els['btn-download'].addEventListener('click', onDownload);
+  els['btn-prompt'].addEventListener('click', onDownloadPrompt);
   els['btn-send'].addEventListener('click', onSend);
   els['btn-mark-source'].addEventListener('click', function () { onMarkShot('source'); });
   els['btn-mark-clone'].addEventListener('click', function () { onMarkShot('clone'); });
@@ -113,6 +120,7 @@ function setBusy(value) {
 function updateActionButtons() {
   var has = !!lastBlueprint;
   els['btn-download'].disabled = busy || !has;
+  els['btn-prompt'].disabled = busy || !has;
   els['btn-send'].disabled = busy || !has;
 }
 
@@ -127,13 +135,18 @@ function setBlueprint(blueprint) {
   var components = sections.reduce(function (sum, s) {
     return sum + (s.component_count || 0);
   }, 0);
-  showSummary([
+  var lines = [
     'Blueprint ready',
     'Page: ' + (blueprint.source ? blueprint.source.title || blueprint.source.url : ''),
-    'Sections: ' + sections.length,
+    'Sections: ' + sections.length +
+      (blueprint.header ? ' + header' : '') + (blueprint.footer ? ' + footer' : ''),
     'Components: ' + components,
     'Assets: ' + (blueprint.assets ? blueprint.assets.length : 0)
-  ]);
+  ];
+  if (blueprint.responsive_capture) {
+    lines.push('Responsive: measured at ' + blueprint.responsive_capture.widths.join(', ') + ' px');
+  }
+  showSummary(lines);
 }
 
 /* ------------------------------------------------------------------ */
@@ -234,16 +247,168 @@ async function onCapture() {
     if (!blueprint || blueprint.schema_version !== '1.0') {
       throw new Error('The page returned an invalid Blueprint.');
     }
+    // Multi-breakpoint passes: measure the same sections at a ladder of
+    // widths through the Chrome debugger, then merge the differences into
+    // Elementor device modes. A debugger failure never fails the capture;
+    // it only adds a limitation note to the Blueprint.
+    setStatus('Capture done. Measuring responsive breakpoints (Chrome shows a debugging banner during this)...');
+    try {
+      await captureResponsiveWidths(tab, blueprint);
+    } catch (respErr) {
+      blueprint.limitations = blueprint.limitations || [];
+      blueprint.limitations.push('Responsive capture skipped: the Chrome debugger could not be used (' +
+        respErr.message + '). The Blueprint holds the current viewport only.');
+    }
     var data = {};
     data[STORAGE_KEYS.lastCapture] = blueprint;
     chrome.storage.local.set(data);
     setBlueprint(blueprint);
-    setStatus('Capture complete. Download the Blueprint or send it to WordPress.', 'ok');
+    setStatus('Capture complete. Download the Blueprint, the Build Prompt, or send it to WordPress.', 'ok');
   } catch (err) {
     setStatus('Capture failed: ' + err.message, 'error');
   } finally {
     setBusy(false);
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Multi-breakpoint capture (Chrome debugger emulation)                */
+/*                                                                     */
+/* After the normal capture, the debugger overrides the viewport at a  */
+/* ladder of widths. At each width the content script re-measures the  */
+/* section roots (mode 'measure'). The merge keeps the desktop values  */
+/* as the base and stores, per Elementor device mode, only the         */
+/* properties that differ from the next wider mode. The original       */
+/* viewport is always restored and the debugger always detached,       */
+/* including on errors.                                                */
+/* ------------------------------------------------------------------ */
+var RESPONSIVE_WIDTHS = [1440, 1366, 1200, 1024, 880, 768, 600, 480, 375, 360];
+var RESPONSIVE_MODES = [
+  { key: 'laptop', width: 1366 },
+  { key: 'tablet_extra', width: 1200 },
+  { key: 'tablet', width: 1024 },
+  { key: 'mobile_extra', width: 880 },
+  { key: 'mobile', width: 375 }
+];
+var MEASURE_PROPS = ['width', 'height',
+  'padding_top', 'padding_right', 'padding_bottom', 'padding_left',
+  'margin_top', 'margin_right', 'margin_bottom', 'margin_left',
+  'gap', 'flex_direction', 'font_size', 'line_height', 'text_align',
+  'display', 'border_radius'];
+
+function sleepMs(ms) {
+  return new Promise(function (resolve) { setTimeout(resolve, ms); });
+}
+
+function debuggerAttach(tabId) {
+  return new Promise(function (resolve, reject) {
+    chrome.debugger.attach({ tabId: tabId }, '1.3', function () {
+      if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
+      else resolve();
+    });
+  });
+}
+
+function debuggerCommand(tabId, method, params) {
+  return new Promise(function (resolve, reject) {
+    chrome.debugger.sendCommand({ tabId: tabId }, method, params || {}, function (result) {
+      if (chrome.runtime.lastError) reject(new Error(chrome.runtime.lastError.message));
+      else resolve(result);
+    });
+  });
+}
+
+function debuggerDetach(tabId) {
+  return new Promise(function (resolve) {
+    chrome.debugger.detach({ tabId: tabId }, function () { resolve(); });
+  });
+}
+
+async function captureResponsiveWidths(tab, blueprint) {
+  await debuggerAttach(tab.id);
+  var byWidth = {};
+  try {
+    for (var i = 0; i < RESPONSIVE_WIDTHS.length; i++) {
+      var w = RESPONSIVE_WIDTHS[i];
+      await debuggerCommand(tab.id, 'Emulation.setDeviceMetricsOverride', {
+        width: w,
+        height: w <= 767 ? 800 : 900,
+        deviceScaleFactor: 1,
+        mobile: w <= 767
+      });
+      await sleepMs(350);
+      byWidth[w] = await runInPage(tab.id, 'measure');
+    }
+  } finally {
+    try { await debuggerCommand(tab.id, 'Emulation.clearDeviceMetricsOverride', {}); } catch (e) { /* best effort */ }
+    await debuggerDetach(tab.id);
+  }
+  mergeResponsive(blueprint, byWidth);
+}
+
+function mergeResponsive(blueprint, byWidth) {
+  var records = [];
+  if (blueprint.header) records.push(blueprint.header);
+  var sections = (blueprint.pages && blueprint.pages[0] && blueprint.pages[0].sections) || [];
+  sections.forEach(function (s) { records.push(s); });
+  if (blueprint.footer) records.push(blueprint.footer);
+
+  records.forEach(function (record) {
+    var rootComp = record.root;
+    if (!rootComp || !rootComp.measure || record.root_index === undefined) return;
+    var effective = {};
+    MEASURE_PROPS.forEach(function (p) { effective[p] = rootComp.measure[p]; });
+    var responsive = {};
+    RESPONSIVE_MODES.forEach(function (mode) {
+      var list = byWidth[mode.width] || [];
+      var entry = null;
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].index === record.root_index) { entry = list[i]; break; }
+      }
+      if (!entry || !entry.measure) return;
+      var diff = {};
+      MEASURE_PROPS.forEach(function (p) {
+        var v = entry.measure[p];
+        if (v !== undefined && String(v) !== String(effective[p])) {
+          diff[p] = v;
+          effective[p] = v;
+        }
+      });
+      if (Object.keys(diff).length) responsive[mode.key] = diff;
+    });
+    if (Object.keys(responsive).length) {
+      rootComp.responsive = responsive;
+      record.responsive = responsive;
+    }
+  });
+
+  var modesInfo = {};
+  if (typeof PF_KNOWLEDGE !== 'undefined' && PF_KNOWLEDGE.BREAKPOINTS) {
+    Object.keys(PF_KNOWLEDGE.BREAKPOINTS.modes).forEach(function (k) {
+      var m = PF_KNOWLEDGE.BREAKPOINTS.modes[k];
+      modesInfo[k] = {
+        label: m.label, suffix: m.suffix, always_on: m.always_on,
+        max_width: m.max_width || null, min_width: m.min_width || null
+      };
+    });
+  }
+  blueprint.responsive_capture = {
+    widths: RESPONSIVE_WIDTHS.slice(),
+    modes: modesInfo,
+    by_width: byWidth
+  };
+  var baseViewport = (blueprint.viewports && blueprint.viewports[0]) || null;
+  blueprint.viewports = (baseViewport ? [baseViewport] : []).concat(
+    RESPONSIVE_WIDTHS.map(function (w) {
+      return { name: 'width-' + w, width: w, note: 'Responsive pass via Chrome debugger emulation.' };
+    })
+  );
+  blueprint.limitations = (blueprint.limitations || []).filter(function (l) {
+    return l.indexOf('Single viewport base capture') !== 0;
+  });
+  blueprint.limitations.push('Responsive capture: geometry and key styles measured at ' +
+    RESPONSIVE_WIDTHS.join(', ') + ' px widths and merged into Elementor device modes ' +
+    '(laptop, tablet extra, tablet, mobile extra, mobile). Hover and focus states are still not captured.');
 }
 
 async function onSection() {
@@ -275,6 +440,25 @@ function onDownload() {
   a.remove();
   setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
   setStatus('Blueprint downloaded.', 'ok');
+}
+
+function onDownloadPrompt() {
+  if (!lastBlueprint) return;
+  if (typeof PixelForgePrompt === 'undefined' || typeof PF_KNOWLEDGE === 'undefined') {
+    setStatus('The Build Prompt generator is not loaded. Reload the extension.', 'error');
+    return;
+  }
+  var md = PixelForgePrompt.generate(lastBlueprint, PF_KNOWLEDGE);
+  var blob = new Blob([md], { type: 'text/markdown' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'pixelforge-prompt.md';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+  setStatus('Build Prompt downloaded. Follow it inside Elementor, or hand it to an AI builder.', 'ok');
 }
 
 async function onSend() {
