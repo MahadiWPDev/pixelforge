@@ -1,0 +1,312 @@
+/*
+ * PixelForge in-page floating pill bar.
+ *
+ * Injected programmatically (chrome.scripting) by the popup's
+ * "Show PixelForge Bar" button or by the service worker when the
+ * extension action is clicked without a popup. The bar lives in a
+ * shadow root at the bottom center of the page, is draggable, and has
+ * a close button. Page CSS cannot break it and its styles cannot leak.
+ *
+ * Buttons:
+ *   Scan Section        -> arms the existing click-to-pick capture
+ *                          (content/capture.js, mode 'pick'); the result
+ *                          is stored by the service worker as usual.
+ *   Scan Full Page      -> runs the full capture (mode 'capture') and
+ *                          stores the Blueprint through the service
+ *                          worker under pf_last_capture.
+ *   Breakpoints         -> asks the service worker to run the debugger
+ *                          breakpoint pass on this tab and merge it into
+ *                          the stored Blueprint; the bar shows the
+ *                          measured widths in its status line.
+ *   Export Master Prompt-> generates the Master Build Prompt from the
+ *                          latest stored capture (mapper.js plus
+ *                          prompt-generator.js plus the knowledge files,
+ *                          injected on demand by the service worker) and
+ *                          downloads pixelforge-master-prompt.md.
+ *
+ * Privacy: the bar only ever triggers the same capture paths as the
+ * popup. Form values, passwords, cookies and tokens are never read.
+ */
+(function () {
+  'use strict';
+
+  if (window.__pixelForgePill) {
+    return; // Already injected in this page.
+  }
+
+  var HOST_ID = 'pf-pill-host';
+  var host = null;
+  var shadow = null;
+  var statusEl = null;
+  var buttons = {};
+  var busy = false;
+  var lastBlueprint = null;
+
+  function setStatus(text, kind) {
+    if (!statusEl) return;
+    statusEl.textContent = text || '';
+    statusEl.className = 'pf-status' + (text ? ' pf-show' : '') + (kind ? ' pf-' + kind : '');
+  }
+
+  function setBusy(value) {
+    busy = value;
+    Object.keys(buttons).forEach(function (k) { buttons[k].disabled = value; });
+  }
+
+  function sendMessage(message) {
+    return new Promise(function (resolve) {
+      try {
+        chrome.runtime.sendMessage(message, function (response) {
+          if (chrome.runtime.lastError) {
+            resolve({ ok: false, error: chrome.runtime.lastError.message });
+          } else {
+            resolve(response || { ok: false, error: 'No response from the extension.' });
+          }
+        });
+      } catch (e) {
+        resolve({ ok: false, error: e.message });
+      }
+    });
+  }
+
+  function waitFor(check, timeoutMs) {
+    var start = Date.now();
+    return new Promise(function (resolve) {
+      (function poll() {
+        if (check()) { resolve(true); return; }
+        if (Date.now() - start > timeoutMs) { resolve(false); return; }
+        setTimeout(poll, 120);
+      })();
+    });
+  }
+
+  async function ensureCapture() {
+    if (window.__pixelForgeCapture) return true;
+    await sendMessage({ type: 'PF_ENSURE_CAPTURE' });
+    return waitFor(function () { return !!window.__pixelForgeCapture; }, 3000);
+  }
+
+  async function ensurePromptStack() {
+    if (window.PixelForgeMasterPrompt && window.PF_PACK && window.PixelForgeMapper) return true;
+    await sendMessage({ type: 'PF_INJECT_PROMPT_STACK' });
+    return waitFor(function () {
+      return !!(window.PixelForgeMasterPrompt && window.PF_PACK && window.PixelForgeMapper);
+    }, 4000);
+  }
+
+  function getStoredBlueprint() {
+    if (lastBlueprint) return Promise.resolve(lastBlueprint);
+    return new Promise(function (resolve) {
+      try {
+        chrome.storage.local.get(['pf_last_capture'], function (data) {
+          resolve((data && data.pf_last_capture) || null);
+        });
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Actions                                                           */
+  /* ---------------------------------------------------------------- */
+  async function onScanSection() {
+    if (busy) return;
+    setBusy(true);
+    try {
+      if (!await ensureCapture()) throw new Error('The capture engine could not be loaded on this page.');
+      await window.__pixelForgeCapture.run('pick');
+      setStatus('Click the element on the page you want to capture as a section. Esc cancels. The result is stored and ready for Breakpoints or Export.', 'ok');
+    } catch (err) {
+      setStatus('Scan Section failed: ' + err.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onScanFullPage() {
+    if (busy) return;
+    setBusy(true);
+    setStatus('Capturing the full page. PixelForge scrolls through it first to load lazy content...');
+    try {
+      if (!await ensureCapture()) throw new Error('The capture engine could not be loaded on this page.');
+      var blueprint = await window.__pixelForgeCapture.run('capture');
+      if (!blueprint || blueprint.schema_version !== '1.0') {
+        throw new Error('The page returned an invalid Blueprint.');
+      }
+      lastBlueprint = blueprint;
+      var stored = await sendMessage({ type: 'PF_CAPTURE_RESULT', blueprint: blueprint });
+      if (!stored.ok) throw new Error(stored.error || 'The Blueprint could not be stored.');
+      var sections = (blueprint.pages && blueprint.pages[0] && blueprint.pages[0].sections) || [];
+      setStatus('Full page captured: ' + sections.length + ' sections' +
+        (blueprint.header ? ' + header' : '') + (blueprint.footer ? ' + footer' : '') +
+        '. Run Breakpoints for responsive data, then Export Master Prompt.', 'ok');
+    } catch (err) {
+      setStatus('Scan Full Page failed: ' + err.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onBreakpoints() {
+    if (busy) return;
+    setBusy(true);
+    setStatus('Measuring breakpoints. Chrome shows a debugging banner while the pass runs...');
+    try {
+      var stored = await getStoredBlueprint();
+      if (!stored) throw new Error('No capture is stored yet. Run Scan Full Page (or Scan Section) first.');
+      var res = await sendMessage({ type: 'PF_RUN_BREAKPOINTS' });
+      if (!res.ok) throw new Error(res.error || 'The breakpoint pass failed.');
+      lastBlueprint = null; // Force a re-read of the merged Blueprint.
+      setStatus('Breakpoints measured at widths: ' + (res.widths || []).join(', ') +
+        ' px. The differences are merged into the stored Blueprint as Elementor device modes.', 'ok');
+    } catch (err) {
+      setStatus('Breakpoints failed: ' + err.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onExportPrompt() {
+    if (busy) return;
+    setBusy(true);
+    setStatus('Building the Master Build Prompt...');
+    try {
+      var blueprint = await getStoredBlueprint();
+      if (!blueprint) throw new Error('No capture is stored yet. Run Scan Full Page (or Scan Section) first.');
+      if (!await ensurePromptStack()) throw new Error('The prompt generator could not be loaded on this page.');
+      var md = window.PixelForgeMasterPrompt.generate(blueprint);
+      var blob = new Blob([md], { type: 'text/markdown' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'pixelforge-master-prompt.md';
+      document.documentElement.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+      setStatus('Master Build Prompt downloaded. Follow it inside Elementor, or hand it to an AI builder.', 'ok');
+    } catch (err) {
+      setStatus('Export failed: ' + err.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /* ---------------------------------------------------------------- */
+  /* Bar construction and dragging                                     */
+  /* ---------------------------------------------------------------- */
+  function makeButton(label, action, primary) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pf-btn' + (primary ? ' pf-btn-primary' : '');
+    b.textContent = label;
+    b.addEventListener('click', action);
+    return b;
+  }
+
+  function enableDrag(handle, hostEl) {
+    var startX = 0, startY = 0, startLeft = 0, startTop = 0, dragging = false;
+    handle.addEventListener('pointerdown', function (ev) {
+      if (ev.button !== 0) return;
+      var rect = hostEl.getBoundingClientRect();
+      // Switch from bottom-center anchoring to explicit coordinates.
+      hostEl.style.left = rect.left + 'px';
+      hostEl.style.top = rect.top + 'px';
+      hostEl.style.bottom = 'auto';
+      hostEl.style.transform = 'none';
+      startX = ev.clientX; startY = ev.clientY;
+      startLeft = rect.left; startTop = rect.top;
+      dragging = true;
+      handle.setPointerCapture(ev.pointerId);
+      ev.preventDefault();
+    });
+    handle.addEventListener('pointermove', function (ev) {
+      if (!dragging) return;
+      var left = startLeft + (ev.clientX - startX);
+      var top = startTop + (ev.clientY - startY);
+      left = Math.max(0, Math.min(left, window.innerWidth - 80));
+      top = Math.max(0, Math.min(top, window.innerHeight - 40));
+      hostEl.style.left = left + 'px';
+      hostEl.style.top = top + 'px';
+    });
+    function end() { dragging = false; }
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+  }
+
+  function show(cssText) {
+    var existing = document.getElementById(HOST_ID);
+    if (existing) {
+      existing.style.display = 'block';
+      return { shown: true, already: true };
+    }
+    host = document.createElement('div');
+    host.id = HOST_ID;
+    host.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);' +
+      'z-index:2147483647;display:block;margin:0;padding:0;border:none;background:transparent;';
+    shadow = host.attachShadow({ mode: 'open' });
+    var style = document.createElement('style');
+    style.textContent = cssText || '';
+    shadow.appendChild(style);
+
+    var bar = document.createElement('div');
+    bar.className = 'pf-bar';
+    var row = document.createElement('div');
+    row.className = 'pf-row';
+
+    var brand = document.createElement('div');
+    brand.className = 'pf-brand';
+    var mark = document.createElement('span');
+    mark.className = 'pf-mark';
+    mark.textContent = 'P';
+    var name = document.createElement('span');
+    name.textContent = 'PixelForge';
+    brand.appendChild(mark);
+    brand.appendChild(name);
+    brand.title = 'Drag to move the PixelForge bar';
+
+    var btns = document.createElement('div');
+    btns.className = 'pf-buttons';
+    buttons.section = makeButton('Scan Section', onScanSection, false);
+    buttons.page = makeButton('Scan Full Page', onScanFullPage, false);
+    buttons.breakpoints = makeButton('Breakpoints', onBreakpoints, false);
+    buttons.export = makeButton('Export Master Prompt', onExportPrompt, true);
+    btns.appendChild(buttons.section);
+    btns.appendChild(buttons.page);
+    btns.appendChild(buttons.breakpoints);
+    btns.appendChild(buttons.export);
+
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'pf-close';
+    close.textContent = '×';
+    close.title = 'Close the PixelForge bar';
+    close.addEventListener('click', function () { hide(); });
+
+    row.appendChild(brand);
+    row.appendChild(btns);
+    row.appendChild(close);
+    bar.appendChild(row);
+
+    statusEl = document.createElement('div');
+    statusEl.className = 'pf-status';
+    bar.appendChild(statusEl);
+
+    shadow.appendChild(bar);
+    document.documentElement.appendChild(host);
+    enableDrag(brand, host);
+    return { shown: true };
+  }
+
+  function hide() {
+    var existing = document.getElementById(HOST_ID);
+    if (existing) existing.remove();
+    host = null;
+    shadow = null;
+    statusEl = null;
+    buttons = {};
+  }
+
+  window.__pixelForgePill = { show: show, hide: hide };
+})();
