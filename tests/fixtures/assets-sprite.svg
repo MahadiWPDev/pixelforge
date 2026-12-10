@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="check" viewBox="0 0 24 24">
+    <path d="M4 12l5 5L20 6" fill="none" stroke="#14213d" stroke-width="3"/>
+  </symbol>
+  <symbol id="arrow" viewBox="0 0 24 24">
+    <path d="M4 12h14M13 5l7 7-7 7" fill="none" stroke="#14213d" stroke-width="3"/>
+  </symbol>
+</svg>

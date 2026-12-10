@@ -58,6 +58,12 @@ Group T protocol; nothing here is Chrome-verified (CV) yet. See
 | `target-ambiguous.html` | Phase 3 I2: class-only and asset-only Elementor-like signals; ambiguous reading degrades to ask-and-label | Phase 3 I/J |
 | `target-atomic.html` | Phase 3 I5/J5: Atomic element markup beside a classic widget; mixed editor mode warning | Phase 3 I/J |
 
+| `assets-rich-media.html` | Phase 5 A2: img/srcset/picture, video poster, inline SVG, background + pseudo background, sprite `<use>`, mask/border/list/cursor URLs, image input, embed/object (local relative files, nothing external) | Phase 5 C/D |
+| `assets-head-metadata.html` | Phase 5 A2: favicon/shortcut/touch/mask icons, preload image, og:image with a fixture token parameter that must be stripped, twitter:image, external + same-document sprite use | Phase 5 C1/C2 |
+| `assets-font-face.html` | Phase 5 A2: declared @font-face families (self-hosted two weights, embedded data font, icon font); declarations recorded, no font file fetched | Phase 5 C3 |
+| `assets-tracking-hidden.html` | Phase 5 A2: 1x1 tracker, zero-size spacer, visibility-hidden image, material image inside a display:none menu, visible control image | Phase 5 C4 |
+| `assets-sprite.svg` | Phase 5 A2: external SVG sprite symbols referenced by the asset fixtures (not a page) | Phase 5 C2 |
+
 Rules that apply to every fixture:
 
 - Pre-filled and hidden form values in `form.html`, and the token-like

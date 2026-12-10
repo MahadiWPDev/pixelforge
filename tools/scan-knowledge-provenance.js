@@ -1,11 +1,23 @@
 'use strict';
 /*
- * PixelForge Phase 3 Group O1: provenance scan over knowledge data.
+ * PixelForge Phase 3 Group O1, extended Phase 4 Group L2
+ * and Phase 5 Group K2:
+ * provenance scan over knowledge data and translation text.
  *
  * Purpose: repeatable, read-only check that the runtime knowledge
  * files, the hand-written knowledge base, the mapper decision and
- * addon catalogues, and the Phase 3 documents carry no licensed
- * plugin code and no copied documentation prose. Behaviour and
+ * addon catalogues, the Phase 3 documents, and (Phase 4 L2) the
+ * CSS translation text and catalogues (css-translation.js, the
+ * prompt gap-block and summary wording in prompt-generator.js,
+ * the CSS QA wording in capture-qa.js, the popup and pill CSS
+ * summary line, the extension README CSS section, and the Phase 4
+ * todo and close-out), and (Phase 5 K2) the asset library text
+ * (asset-library.js classification, provenance, destination,
+ * manifest, download-safety and QA wording, the prompt Asset
+ * Mapping wording, the popup asset panel and pill asset summary
+ * line, the extension README Asset Library section, and the
+ * Phase 5 todo) carry no licensed plugin code and no
+ * copied documentation prose. Behaviour and
  * purpose text must stay in original words; identifiers may be
  * recorded as facts (widget names, class names, method names,
  * setting keys, selector strings, CSS class names).
@@ -89,9 +101,26 @@ function defaultFiles(root) {
       return path.join('extension', 'knowledge', name);
     });
   files.push(path.join('extension', 'mapper.js'));
+  /* Phase 4 L2: translation text and catalogues. The long-string
+   * rule stays knowledge-data only: these files are this
+   * project's own code and generated instruction text, like
+   * mapper.js, and are covered by the source-like syntax rules. */
+  files.push(path.join('extension', 'css-translation.js'));
+  files.push(path.join('extension', 'prompt-generator.js'));
+  files.push(path.join('extension', 'capture-qa.js'));
+  files.push(path.join('extension', 'popup.js'));
+  files.push(path.join('extension', 'pill', 'pill.js'));
+  files.push(path.join('extension', 'README.md'));
   files.push(path.join('docs', 'target-detection.md'));
   files.push(path.join('docs', 'phase-3-closeout.md'));
   files.push(path.join('docs', 'phase-3-todo.md'));
+  files.push(path.join('docs', 'phase-4-todo.md'));
+  files.push(path.join('docs', 'phase-4-closeout.md'));
+  /* Phase 5 K2: asset library text. Same rule split as above:
+   * source-like syntax rules only, long-string rule stays
+   * knowledge-data only. */
+  files.push(path.join('extension', 'asset-library.js'));
+  files.push(path.join('docs', 'phase-5-todo.md'));
   files.push(path.join('schemas', 'README.md'));
   return files;
 }
@@ -157,7 +186,7 @@ if (require.main === module) {
   var args = process.argv.slice(2);
   var files = args.length ? args : defaultFiles(ROOT);
   var result = scanFiles(files, ROOT);
-  console.log('O1 provenance scan: ' + result.files.length +
+  console.log('O1/L2/K2 provenance scan: ' + result.files.length +
     ' files, ' + result.bytes + ' bytes, ' +
     result.findings.length + ' finding(s).');
   result.findings.forEach(function (finding) {

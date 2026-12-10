@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Rich media assets</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+main { max-width: 960px; margin: 0 auto; padding: 48px 24px; line-height: 1.6; }
+.hero { padding: 40px; color: #ffffff; background-image: url("assets-texture.png"), linear-gradient(90deg, #2563eb, #10b981); }
+.hero::before { content: ""; display: block; width: 48px; height: 48px; background-image: url("assets-sparkle.png"); }
+.masked { width: 120px; height: 120px; background: #2563eb; mask-image: url("assets-mask.png"); }
+.framed { border: 12px solid transparent; border-image-source: url("assets-border.png"); border-image-slice: 12; padding: 16px; }
+ul.markers { list-style-image: url("assets-bullet.png"); }
+.cursor-zone { cursor: url("assets-cursor.cur"), pointer; padding: 16px; background: #eef4f8; }
+img.responsive { max-width: 100%; height: auto; display: block; }
+</style>
+</head>
+<body data-fixture="assets-rich-media">
+<main>
+<section class="hero">
+  <h1>Rich media assets</h1>
+  <p>Background layer, gradient layer and a pseudo-element background.</p>
+</section>
+
+<picture>
+  <source srcset="assets-hero-mobile.webp 700w" sizes="100vw" type="image/webp" media="(max-width: 700px)">
+  <img class="responsive" src="assets-hero-1200.jpg" srcset="assets-hero-600.jpg 600w, assets-hero-1200.jpg 1200w" sizes="(max-width: 700px) 100vw, 900px" alt="Hero product photo" width="1200" height="800">
+</picture>
+
+<video controls preload="metadata" poster="assets-demo-poster.jpg" width="640" height="360">
+  <source src="assets-demo.mp4" type="video/mp4">
+</video>
+
+<svg viewBox="0 0 220 60" role="img" aria-label="Fixture logo" width="220" height="60">
+  <rect width="220" height="60" fill="#14213d"></rect>
+  <text x="16" y="38" fill="#ffffff" font-size="24">Fixture Co</text>
+</svg>
+
+<p><svg width="24" height="24" aria-hidden="true"><use href="assets-sprite.svg#check"></use></svg> Sprite icon reference.</p>
+
+<div class="masked" aria-hidden="true"></div>
+<div class="framed">Border image frame.</div>
+<ul class="markers"><li>List marker image</li><li>Second item</li></ul>
+<div class="cursor-zone">Custom cursor zone.</div>
+
+<form action="#">
+  <input type="image" src="assets-go-button.png" alt="Go" width="80" height="32">
+</form>
+
+<object data="assets-brochure.pdf" type="application/pdf" width="400" height="300">Brochure object fallback text.</object>
+<embed src="assets-diagram.svg" type="image/svg+xml" width="300" height="200">
+</main>
+</body>
+</html>

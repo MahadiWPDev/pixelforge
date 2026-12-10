@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Head and metadata assets</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="shortcut icon" href="favicon.ico">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="mask-icon" href="mask-icon.svg" color="#14213d">
+<link rel="preload" as="image" href="assets-hero-1200.jpg">
+<meta property="og:image" content="https://example.invalid/assets/og-share.jpg?token=FIXTURE-TOKEN-DO-NOT-KEEP">
+<meta property="og:image:alt" content="Fixture share image">
+<meta name="twitter:image" content="https://example.invalid/assets/twitter-share.jpg">
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+main { max-width: 820px; margin: 0 auto; padding: 64px 24px; line-height: 1.7; }
+</style>
+</head>
+<body data-fixture="assets-head-metadata">
+<main>
+<h1>Head and metadata assets</h1>
+<p>Favicon, touch icon, mask icon, preload image, Open Graph image and
+Twitter card image live in the document head. The og:image URL carries
+a fixture token parameter that capture must strip and label; the token
+value must never reach a Blueprint, manifest or prompt.</p>
+<p><svg width="24" height="24" aria-hidden="true"><use href="assets-sprite.svg#check"></use></svg>
+External sprite reference beside a same-document one:
+<svg width="24" height="24" aria-hidden="true"><use href="#local-check"></use></svg></p>
+<svg width="0" height="0" aria-hidden="true">
+  <symbol id="local-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" fill="none" stroke="#14213d" stroke-width="3"></path></symbol>
+</svg>
+</main>
+</body>
+</html>

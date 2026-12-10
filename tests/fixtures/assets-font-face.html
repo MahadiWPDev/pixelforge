@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Font face assets</title>
+<style>
+@font-face {
+  font-family: "Fixture Sans";
+  src: url("fonts/fixture-sans.woff2") format("woff2"),
+       url("fonts/fixture-sans.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Fixture Sans";
+  src: url("fonts/fixture-sans-bold.woff2") format("woff2");
+  font-weight: 700;
+  font-style: normal;
+}
+@font-face {
+  font-family: "Embedded Sans";
+  src: url("data:font/woff2;base64,AAAA") format("woff2");
+  font-weight: 400;
+  font-style: italic;
+}
+@font-face {
+  font-family: "Fixture Icons";
+  src: url("fonts/fixture-icons.woff") format("woff");
+  font-weight: 400;
+  font-style: normal;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Fixture Sans", Arial, sans-serif; color: #14213d; background: #ffffff; }
+main { max-width: 820px; margin: 0 auto; padding: 64px 24px; line-height: 1.7; }
+.embedded { font-family: "Embedded Sans", serif; font-style: italic; }
+.icon-font { font-family: "Fixture Icons"; }
+</style>
+</head>
+<body data-fixture="assets-font-face">
+<main>
+<h1>Font face assets</h1>
+<p>Declared @font-face sources: a self-hosted family with two weights,
+an embedded data font with no file to download, and an icon font.
+Capture records the declarations; it never fetches a font file.</p>
+<p class="embedded">Embedded Sans italic sample.</p>
+<p><span class="icon-font" aria-hidden="true">&#xe001;</span> Icon font glyph.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Tracking and hidden assets</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+main { max-width: 820px; margin: 0 auto; padding: 64px 24px; line-height: 1.7; }
+.mobile-menu { display: none; }
+.zero { width: 0; height: 0; }
+.invisible { visibility: hidden; }
+</style>
+</head>
+<body data-fixture="assets-tracking-hidden">
+<main>
+<h1>Tracking and hidden assets</h1>
+<p>A 1x1 tracking pixel, a zero-size spacer and a visibility-hidden
+image are excluded from the Asset Library with recorded reasons. The
+material promotion image inside the hidden mobile menu stays in the
+library with its visibility noted.</p>
+<img src="assets-tracker.gif" alt="" width="1" height="1">
+<img class="zero" src="assets-zero-spacer.gif" alt="">
+<img class="invisible" src="assets-invisible.png" alt="" width="120" height="80">
+<nav class="mobile-menu" aria-label="Mobile">
+  <img src="assets-menu-promo.jpg" alt="Menu promotion" width="600" height="400">
+</nav>
+<img src="assets-visible.jpg" alt="Visible content photo" width="600" height="400">
+</main>
+</body>
+</html>
