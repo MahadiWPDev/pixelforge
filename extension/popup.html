@@ -23,9 +23,18 @@
 
     <div class="actions secondary">
       <button id="btn-download" type="button" disabled>Download Blueprint</button>
-      <button id="btn-prompt" type="button" disabled>Download Build Prompt (.md)</button>
+      <button id="btn-prompt" type="button" disabled>Download Master Build Prompt (.md)</button>
       <button id="btn-send" type="button" disabled>Send to WordPress</button>
     </div>
+
+    <div class="actions secondary">
+      <button id="btn-pill" type="button">Show PixelForge Bar</button>
+    </div>
+
+    <label class="toggle-row" for="chk-hifi">
+      <input id="chk-hifi" type="checkbox">
+      <span>High-fidelity capture (matched CSS rules, hover and focus states, pseudo-elements, animations)</span>
+    </label>
 
     <div class="settings">
       <label for="wp-url">WordPress URL</label>
@@ -51,7 +60,11 @@
   </div>
 
   <script src="knowledge/elementor-knowledge.js"></script>
-  <script src="prompt.js"></script>
+  <script src="knowledge/pack-knowledge.js"></script>
+  <script src="responsive.js"></script>
+  <script src="mapper.js"></script>
+  <script src="prompt-generator.js"></script>
+  <script src="hifi.js"></script>
   <script src="compare.js"></script>
   <script src="popup.js"></script>
 </body>
