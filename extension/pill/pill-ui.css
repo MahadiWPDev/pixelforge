@@ -1,0 +1,148 @@
+/*
+ * PixelForge in-page pill bar styles.
+ *
+ * This file is read by the popup (or the service worker) and passed to
+ * pill.js as text; pill.js puts it inside a shadow root, so these rules
+ * style only the pill bar and can neither leak into the page nor be
+ * broken by the page's own CSS. Keep selectors flat and prefixed with
+ * .pf- class names anyway, as a second line of defence.
+ */
+
+:host {
+  all: initial;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+.pf-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 340px;
+  max-width: 92vw;
+  padding: 10px 12px;
+  background: #14213d;
+  color: #ffffff;
+  border-radius: 999px;
+  box-shadow: 0 12px 32px rgba(10, 16, 32, 0.45), 0 2px 8px rgba(10, 16, 32, 0.35);
+  border: 1px solid rgba(252, 163, 17, 0.35);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pf-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pf-brand {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  cursor: grab;
+  padding: 2px 4px 2px 2px;
+  touch-action: none;
+}
+
+.pf-brand:active {
+  cursor: grabbing;
+}
+
+.pf-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: #fca311;
+  color: #14213d;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.pf-buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pf-btn {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 8px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pf-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.pf-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pf-btn-primary {
+  background: #fca311;
+  border-color: #fca311;
+  color: #14213d;
+}
+
+.pf-btn-primary:hover {
+  background: #ffb63e;
+}
+
+.pf-close {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 16px;
+  line-height: 1;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  cursor: pointer;
+  margin-left: 2px;
+}
+
+.pf-close:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.pf-status {
+  display: none;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.85);
+  padding: 0 6px 2px;
+  max-width: 520px;
+  white-space: normal;
+  word-break: break-word;
+}
+
+.pf-status.pf-show {
+  display: block;
+}
+
+.pf-status.pf-error {
+  color: #ffb4a2;
+}
+
+.pf-status.pf-ok {
+  color: #a7e8bd;
+}
