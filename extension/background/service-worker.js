@@ -71,7 +71,8 @@
 if (typeof importScripts === 'function' &&
     typeof PixelForgeCaptureStore === 'undefined') {
   try {
-    importScripts('../privacy.js', '../capture-store.js',
+    importScripts('../privacy.js', '../asset-library.js',
+      '../css-translation.js', '../capture-store.js',
       '../capture-qa.js', '../screenshots.js',
       '../target-ui.js');
   } catch (e) { /* storage falls back to chrome.storage.local */ }
@@ -495,6 +496,97 @@ function validateBlueprint(blueprint) {
     errors.push('elementor_environment status is neither the ' +
       'placeholder nor recorded');
   }
+  /* Phase 4 B4: recorded CSS translations validated on store.
+   * The placeholder still passes. A record carrying unfiltered
+   * unsafe CSS (for example an @import the sanitizer would have
+   * dropped) is malformed and cannot overwrite a good capture.
+   * The css-translation core is imported above in the worker;
+   * the inline scan keeps the same contract when this file is
+   * loaded without it in Node vm tests. */
+  if (isPlainObject(blueprint.css_translations)) {
+    var ct = blueprint.css_translations;
+    if (typeof PixelForgeCssTranslation !== 'undefined' &&
+        PixelForgeCssTranslation.validateCssTranslationsField) {
+      PixelForgeCssTranslation.validateCssTranslationsField(ct)
+        .forEach(function (e) { errors.push(e); });
+    } else if (ct.status === 'recorded') {
+      if (ct.kind !== 'derived' ||
+          !Array.isArray(ct.translations) ||
+          ct.translation_count !== ct.translations.length) {
+        errors.push('css_translations recorded shape is ' +
+          'malformed (kind/translations/translation_count)');
+      }
+      (Array.isArray(ct.translations) ? ct.translations : [])
+        .forEach(function (record, i) {
+          var where = 'css_translations.translations[' + i + ']';
+          if (!isPlainObject(record) || !record.id ||
+              !record.decision_ref || !record.limitation ||
+              !isPlainObject(record.placement) ||
+              !record.placement.paste_location ||
+              !isPlainObject(record.sanitization) ||
+              !Array.isArray(record.sanitization.verdicts)) {
+            errors.push(where + ' is a malformed translation ' +
+              'record (id/decision_ref/limitation/placement/' +
+              'sanitization)');
+            return;
+          }
+          var css = record.css || '';
+          if (/@import|@keyframes|expression\s*\(|behavior\s*:|-moz-binding|javascript\s*:|vbscript\s*:/i
+              .test(css)) {
+            errors.push(where + ' carries unfiltered unsafe CSS');
+          }
+          css.split('\n').forEach(function (line) {
+            var t = line.trim();
+            if (t && t.slice(-1) === '{' &&
+                t.indexOf('@media') !== 0 &&
+                t.indexOf('selector') !== 0) {
+              errors.push(where + ' carries a selector not ' +
+                'scoped with the selector keyword: ' + t);
+            }
+          });
+        });
+    } else if (['not-yet-produced', 'unverified']
+        .indexOf(ct.status) === -1) {
+      errors.push('css_translations status is neither the ' +
+        'placeholder nor recorded');
+    }
+  }
+  /* Phase 5 B4: asset records validated on store. A downloaded
+   * claim without a download record, a token-bearing asset URL,
+   * a malformed status/kind, or a component reference resolving
+   * to no record is malformed and cannot overwrite a good
+   * capture. The asset-library core is imported above; the
+   * inline scan keeps the downloaded/token contract when this
+   * file is loaded without it in Node vm tests. */
+  if (Array.isArray(blueprint.assets)) {
+    if (typeof PixelForgeAssets !== 'undefined' &&
+        PixelForgeAssets.validateBlueprintAssets) {
+      PixelForgeAssets.validateBlueprintAssets(blueprint)
+        .forEach(function (e) { errors.push(e); });
+    } else {
+      blueprint.assets.forEach(function (asset, i) {
+        if (!isPlainObject(asset)) return;
+        if (asset.download_status === 'downloaded' &&
+            !isPlainObject(asset.download)) {
+          errors.push('assets[' + i + '] claims downloaded ' +
+            'without a download record');
+        }
+        [asset.source_url, asset.url, asset.resolved_url]
+          .forEach(function (url) {
+            if (typeof url === 'string' &&
+                /[?&#](access[_-]?token|auth[_-]?token|token|secret|password|passwd|pwd|api[_-]?key|session[_-]?id|sid|signature|sig|jwt|csrf|nonce|otp)=/i
+                  .test(url)) {
+              errors.push('assets[' + i + '] URL still carries ' +
+                'a token-bearing parameter');
+            }
+          });
+      });
+    }
+  }
+  if ('asset_library' in blueprint &&
+      !isPlainObject(blueprint.asset_library)) {
+    errors.push('asset_library present but not an object');
+  }
   return { ok: errors.length === 0, errors: errors };
 }
 
@@ -902,6 +994,9 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
       'knowledge/pack-widgets-13.js',
       'knowledge/pack-widgets-14.js',
       'knowledge/pack-widgets-15.js',
+      'privacy.js',
+      'asset-library.js',
+      'css-translation.js',
       'mapper.js',
       'target-ui.js',
       'prompt-generator.js'

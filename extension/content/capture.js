@@ -67,6 +67,11 @@
    * only when script/handler-free (N4); larger or unsafe markup
    * becomes an asset reference, never Blueprint bloat. */
   var MAX_SVG_MARKUP = 2000;
+  /* Phase 5 C5: asset discovery cap. Beyond it, sightings are
+   * truncated and counted in capture_record.asset_discovery,
+   * never silently dropped. Mirrors asset-library.js MAX_ASSETS. */
+  var MAX_ASSETS = 500;
+  var MAX_HIDDEN_ASSET_SCAN = 50;
   var SCROLL_MAX_STEPS = 40;
   var SCROLL_MAX_MS = 30000;
   var SCROLL_DWELL_MS = 350;
@@ -127,7 +132,7 @@
     'Page structure: sections, components, hierarchy and selector paths',
     'Visible text, headings, links and accessible names',
     'Computed styles and rendered geometry at the current viewport',
-    'Images, video and iframe sources with size candidates',
+    'Images, video, iframe, icon, font-file and metadata asset sources with size candidates (discovery only; no asset file is downloaded)',
     'Allowlisted design attributes (id, role, link target/rel, animation data-*)',
     'Inline style attributes, design properties only (Group G2)',
     'Box model, parent/child geometry and layout reasoning (Groups H/I)',
@@ -401,9 +406,22 @@
     });
   }
   function trackedUrl(url) {
+    return trackedUrlDetailed(url).url;
+  }
+  /* Phase 5: same cleaning, but the stripped parameter names
+   * (never values) travel with the asset entry so the library can
+   * label a possibly-expired signed URL honestly. */
+  function trackedUrlDetailed(url) {
     var result = sanitizeRecordedUrlDetailed(url);
     noteStripped(result.stripped);
-    return result.url;
+    return {
+      url: result.url,
+      stripped_parameters: result.stripped.filter(function (name) {
+        return name !== 'data-uri-payload' &&
+          name !== 'blob-url-payload' &&
+          name !== 'file-url-path' && name !== 'unsafe-scheme';
+      })
+    };
   }
   function trackedCssUrls(value) {
     var result = sanitizeCssUrlsDetailed(value);
@@ -1567,6 +1585,13 @@
         'Element was hidden at capture time (' + hidden + '); its rendered ' +
         'state (for example an open menu or dropdown) was not captured.',
         example);
+      /* Phase 5 C4: material hidden imagery (menu promotion and
+       * similar) is still discovered with visibility noted;
+       * tracking/hidden-decorative classification and exclusion
+       * happen in the Asset Library, recorded with reasons. Only
+       * media source attributes are read, never hidden text or
+       * form values. */
+      scanHiddenAssets(state, el, hidden, parentId);
       return null;
     }
 
@@ -1708,18 +1733,27 @@
         label: 'Source',
         note: 'Candidates/sizes/loading from DOM attributes (Source); current_src, intrinsic and rendered dimensions are Measured.'
       };
+      var altPresent = !!(imgEl &&
+        imgEl.getAttribute('alt') !== null);
       if (comp.src) {
         addAssetRef(state, comp, {
-          type: 'image', url: comp.src, alt: comp.alt,
-          usage: 'image source', evidence: comp.evidence.src
+          type: 'image', kind: 'image', url: comp.src,
+          alt: comp.alt, alt_present: altPresent,
+          usage: 'image source', evidence: comp.evidence.src,
+          intrinsic: comp.media.intrinsic,
+          rendered: comp.media.rendered, visibility: 'visible'
         });
       }
       candidates.forEach(function (cand) {
         if (cand.url) {
           addAssetRef(state, comp, {
-            type: 'image', url: cand.url, alt: comp.alt,
+            type: 'image', kind: 'image', url: cand.url,
+            alt: comp.alt, alt_present: altPresent,
             context: 'srcset', usage: 'srcset candidate',
-            evidence: 'Source'
+            descriptor: cand.descriptor || '',
+            sizes: comp.media.sizes || '',
+            current: cand.url === comp.src,
+            evidence: 'Source', visibility: 'visible'
           });
         }
       });
@@ -1727,9 +1761,16 @@
         source.candidates.forEach(function (cand) {
           if (cand.url) {
             addAssetRef(state, comp, {
-              type: 'image', url: cand.url, alt: comp.alt,
-              context: 'picture-source', usage: 'picture source candidate',
-              evidence: 'Source'
+              type: 'image', kind: 'image', url: cand.url,
+              alt: comp.alt, alt_present: altPresent,
+              context: 'picture-source',
+              usage: 'picture source candidate',
+              descriptor: cand.descriptor || '',
+              sizes: source.sizes || '',
+              declared_type: source.type || '',
+              media: source.media || '',
+              current: cand.url === comp.src,
+              evidence: 'Source', visibility: 'visible'
             });
           }
         });
@@ -1776,15 +1817,34 @@
         note: 'Poster/sources/preload from DOM attributes (Source); current_src, intrinsic and rendered dimensions are Measured.'
       };
       if (vSrc) {
+        var matchingSource = videoSources.filter(function (src) {
+          return src.src === vSrc;
+        })[0];
         addAssetRef(state, comp, {
-          type: 'video', url: vSrc, usage: 'video source',
-          evidence: comp.evidence.src
+          type: 'video', kind: 'video', url: vSrc,
+          usage: 'video source', evidence: comp.evidence.src,
+          declared_type: matchingSource ? matchingSource.type : '',
+          intrinsic: comp.media.intrinsic,
+          rendered: comp.media.rendered, visibility: 'visible'
         });
       }
+      videoSources.forEach(function (source) {
+        if (!source.src || source.src === vSrc) return;
+        addAssetRef(state, comp, {
+          type: 'video', kind: 'video', url: source.src,
+          context: 'video-source',
+          usage: 'alternate video source',
+          declared_type: source.type || '',
+          rendered: comp.media.rendered, visibility: 'visible',
+          evidence: 'Source'
+        });
+      });
       if (comp.poster) {
         addAssetRef(state, comp, {
-          type: 'image', url: comp.poster, context: 'video-poster',
-          usage: 'video poster', evidence: 'Source'
+          type: 'image', kind: 'poster', url: comp.poster,
+          context: 'video-poster',
+          usage: 'video poster', evidence: 'Source',
+          rendered: comp.media.rendered, visibility: 'visible'
         });
       }
     }
@@ -1870,7 +1930,10 @@
       if (markupSafe) comp.media.markup = markup;
       else if (markup) {
         addAssetRef(state, comp, {
-          type: 'svg-inline', url: '', context: 'inline-svg',
+          type: 'svg-inline', kind: 'svg', url: '',
+          context: 'inline-svg',
+          intrinsic: comp.media.intrinsic,
+          rendered: comp.media.rendered, visibility: 'visible',
           usage: 'inline SVG markup withheld (' +
             (markup.length > MAX_SVG_MARKUP ? 'over ' + MAX_SVG_MARKUP +
               ' chars' : 'script/handler/unsafe content') +
@@ -1924,6 +1987,15 @@
         label: 'Source',
         note: 'src/title/loading from DOM attributes (Source); rendered size is Measured; origin class derived from the src URL; interior is Not Detected (D7 record-only).'
       };
+      if (iframeSrc) {
+        addAssetRef(state, comp, {
+          type: 'embed', kind: 'embed', url: iframeSrc,
+          context: 'iframe',
+          usage: 'iframe embed source (record-only)',
+          rendered: comp.media.rendered, visibility: 'visible',
+          evidence: 'Source'
+        });
+      }
     }
     /* Shadow DOM (N1/N2). An open root is walked below with the
      * same caps and privacy rules as light DOM; the host is marked
@@ -1976,16 +2048,163 @@
       splitCssList(bgImg).forEach(function (layer) {
         var match = layer.match(/url\(["']?([^"')]+)["']?\)/);
         if (match) {
+          var bgTracked = trackedUrlDetailed(match[1]);
+          var bgEntry = {
+            type: 'image', kind: 'background', url: bgTracked.url,
+            context: 'background',
+            usage: 'background image', evidence: 'Measured',
+            rendered: { width: comp.bbox.width,
+              height: comp.bbox.height },
+            visibility: 'visible'
+          };
+          if (bgTracked.stripped_parameters.length) {
+            bgEntry.stripped_parameters =
+              bgTracked.stripped_parameters;
+          }
+          addAssetRef(state, comp, bgEntry);
+        } else if (parseGradient(layer)) {
+          /* CSS-generated background: recorded as generated, never
+           * as a downloadable file (Group C2). */
           addAssetRef(state, comp, {
-            type: 'image', url: trackedUrl(match[1]), context: 'background',
-            usage: 'background image', evidence: 'Measured'
+            type: 'image', kind: 'background', url: '',
+            context: 'background-gradient',
+            usage: 'CSS gradient background (generated, no file)',
+            css_value: trackedCssUrls(layer.trim()),
+            component_id: id, evidence: 'Measured',
+            rendered: { width: comp.bbox.width,
+              height: comp.bbox.height },
+            visibility: 'visible'
           });
         }
       });
     }
+    /* Phase 5 C2: mask, border, list-marker and cursor asset
+     * references from computed styles. Attributes/computed styles
+     * only; data URIs and gradients are classified generated by
+     * the library, not recorded as downloadable files. */
+    [['mask-image', 'icon', 'mask image', 'mask-image'],
+     ['-webkit-mask-image', 'icon', 'mask image', 'mask-image'],
+     ['border-image-source', 'background', 'border image',
+      'border-image'],
+     ['list-style-image', 'icon', 'list marker image',
+      'list-style-image'],
+     ['cursor', 'icon', 'custom cursor image', 'cursor']
+    ].forEach(function (spec) {
+      var value = cs.getPropertyValue(spec[0]);
+      if (!value || value === 'none' || value === 'auto') return;
+      var context = spec[3];
+      var seen = {};
+      splitCssList(value).forEach(function (layer) {
+        var match = layer.match(/url\(\s*["']?([^"')]+)["']?\s*\)/i);
+        if (match) {
+          var tracked = trackedUrlDetailed(match[1]);
+          if (!tracked.url || seen[tracked.url]) return;
+          seen[tracked.url] = true;
+          var entry = {
+            type: 'image', kind: spec[1], url: tracked.url,
+            context: context, usage: spec[2],
+            component_id: id, evidence: 'Measured',
+            rendered: { width: comp.bbox.width,
+              height: comp.bbox.height },
+            visibility: 'visible'
+          };
+          if (tracked.stripped_parameters.length) {
+            entry.stripped_parameters = tracked.stripped_parameters;
+          }
+          addAssetRef(state, comp, entry);
+        } else if (parseGradient(layer)) {
+          addAssetRef(state, comp, {
+            type: 'image', kind: spec[1], url: '',
+            context: context,
+            usage: spec[2] + ' (CSS gradient, generated, no file)',
+            css_value: trackedCssUrls(layer.trim()),
+            component_id: id, evidence: 'Measured',
+            visibility: 'visible'
+          });
+        }
+      });
+    });
+    /* Phase 5 C2: external SVG sprite <use> references. A
+     * same-document fragment reference is inline content covered
+     * by the inline SVG record, not a file asset. */
+    if (tag === 'USE') {
+      var useHref = el.getAttribute('href') ||
+        el.getAttribute('xlink:href') || '';
+      if (useHref && useHref.charAt(0) !== '#') {
+        var useTracked = trackedUrlDetailed(useHref);
+        if (useTracked.url) {
+          var useEntry = {
+            type: 'svg-sprite', kind: 'svg', url: useTracked.url,
+            context: 'svg-use',
+            usage: 'external SVG sprite reference (<use>)',
+            component_id: id, evidence: 'Source',
+            rendered: { width: comp.bbox.width,
+              height: comp.bbox.height },
+            visibility: 'visible'
+          };
+          if (useTracked.stripped_parameters.length) {
+            useEntry.stripped_parameters =
+              useTracked.stripped_parameters;
+          }
+          addAssetRef(state, comp, useEntry);
+        }
+      }
+    }
+    /* Phase 5 C2: image inputs and embed/object media. Only the
+     * source attributes are read; an input value is never read. */
+    if (tag === 'INPUT' &&
+        (el.getAttribute('type') || '').toLowerCase() === 'image') {
+      var inputSrc = trackedUrlDetailed(
+        el.getAttribute('src') || '');
+      if (inputSrc.url) {
+        comp.src = inputSrc.url;
+        comp.alt = el.getAttribute('alt') || '';
+        comp.evidence.src = 'Source';
+        var inputEntry = {
+          type: 'image', kind: 'image', url: inputSrc.url,
+          alt: comp.alt,
+          alt_present: el.getAttribute('alt') !== null,
+          context: 'image-input', usage: 'image input source',
+          component_id: id, evidence: 'Source',
+          rendered: { width: comp.bbox.width,
+            height: comp.bbox.height },
+          visibility: 'visible'
+        };
+        if (inputSrc.stripped_parameters.length) {
+          inputEntry.stripped_parameters =
+            inputSrc.stripped_parameters;
+        }
+        addAssetRef(state, comp, inputEntry);
+      }
+    }
+    if (tag === 'EMBED' || tag === 'OBJECT') {
+      var embedRaw = tag === 'EMBED'
+        ? el.getAttribute('src') : el.getAttribute('data');
+      var embedTracked = trackedUrlDetailed(embedRaw || '');
+      if (embedTracked.url) {
+        comp.src = embedTracked.url;
+        comp.evidence.src = 'Source';
+        var embedEntry = {
+          type: 'embed', kind: 'embed', url: embedTracked.url,
+          context: tag.toLowerCase(),
+          usage: tag.toLowerCase() + ' media source',
+          component_id: id, evidence: 'Source',
+          declared_type: el.getAttribute('type') || '',
+          rendered: { width: comp.bbox.width,
+            height: comp.bbox.height },
+          visibility: 'visible'
+        };
+        if (embedTracked.stripped_parameters.length) {
+          embedEntry.stripped_parameters =
+            embedTracked.stripped_parameters;
+        }
+        addAssetRef(state, comp, embedEntry);
+      }
+    }
     var family = (cs.getPropertyValue('font-family') || '').split(',')[0].replace(/["']/g, '').trim();
     if (family) {
-      state.assets.add(JSON.stringify({ type: 'font', family: family, evidence: 'Measured' }));
+      addAssetRef(state, null,
+        { type: 'font', family: family, evidence: 'Measured' });
     }
 
     var pseudoResult = pseudoOf(el, state, id);
@@ -3466,10 +3685,12 @@
         elements: { limit: MAX_ELEMENTS, hit: false, count: 0 },
         depth: { limit: MAX_DEPTH, hit: false, count: 0 },
         text: { limit: MAX_TEXT, hit: false, count: 0 },
-        class_names: { limit: 12, hit: false, count: 0 }
+        class_names: { limit: 12, hit: false, count: 0 },
+        assets: { limit: MAX_ASSETS, hit: false, count: 0 }
       },
       hiddenInventory: [],
       hiddenTotal: 0,
+      hiddenAssetScan: { roots: 0, subtree_roots: 0, found: 0, truncated: 0 },
       gridPlacement: {},
       excludedPixelForgeUi: 0
     };
@@ -4956,7 +5177,7 @@
               return;
             }
             assetEntries.push({
-              type: 'image',
+              type: 'image', kind: 'background',
               url: url,
               context: 'pseudo-' + which + '-background',
               usage: '::' + which + ' background of ' + compId,
@@ -4991,7 +5212,19 @@
    * assembleBlueprint resolves to asset ids. No downloading happens
    * in this phase; references are ready for Phase 5. */
   function addAssetRef(state, comp, entry) {
-    state.assets.add(JSON.stringify(entry));
+    var key = JSON.stringify(entry);
+    if (!state.assets.has(key) && state.assets.size >= MAX_ASSETS) {
+      /* Phase 5 C5 cap: truncation is counted and reported in
+       * capture_record.asset_discovery, never silent. The
+       * component reference is not added, so no dangling ref is
+       * created for a truncated sighting. */
+      if (state.caps && state.caps.assets) {
+        state.caps.assets.hit = true;
+        state.caps.assets.count++;
+      }
+      return false;
+    }
+    state.assets.add(key);
     if (comp) {
       comp.asset_refs = comp.asset_refs || [];
       comp.asset_refs.push({
@@ -5002,6 +5235,7 @@
         pseudo: entry.pseudo || null
       });
     }
+    return true;
   }
 
   function resolveAssetRefs(allSections, assets) {
@@ -5036,6 +5270,408 @@
         comp.children.forEach(walk);
       })(section.root);
     });
+  }
+
+
+  /* ---------------------------------------------------------------- */
+  /* Phase 5 Group C discovery completion. Attributes and computed    */
+  /* styles only: no asset file is fetched, no media playback is      */
+  /* started, and every URL goes through trackedUrlDetailed so       */
+  /* token-bearing parameters are stripped with names recorded.       */
+  /* ---------------------------------------------------------------- */
+
+  function assetEntryWithStripped(entry, tracked) {
+    if (tracked.stripped_parameters.length) {
+      entry.stripped_parameters = tracked.stripped_parameters;
+    }
+    return entry;
+  }
+
+  /* C1: favicon/touch/mask icons, preload images and Open Graph /
+   * Twitter card images from the document head. */
+  function discoverHeadAssets(state) {
+    var found = 0;
+    var scope = null;
+    try {
+      scope = document.head || document;
+    } catch (e) { scope = document; }
+    if (!scope || !scope.querySelectorAll) return found;
+    var ogAlt = '';
+    var metas = [];
+    var links = [];
+    try {
+      metas = Array.prototype.slice.call(
+        scope.querySelectorAll('meta'));
+      links = Array.prototype.slice.call(
+        scope.querySelectorAll('link'));
+    } catch (e) {
+      recordNotDetected(state, 'head-asset-discovery',
+        'Document head could not be inspected for favicon, ' +
+        'preload and social metadata assets; they are ' +
+        'Not Detected, not assumed absent.', {}, false);
+      return found;
+    }
+    metas.forEach(function (meta) {
+      var property = (meta.getAttribute('property') || '')
+        .toLowerCase();
+      if (property === 'og:image:alt') {
+        ogAlt = meta.getAttribute('content') || '';
+      }
+    });
+    links.forEach(function (link) {
+      var rel = (link.getAttribute('rel') || '').toLowerCase()
+        .split(/\s+/).filter(Boolean);
+      var href = link.getAttribute('href') || '';
+      if (!href) return;
+      var context = null;
+      var usage = null;
+      var kind = 'icon';
+      var type = 'icon';
+      if (rel.indexOf('apple-touch-icon') !== -1 ||
+          rel.indexOf('apple-touch-icon-precomposed') !== -1) {
+        context = 'apple-touch-icon';
+        usage = 'touch icon (link rel=apple-touch-icon)';
+      } else if (rel.indexOf('mask-icon') !== -1) {
+        context = 'mask-icon';
+        usage = 'mask icon (link rel=mask-icon)';
+      } else if (rel.indexOf('icon') !== -1) {
+        context = rel.indexOf('shortcut') !== -1
+          ? 'shortcut-icon' : 'favicon';
+        usage = 'favicon (link rel=' +
+          (context === 'shortcut-icon' ? 'shortcut icon' : 'icon') +
+          ')';
+      } else if (rel.indexOf('preload') !== -1 &&
+          ((link.getAttribute('as') || '').toLowerCase() ===
+            'image' ||
+           /^image\//i.test(link.getAttribute('type') || '') ||
+           link.getAttribute('imagesrcset'))) {
+        context = 'preload-image';
+        usage = 'preloaded image (link rel=preload as=image)';
+        kind = 'image';
+        type = 'image';
+      } else {
+        return;
+      }
+      var tracked = trackedUrlDetailed(href);
+      if (tracked.url) {
+        if (addAssetRef(state, null, assetEntryWithStripped({
+          type: type, kind: kind, url: tracked.url,
+          context: context, usage: usage,
+          sizes: link.getAttribute('sizes') || '',
+          declared_type: link.getAttribute('type') || '',
+          evidence: 'Source'
+        }, tracked))) found++;
+      }
+      var imageSrcset = link.getAttribute('imagesrcset');
+      if (context === 'preload-image' && imageSrcset) {
+        parseSrcset(imageSrcset).forEach(function (cand) {
+          if (!cand.url) return;
+          if (addAssetRef(state, null, {
+            type: 'image', kind: 'image', url: cand.url,
+            context: 'preload-image',
+            usage: 'preloaded image candidate (imagesrcset)',
+            descriptor: cand.descriptor || '',
+            sizes: link.getAttribute('imagesizes') || '',
+            declared_type: link.getAttribute('type') || '',
+            evidence: 'Source'
+          })) found++;
+        });
+      }
+    });
+    metas.forEach(function (meta) {
+      var property = (meta.getAttribute('property') || '')
+        .toLowerCase();
+      var name = (meta.getAttribute('name') || '').toLowerCase();
+      var context = null;
+      var usage = null;
+      if (property === 'og:image' || property === 'og:image:url' ||
+          property === 'og:image:secure_url') {
+        context = 'og-image';
+        usage = 'Open Graph image (og:image)';
+      } else if (name === 'twitter:image' ||
+          name === 'twitter:image:src') {
+        context = 'twitter-image';
+        usage = 'Twitter card image (twitter:image)';
+      } else {
+        return;
+      }
+      var content = meta.getAttribute('content') || '';
+      if (!content) return;
+      var tracked = trackedUrlDetailed(content);
+      if (!tracked.url) return;
+      var entry = {
+        type: 'image', kind: 'image', url: tracked.url,
+        context: context, usage: usage, evidence: 'Source'
+      };
+      if (context === 'og-image' && ogAlt) {
+        entry.alt = ogAlt;
+        entry.alt_present = true;
+      }
+      if (addAssetRef(state, null,
+          assetEntryWithStripped(entry, tracked))) found++;
+    });
+    return found;
+  }
+
+  function fontHostClass(url, family, embedded) {
+    if (embedded || /^data:/i.test(url || '')) {
+      return 'embedded-data';
+    }
+    var host = '';
+    var sameOrigin = false;
+    try {
+      var parsed = new URL(url, window.location.href);
+      host = parsed.hostname.toLowerCase();
+      sameOrigin = parsed.origin ===
+        new URL(window.location.href).origin;
+    } catch (e) { host = ''; }
+    if (host === 'fonts.gstatic.com' ||
+        host === 'fonts.googleapis.com') {
+      return 'google-fonts';
+    }
+    var lower = String(family || '').toLowerCase();
+    for (var i = 0; i < ICON_FONT_FAMILIES.length; i++) {
+      if (lower.indexOf(ICON_FONT_FAMILIES[i]) !== -1) {
+        return 'icon-font';
+      }
+    }
+    if (/\bicons?\b/.test(lower)) return 'icon-font';
+    return sameOrigin ? 'self-hosted' : 'external';
+  }
+
+  /* C3: declared @font-face src_urls become font asset entries
+   * linked to family/weight/style. Embedded data fonts are
+   * recorded generated/inline with no download offer. No font
+   * file is fetched. */
+  function fontAssetEntries(state, fonts) {
+    var found = 0;
+    ((fonts && fonts.declared) || []).forEach(function (declared) {
+      if (!declared || !declared.family) return;
+      var urls = (declared.src_urls || []).filter(Boolean);
+      if (!urls.length && declared.src_embedded) {
+        if (addAssetRef(state, null, {
+          type: 'font-file', kind: 'font', url: 'data:font/woff2',
+          context: 'font-face-embedded',
+          usage: 'embedded @font-face source for ' +
+            declared.family,
+          font_family: declared.family,
+          font_weight: declared.weight || null,
+          font_style: declared.style || null,
+          host_class: 'embedded-data', embedded: true,
+          evidence: 'Source'
+        })) found++;
+        return;
+      }
+      urls.forEach(function (url) {
+        var tracked = trackedUrlDetailed(url);
+        if (!tracked.url) return;
+        if (addAssetRef(state, null, assetEntryWithStripped({
+          type: 'font-file', kind: 'font', url: tracked.url,
+          context: 'font-face',
+          usage: '@font-face source for ' + declared.family,
+          font_family: declared.family,
+          font_weight: declared.weight || null,
+          font_style: declared.style || null,
+          host_class: fontHostClass(tracked.url,
+            declared.family, false),
+          embedded: false,
+          evidence: 'Source'
+        }, tracked))) found++;
+      });
+    });
+    return found;
+  }
+
+  /* C4: media inside a hidden subtree. Source attributes and
+   * intrinsic size only; hidden text and form values are never
+   * read. The parent component id attributes the usage location. */
+  function scanHiddenAssets(state, rootEl, visibility, parentId) {
+    if (!state.hiddenAssetScan) {
+      state.hiddenAssetScan = { roots: 0, subtree_roots: 0,
+        found: 0, truncated: 0 };
+    }
+    state.hiddenAssetScan.roots++;
+    if (rootEl.children && rootEl.children.length) {
+      state.hiddenAssetScan.subtree_roots++;
+    }
+    var candidates = [];
+    function consider(el) {
+      if (!el || !el.tagName) return;
+      if (['IMG', 'VIDEO', 'INPUT', 'EMBED', 'OBJECT']
+          .indexOf(el.tagName) !== -1) {
+        candidates.push(el);
+      }
+    }
+    consider(rootEl);
+    try {
+      if (rootEl.querySelectorAll) {
+        Array.prototype.slice.call(rootEl.querySelectorAll(
+          'img, video, input, embed, object')).forEach(consider);
+      }
+    } catch (e) { /* descendants stay Not Detected via summary */ }
+    candidates.forEach(function (el, i) {
+      if (i >= MAX_HIDDEN_ASSET_SCAN) {
+        state.hiddenAssetScan.truncated++;
+        return;
+      }
+      var tag = el.tagName;
+      function record(rawUrl, entry) {
+        var tracked = trackedUrlDetailed(rawUrl || '');
+        if (!tracked.url) return;
+        entry.url = tracked.url;
+        entry.visibility = visibility;
+        entry.evidence = 'Source';
+        if (parentId) entry.component_id = parentId;
+        if (addAssetRef(state, null,
+            assetEntryWithStripped(entry, tracked))) {
+          state.hiddenAssetScan.found++;
+        }
+      }
+      if (tag === 'IMG') {
+        record(el.currentSrc || el.getAttribute('src'), {
+          type: 'image', kind: 'image',
+          alt: el.getAttribute('alt') || '',
+          alt_present: el.getAttribute('alt') !== null,
+          context: 'hidden-image', usage: 'hidden image source',
+          intrinsic: {
+            width: typeof el.naturalWidth === 'number'
+              ? el.naturalWidth : null,
+            height: typeof el.naturalHeight === 'number'
+              ? el.naturalHeight : null
+          },
+          rendered: { width: 0, height: 0 }
+        });
+      } else if (tag === 'VIDEO') {
+        record(el.currentSrc || el.getAttribute('src'), {
+          type: 'video', kind: 'video',
+          context: 'hidden-video', usage: 'hidden video source',
+          intrinsic: {
+            width: typeof el.videoWidth === 'number'
+              ? el.videoWidth : null,
+            height: typeof el.videoHeight === 'number'
+              ? el.videoHeight : null
+          },
+          rendered: { width: 0, height: 0 }
+        });
+        record(el.getAttribute('poster'), {
+          type: 'image', kind: 'poster',
+          context: 'video-poster', usage: 'hidden video poster',
+          rendered: { width: 0, height: 0 }
+        });
+      } else if (tag === 'INPUT') {
+        if ((el.getAttribute('type') || '').toLowerCase() !==
+            'image') return;
+        record(el.getAttribute('src'), {
+          type: 'image', kind: 'image',
+          alt: el.getAttribute('alt') || '',
+          alt_present: el.getAttribute('alt') !== null,
+          context: 'image-input',
+          usage: 'hidden image input source',
+          rendered: { width: 0, height: 0 }
+        });
+      } else if (tag === 'EMBED' || tag === 'OBJECT') {
+        record(tag === 'EMBED'
+          ? el.getAttribute('src') : el.getAttribute('data'), {
+          type: 'embed', kind: 'embed',
+          context: tag.toLowerCase(),
+          usage: 'hidden ' + tag.toLowerCase() + ' media source',
+          declared_type: el.getAttribute('type') || '',
+          rendered: { width: 0, height: 0 }
+        });
+      }
+    });
+  }
+
+  /* C5: discovery summary with per-kind counts, cap truncation
+   * and Not Detected records where discovery could not inspect. */
+  function assetDiscoveryRecord(state, assets, fonts) {
+    var counts = {};
+    (assets || []).forEach(function (asset) {
+      var kind = asset.kind || asset.type || 'unknown';
+      counts[kind] = (counts[kind] || 0) + 1;
+    });
+    var notDetected = [];
+    var inaccessible = fonts &&
+        typeof fonts.inaccessible_stylesheets === 'number'
+      ? fonts.inaccessible_stylesheets : 0;
+    if (inaccessible > 0) {
+      notDetected.push({
+        kind: 'cross-origin-stylesheet-assets',
+        evidence: 'Not Detected', count: inaccessible,
+        reason: inaccessible + ' stylesheet(s) refused cssRules ' +
+          'access (cross-origin); background and font assets ' +
+          'declared only there could not be inspected and were ' +
+          'not fetched.'
+      });
+    }
+    var shadowCount = 0;
+    var pseudoCount = 0;
+    (state.notDetected || []).forEach(function (entry) {
+      if (entry.kind === 'possible-closed-shadow-root' ||
+          entry.kind === 'custom-element-shadow-unknown') {
+        shadowCount += entry.count || 1;
+      }
+      if (entry.kind === 'pseudo-element-styles') {
+        pseudoCount += entry.count || 1;
+      }
+    });
+    if (shadowCount > 0) {
+      notDetected.push({
+        kind: 'possible-closed-shadow-assets',
+        evidence: 'Not Detected', count: shadowCount,
+        reason: 'Custom element(s) may hold closed shadow ' +
+          'content; assets inside it, if any, are unreadable ' +
+          'from outside and were not captured.'
+      });
+    }
+    if (pseudoCount > 0) {
+      notDetected.push({
+        kind: 'pseudo-element-assets',
+        evidence: 'Not Detected', count: pseudoCount,
+        reason: 'Pseudo-element computed styles could not be ' +
+          'read for some elements; their background assets are ' +
+          'Not Detected.'
+      });
+    }
+    var scan = state.hiddenAssetScan ||
+      { roots: 0, subtree_roots: 0, found: 0, truncated: 0 };
+    if (scan.subtree_roots > 0) {
+      notDetected.push({
+        kind: 'hidden-subtree-backgrounds',
+        evidence: 'Not Detected', count: scan.subtree_roots,
+        reason: 'Hidden subtree media sources were scanned, ' +
+          'but computed backgrounds inside hidden subtrees ' +
+          'were not inspected.'
+      });
+    }
+    if (scan.truncated > 0) {
+      notDetected.push({
+        kind: 'hidden-asset-scan-cap',
+        evidence: 'Not Detected', count: scan.truncated,
+        reason: 'Hidden asset scan truncated at ' +
+          MAX_HIDDEN_ASSET_SCAN + ' media elements per hidden ' +
+          'root; the remainder was not inspected.'
+      });
+    }
+    var truncated = state.caps && state.caps.assets
+      ? state.caps.assets.count : 0;
+    return {
+      status: truncated > 0 || notDetected.length
+        ? 'partial' : 'captured',
+      evidence: 'Measured',
+      total_discovered: (assets || []).length,
+      truncated_count: truncated,
+      cap: { limit: MAX_ASSETS, hit: truncated > 0 },
+      counts_by_kind: counts,
+      hidden_scan: {
+        roots: scan.roots, subtree_roots: scan.subtree_roots || 0,
+        found: scan.found, truncated: scan.truncated
+      },
+      not_detected: notDetected,
+      note: 'Discovery reads attributes and computed styles ' +
+        'only; no asset file was fetched or downloaded, and ' +
+        'media playback was never started.'
+    };
   }
 
   /* Descriptive section naming (J3), Inferred. Landmark first, then
@@ -7700,9 +8336,10 @@
           'recommends a scoped media query without a confirmed ' +
           'authored threshold');
       }
-      if (m.css_generated) {
+      if (m.css_generated && !m.css_translation_id) {
         exactProblems.push('elementor_mappings[' + i + '] claims ' +
-          'CSS was generated in Phase 2');
+          'CSS was generated but names no Phase 4 translation ' +
+          'record for it');
       }
     });
     if (exactProblems.length) {
@@ -8072,7 +8709,9 @@
     var mappingChecks = blueprint.capture_qa &&
       Array.isArray(blueprint.capture_qa.checks)
       ? blueprint.capture_qa.checks.filter(function (check) {
-          return check.group === 'mapping';
+          return check.group === 'mapping' ||
+            check.group === 'css' ||
+            check.group === 'assets';
         }) : [];
     var checks = qaCaptureChecks(blueprint)
       .concat(qaMeasurementChecks(blueprint))
@@ -8082,8 +8721,15 @@
     checks.forEach(function (check) { counts[check.status]++; });
     var mappingCounts = { pass: 0, fail: 0,
       'not-applicable': 0 };
+    var cssCounts = { pass: 0, fail: 0,
+      'not-applicable': 0 };
+    var assetCounts = { pass: 0, fail: 0,
+      'not-applicable': 0 };
     mappingChecks.forEach(function (check) {
-      mappingCounts[check.status]++;
+      if (check.group === 'css') cssCounts[check.status]++;
+      else if (check.group === 'assets') {
+        assetCounts[check.status]++;
+      } else mappingCounts[check.status]++;
     });
     return {
       status: counts.fail ? 'fail' : 'pass',
@@ -8096,9 +8742,17 @@
         'conditions, partial honesty, open states and privacy. ' +
         'Mapping checks (v4 section 24.3, Phase 3 Group L) are ' +
         'computed by the mapper at mapping time and preserved ' +
-        'here across capture refreshes.',
+        'here across capture refreshes. CSS checks (v4 24.3 ' +
+        'and 24.4 CSS parts, Phase 4 Group J) are computed ' +
+        'the same way and preserved the same way. Asset ' +
+        'checks (Phase 5 Group K1, v4 24.4 asset parts) are ' +
+        'computed from the asset library records at mapping ' +
+        'time and preserved across capture refreshes the ' +
+        'same way.',
       counts: counts,
       mapping_counts: mappingCounts,
+      css_counts: cssCounts,
+      asset_counts: assetCounts,
       checks: checks
     };
   }
@@ -8115,11 +8769,15 @@
     blueprint.limitations = (blueprint.limitations || []).filter(
       function (line) {
         return line.indexOf('Capture QA:') !== 0 &&
-          line.indexOf('Mapping QA:') !== 0;
+          line.indexOf('Mapping QA:') !== 0 &&
+          line.indexOf('CSS QA:') !== 0 &&
+          line.indexOf('Asset QA:') !== 0;
       });
     failures.forEach(function (check) {
       blueprint.limitations.push(
         (check.group === 'mapping' ? 'Mapping QA: '
+          : check.group === 'css' ? 'CSS QA: '
+          : check.group === 'assets' ? 'Asset QA: '
           : 'Capture QA: ') + check.id +
         ' failed - ' + check.detail);
     });
@@ -8128,14 +8786,20 @@
       summary.not_detected = summary.not_detected.filter(
         function (rec) {
           return rec.kind !== 'capture-qa' &&
-            rec.kind !== 'mapping-qa';
+            rec.kind !== 'mapping-qa' &&
+            rec.kind !== 'css-qa' &&
+            rec.kind !== 'asset-qa';
         });
       failures.forEach(function (check) {
         summary.not_detected.push({
           kind: check.group === 'mapping' ? 'mapping-qa'
+            : check.group === 'css' ? 'css-qa'
+            : check.group === 'assets' ? 'asset-qa'
             : 'capture-qa',
           label: 'Not Detected',
           reason: (check.group === 'mapping' ? 'Mapping QA check '
+            : check.group === 'css' ? 'CSS QA check '
+            : check.group === 'assets' ? 'Asset QA check '
             : 'QA check ') + check.id + ' failed: ' + check.detail,
           count: 1,
           affects_reconstruction: true,
@@ -8151,6 +8815,12 @@
     opts = opts || {};
     var mode = opts.mode || (fullPage ? 'full' : 'section');
     var environment = captureEnvironment(mode);
+    /* Phase 5 Group C: head/metadata assets and declared font
+     * files join the flat discovery list before ids are stamped.
+     * Discovery only; nothing is fetched. */
+    var fonts = fontInventory(state.flat);
+    discoverHeadAssets(state);
+    fontAssetEntries(state, fonts);
     var assets = [];
     state.assets.forEach(function (item) {
       try { assets.push(JSON.parse(item)); } catch (e) { /* ignore */ }
@@ -8190,13 +8860,20 @@
       1);
     /* Group L: fonts and spacing tokens are captured now; only the
      * genuinely unreadable parts stay Not Detected. */
-    var fonts = fontInventory(state.flat);
     if (fonts.inaccessible_stylesheets > 0) {
       aggregate('font-stylesheets',
         fonts.inaccessible_stylesheets + ' stylesheet(s) refused ' +
         'cssRules access (cross-origin), so their @font-face ' +
         'declarations could not be read.',
         fonts.inaccessible_stylesheets, false);
+    }
+    if (state.caps.assets && state.caps.assets.count > 0) {
+      aggregate('asset-cap',
+        'Asset discovery cap (' + MAX_ASSETS + ') reached; ' +
+        state.caps.assets.count + ' asset sighting(s) were ' +
+        'truncated and are recorded in ' +
+        'capture_record.asset_discovery, not silently dropped.',
+        state.caps.assets.count, false);
     }
     var unknownFonts = fonts.families.filter(function (f) {
       return f.source.classification === 'unknown';
@@ -8346,6 +9023,8 @@
         pageGeometry: pageGeometry
       })
     };
+    blueprint.capture_record.asset_discovery =
+      assetDiscoveryRecord(state, assets, fonts);
     /* Q1/Q3 defense in depth, then refresh the privacy counts so
      * the record includes anything the sweep stripped. */
     privacySweep(blueprint);
@@ -10258,6 +10937,14 @@
       attributesOf: attributesOf,
       accessibleNameOf: accessibleNameOf,
       parseSrcset: parseSrcset,
+      MAX_ASSETS: MAX_ASSETS,
+      addAssetRef: addAssetRef,
+      resolveAssetRefs: resolveAssetRefs,
+      discoverHeadAssets: discoverHeadAssets,
+      fontAssetEntries: fontAssetEntries,
+      scanHiddenAssets: scanHiddenAssets,
+      assetDiscoveryRecord: assetDiscoveryRecord,
+      trackedUrlDetailed: trackedUrlDetailed,
       splitCssList: splitCssList,
       backgroundOf: backgroundOf,
       inlineStyleOf: inlineStyleOf,

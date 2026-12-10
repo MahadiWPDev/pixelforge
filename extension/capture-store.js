@@ -44,6 +44,89 @@
 (function (root) {
   'use strict';
 
+  /* Phase 4 B4: the css-translation core validates recorded
+   * translations before storage. It loads before this file in
+   * popup.html and the service worker; in Node, fall back to
+   * requiring the sibling module. */
+  var cssTranslation = root && root.PixelForgeCssTranslation
+    ? root.PixelForgeCssTranslation : null;
+  if (!cssTranslation && typeof require === 'function' &&
+      typeof module !== 'undefined' && module && module.exports) {
+    try { cssTranslation = require('./css-translation.js'); }
+    catch (e) { cssTranslation = null; }
+  }
+  function cssTranslationsErrors(blueprint) {
+    if (!blueprint || !blueprint.css_translations ||
+        !cssTranslation) return [];
+    return cssTranslation.validateCssTranslationsField(
+      blueprint.css_translations);
+  }
+
+  /* Phase 5 B4: the asset-library core validates asset records
+   * before storage (downloaded claims, token-bearing URLs,
+   * reference integrity). It loads before this file in popup.html
+   * and the service worker; in Node, fall back to requiring the
+   * sibling module. */
+  var assetLibrary = root && root.PixelForgeAssets
+    ? root.PixelForgeAssets : null;
+  if (!assetLibrary && typeof require === 'function' &&
+      typeof module !== 'undefined' && module && module.exports) {
+    try { assetLibrary = require('./asset-library.js'); }
+    catch (e) { assetLibrary = null; }
+  }
+  function assetErrors(blueprint) {
+    if (!blueprint || !assetLibrary) return [];
+    return assetLibrary.validateBlueprintAssets(blueprint);
+  }
+
+  /* Phase 6 B3: the exports field is the derived placeholder
+   * until an export run records it. A recorded export must
+   * name real file kinds with token-free filenames; guide
+   * content itself is never stored in the Blueprint. */
+  var EXPORT_KINDS = ['main', 'header', 'footer',
+    'manifest_json', 'manifest_csv'];
+  var EXPORT_TOKEN_RE =
+    /[?&](token|access_token|api_key|apikey|signature|sig|auth|password|secret|session|key)=/i;
+  function exportsErrors(blueprint) {
+    var errors = [];
+    if (!blueprint || !blueprint.exports) return errors;
+    var record = blueprint.exports;
+    if (record.status !== 'recorded') return errors;
+    if (!record.generated_at ||
+        typeof record.generated_at !== 'string') {
+      errors.push('exports.generated_at missing');
+    }
+    if (!Array.isArray(record.files) || !record.files.length) {
+      errors.push('exports.files missing');
+    } else {
+      record.files.forEach(function (file, i) {
+        if (!file || EXPORT_KINDS.indexOf(file.kind) === -1) {
+          errors.push('exports.files[' + i + '] kind invalid');
+        }
+        var name = file && file.filename;
+        if (!name || typeof name !== 'string' ||
+            name.indexOf('/') !== -1 ||
+            name.indexOf('\\') !== -1 ||
+            EXPORT_TOKEN_RE.test(name)) {
+          errors.push('exports.files[' + i +
+            '] filename invalid or token-bearing');
+        }
+      });
+    }
+    if (record.bundle_filename &&
+        (String(record.bundle_filename).indexOf('/') !== -1 ||
+         EXPORT_TOKEN_RE.test(record.bundle_filename))) {
+      errors.push('exports.bundle_filename invalid or ' +
+        'token-bearing');
+    }
+    var counts = record.export_qa_counts;
+    if (!counts || typeof counts.pass !== 'number' ||
+        typeof counts.fail !== 'number') {
+      errors.push('exports.export_qa_counts missing');
+    }
+    return errors;
+  }
+
   var DB_NAME = 'pixelforge';
   var DB_VERSION = 1;
   var LAST_CAPTURE_KEY = 'pf_last_capture';
@@ -231,6 +314,17 @@
      */
     function saveBlueprint(blueprint) {
       var bytes = estimateBytes(blueprint);
+      /* Phase 4 B4: a Blueprint whose translation records carry
+       * unfiltered unsafe CSS is not stored; the prior capture
+       * stays untouched and the refusal is reported, not hidden. */
+      var translationErrors = cssTranslationsErrors(blueprint)
+        .concat(assetErrors(blueprint))
+        .concat(exportsErrors(blueprint));
+      if (translationErrors.length) {
+        return Promise.resolve({ stored: 'none', bytes: bytes,
+          error: 'Blueprint rejected and not stored: ' +
+            translationErrors.join('; ') });
+      }
       return idbRequest('blueprints', 'readwrite', function (store) {
         return store.put({
           key: 'last',
@@ -374,6 +468,9 @@
 
   var PixelForgeCaptureStore = {
     createStore: createStore,
+    cssTranslationsErrors: cssTranslationsErrors,
+    assetErrors: assetErrors,
+    exportsErrors: exportsErrors,
     estimateBytes: estimateBytes,
     dataUrlBytes: dataUrlBytes,
     DB_NAME: DB_NAME,

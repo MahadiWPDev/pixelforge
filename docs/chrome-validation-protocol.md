@@ -1,4 +1,4 @@
-# PixelForge Real-Chrome Validation Protocol (Phase 1 T2 + Phase 2 P2 + auto-menu + Phase 3 P2, one combined session)
+# PixelForge Real-Chrome Validation Protocol (Phase 1 T2 + Phase 2 P2 + auto-menu + Phase 3 P2 + Phase 4 M2, one combined session)
 
 This is the checklist the owner runs in real Chrome to move PixelForge
 from **LV** (locally verified: syntax checks and Node tests) to **CV**
@@ -8,8 +8,10 @@ document has been run yet. Owner decision **D8**: Phase 1 task **T3**
 (Steps 1-27), the Phase 2 responsive steps (Steps 28-40), the
 auto-menu steps (Steps 41-46, owner order 2026-12-10; the Device
 View preview is deferred by owner and has no steps here) and the
-Phase 3 knowledge steps (Steps 47-59) run in **one combined
-session**, with all fixture sets served the same way below.
+Phase 3 knowledge steps (Steps 47-59) and the Phase 4 CSS
+translation steps (Steps 60-64, owner decision D6) run in **one
+combined session**, with all fixture sets served the same way
+below.
 Running the combined session is pending-owner; nothing is CV
 until then, for any phase.
 
@@ -19,7 +21,7 @@ or buy anything. If a step fails, do not quietly retry until it passes:
 write down what happened (see "How to report a failure" at the end),
 then continue with the next step.
 
-You need about 120 to 150 minutes for the combined session (Steps 1-27 Phase 1, Steps 28-40 Phase 2, Steps 41-46 auto-menu, Steps 47-59 Phase 3). You may split it into two sittings on the same extension build; record the date per step either way. Keep a notes file open. For every
+You need about 135 to 170 minutes for the combined session (Steps 1-27 Phase 1, Steps 28-40 Phase 2, Steps 41-46 auto-menu, Steps 47-59 Phase 3, Steps 60-64 Phase 4). You may split it into two sittings on the same extension build; record the date per step either way. Keep a notes file open. For every
 step write: step number, pass or fail, and the evidence named in
 "Evidence to note" (a screenshot of the popup or pill bar is perfect).
 
@@ -516,7 +518,7 @@ Evidence to note: completion summary text; the nav_modes values.
 ### Step 30: Authored threshold confirmation visible in output
 
 1. Still on `responsive-nav.html`, download the Master Build Prompt
-   (**Download Master Build Prompt (.md)**) and open Part 1.
+   (**Download Main Page Guide (.md)**) and open Part 1.
 2. Search the Blueprint for `breakpoint_summary`.
 
 Expected: the prompt lists the four classes separately: widths
@@ -855,7 +857,7 @@ save message wording.
 
 1. Click **Clear Target Profile**.
 2. Open `http://localhost:8931/form.html`, click **Capture
-   Page**, then **Download Master Build Prompt (.md)** and open
+   Page**, then **Download Main Page Guide (.md)** and open
    the prompt. Find Part 1 and the Form widget block.
 
 Expected: Part 1 states the Knowledge Pack version
@@ -1035,6 +1037,402 @@ per check. The HTML widget is never a chosen widget.
 
 Evidence to note: the four records found; mapping QA counts;
 any decision without a pack version (there should be none).
+
+## Phase 4 CSS translation steps (Steps 60-64)
+
+These steps check the CSS Translation Engine in the export only:
+no step asks you to paste anything into a live site, log in, or
+submit a form. Search the downloaded prompt and Blueprint text;
+the fixture pages are the same local set served above.
+
+### Step 60: Pattern gap block placement (layered backgrounds)
+
+1. Open `http://localhost:8931/layered-backgrounds.html`.
+2. In the popup, tick **High-fidelity capture**, click
+   **Capture Page**, then click
+   **Download Main Page Guide (.md)**.
+3. Search the prompt for "Custom CSS gap" and for
+   "CSS translation summary".
+
+Expected: at least one gap block covers a background pattern or
+multi-layer limitation and carries, in order, the limitation,
+the gap classification, a Placement line with the hierarchy path
+and Advanced > Custom CSS, a class assignment line (required
+with the exact PixelForge-suggested class, or no class needed),
+the Selector line stating the block uses the selector keyword
+with no source selector pasted, the Responsive behaviour line,
+and the Left to native controls line. The fenced CSS itself
+starts every rule from `selector` and contains no source class
+name from the fixture (for example no `.pattern` or `.blend`
+selector), no `@import` and no `@keyframes`. Padding, radius
+and other native-carried properties are named as native
+settings or left-to-native, not duplicated inside the CSS. The
+CSS translation summary counts reconcile with the gap blocks in
+the prompt.
+
+Evidence to note: one full gap block copied word for word; the
+CSS translation summary lines.
+
+### Step 61: Hostile pseudo filtering visible in the export
+
+1. Open `http://localhost:8931/gradient-overlay-pseudo.html`.
+2. With **High-fidelity capture** ticked, click **Capture
+   Page**, then **Download Main Page Guide (.md)** and
+   **Download Blueprint**.
+3. Search both files for `::before`, `behavior`, `@import`,
+   `@keyframes` and `token=`.
+
+Expected: pseudo-element decoration gap blocks are scoped like
+`selector ...::before` (or `::after`) with the decoration
+declarations kept, and the prompt states the pseudo content is
+decoration, never page copy. No `behavior`, `-moz-binding`,
+`expression(`, `@import`, `@keyframes` or token-bearing URL
+parameter appears in any generated CSS block, the prompt CSS
+sections or the Blueprint `css_translations` records. If the
+fixture authored CSS carried anything unsafe, the gap block
+names the unsafe-rule filtering drops and the Blueprint record
+lists each drop with its reason; if nothing was dropped, the
+summary drop count says so honestly instead of inventing drops.
+
+Evidence to note: one pseudo gap block; the search results for
+the five terms (each should be absent from generated CSS).
+
+### Step 62: Responsive media block with honest labelling
+
+1. Open `http://localhost:8931/responsive-fluid.html`.
+2. Click **Capture Page** (Responsive Scan runs at the saved
+   ladder), then **Download Main Page Guide (.md)**.
+3. Search the prompt for `@media` inside fenced CSS blocks and
+   for "Responsive behaviour: media-scoped".
+
+Expected: any responsive gap CSS is wrapped in a scoped
+`@media` block whose rule still starts from `selector`, with
+the exact measured device value. The Responsive behaviour line
+labels the basis honestly: a confirmed authored threshold at
+exactly that value (Source), a target-declared device value
+(user-declared), or a baseline device media query unverified
+for the target. No exact breakpoint is claimed from bounded or
+inferred evidence, and the desktop base value stays a native
+setting. If this capture produced no responsive CSS block, the
+summary media-scoped count is 0 and the responsive differences
+are still recorded as native device settings or labelled
+limitations, never silently absent.
+
+Evidence to note: the media block and its Responsive behaviour
+line, or the summary lines showing zero media-scoped blocks.
+
+### Step 63: Unfillable and reference-only wording
+
+1. In the popup Target Elementor site section, set **Custom CSS
+   availability** to **Unavailable** and click **Save Target
+   Profile**.
+2. Open `http://localhost:8931/layered-backgrounds.html`,
+   click **Capture Page**, then
+   **Download Main Page Guide (.md)**.
+3. Search the prompt for "reference only" and "unfillable".
+4. Afterwards click **Clear Target Profile** so later steps
+   start from the unknown target again.
+
+Expected: gap blocks that carry CSS are reference-only: the
+wording says Custom CSS is not available on the target, do not
+paste the reference CSS into Advanced > Custom CSS, the
+Placement line is marked reference only (do not paste), and a
+native approximation plus an addon alternative are named. Any
+gap with no pasteable CSS is an unfillable block with its
+limitation, the reason no CSS is emitted, and the native
+approximation; there is no empty paste block anywhere. The CSS
+translation summary counts reference-only and unfillable gaps
+separately from emitted blocks.
+
+Evidence to note: one reference-only block and, if present, one
+unfillable block, copied word for word; confirmation the target
+profile was cleared afterwards.
+
+### Step 64: Popup and pill CSS summary parity, CSS QA in the Blueprint
+
+1. Open `http://localhost:8931/gradient-overlay-pseudo.html`
+   and click **Capture Page** in the popup. Read the summary CSS
+   translation line.
+2. Click **Download Main Page Guide (.md)** and read the
+   status line and the refreshed summary CSS translation line.
+3. Click **Download Blueprint** and search the JSON for
+   `css_translations` and `css_counts`.
+4. Without capturing again, click **Show PixelForge Bar** and
+   then **Export Build Guides** in the pill bar, so the pill
+   exports the same stored Blueprint. Read the pill status line.
+
+Expected: after Capture Page the CSS line honestly says
+translation is not recorded yet and claims no count, because
+mapping has not run. After the prompt download, the popup
+status and summary carry the CSS translation line with the real
+counts (CSS blocks, unfillable gaps, sanitization drops), and
+the pill status after exporting the same stored Blueprint
+carries the identical line word for word, with the same counts
+as the prompt CSS translation summary. The Blueprint
+`css_translations` field is recorded with one record per gap
+(limitation, placement, sanitization verdicts, gate state),
+and `capture_qa` includes the css check family with
+`css_counts`; any CSS QA failure also appears as a CSS QA
+limitation in the Blueprint and in the prompt limitations.
+
+Evidence to note: the CSS line before and after the popup
+download and after the pill export, word for word;
+`css_counts` from the Blueprint; any CSS QA limitation lines
+(there should be none on a clean fixture run).
+
+## Phase 5 Asset Library steps (Steps 65-70)
+
+These steps check the Asset Library on the local asset fixtures
+only. Downloads in these steps save fixture files from
+`localhost` to your Downloads folder; no step asks you to
+download from a real third-party site, log in, or submit a
+form. Licence for every fixture file is still shown as unknown,
+because the extension never claims rights.
+
+### Step 65: Asset panel grouping and statuses (rich media)
+
+1. Open `http://localhost:8931/assets-rich-media.html` and
+   click **Capture Page** in the popup, then click
+   **Download Main Page Guide (.md)** so mapping runs.
+2. Reopen the popup and read the **Asset Library** panel: the
+   summary line, the grouped list, and each asset row.
+
+Expected: assets are grouped by Header, page sections, Footer
+and page-level use; each row shows asset id, kind, status,
+usage locations and reuse where an asset appears more than
+once. Remote files show `not_verified` (discovered, not
+downloaded); inline SVG shows `inline_vector`; nothing shows
+`downloaded` before you click a download button. Thumbnails
+are lazy previews; private or token-bearing URLs are never
+previewed. The summary counts match the rows.
+
+Evidence to note: the asset summary line word for word; one
+reused asset row with all its usage locations; any status
+other than `not_verified`/`inline_vector`/`generated_css`/
+`external_embed` before any download click (there should be
+none).
+
+### Step 66: Manifest JSON and CSV export
+
+1. With the Step 65 capture still stored, click
+   **Download Asset Manifest (JSON)**, then
+   **Download Asset Manifest (CSV)**.
+2. Open both files and compare them with the panel.
+
+Expected: the JSON manifest carries schema version, capture
+id, source URL, summary counts, one entry per library asset
+(id, kind, classification, original URL, dimensions, alt,
+used_in locations, variants, download status, provenance with
+licence unknown, suggested Elementor target) plus the excluded
+list with reasons. The CSV has one row per library asset with
+the same ids and statuses. No token values appear in either
+file, and counts reconcile with the panel summary.
+
+Evidence to note: manifest summary counts; one full JSON asset
+entry; the CSV header row and row count.
+
+### Step 67: Per-asset download success and recorded status
+
+1. In the Asset Library panel, click **Download** on one
+   same-origin image asset from the fixture.
+2. Reopen the popup and check that asset row again, then click
+   **Download Blueprint** and search the JSON for that asset id.
+
+Expected: the file saves to Downloads with a sanitized
+filename; the row and the Blueprint record now show status
+`downloaded` with a download record (measured bytes, file
+size, validation result). Other assets stay `not_verified`.
+The downloaded bytes are not inside the Blueprint JSON.
+
+Evidence to note: saved filename and size; the asset record's
+download fields from the Blueprint.
+
+### Step 68: Restricted failure honesty (cross-origin / missing)
+
+1. Open `http://localhost:8931/assets-tracking-hidden.html`,
+   click **Capture Page**, then **Download Main Page
+   Guide (.md)**.
+2. Read the panel: tracking and hidden decorative assets, and
+   any cross-origin asset rows. If a cross-origin asset offers
+   **Download**, click it and read the warning first.
+
+Expected: tracking/hidden decorative assets are in the
+excluded list with reasons, not silently missing and not in
+the library proper. Cross-origin rows carry a hotlink warning
+and licence-unknown note; downloading one asks for
+confirmation first, and a failed fetch records `restricted`
+(or `missing` for a 404) with the real error, never
+`downloaded`, with no silent retry.
+
+Evidence to note: excluded entries with reasons; the exact
+warning text; the recorded status and error after any failed
+download.
+
+### Step 69: Bulk download same-origin only, with skipped list
+
+1. Go back to `http://localhost:8931/assets-rich-media.html`,
+   capture and download the prompt again so a fresh library is
+   stored.
+2. Click **Bulk Download Same-Origin Assets**, read the licence
+   warning, and confirm. Watch the progress line; optionally
+   click **Cancel Bulk Download** partway on a second run.
+
+Expected: the licence warning appears before any file is
+requested. Only same-origin assets download, sequentially,
+with progress; cross-origin assets are skipped and listed with
+reasons. Cancel stops between files and records what already
+finished. Afterwards each asset row shows its real outcome,
+and the summary counts reconcile.
+
+Evidence to note: the licence warning text; progress and
+final bulk result lines; the skipped list.
+
+### Step 70: Prompt Asset Mapping and summary parity
+
+1. With a stored capture, click
+   **Download Main Page Guide (.md)** and search the prompt
+   for "Asset Mapping".
+2. Without capturing again, click **Show PixelForge Bar** and
+   then **Export Build Guides** in the pill bar. Read the pill
+   status line and compare the asset summary line across popup,
+   pill and prompt.
+
+Expected: the Asset Mapping part sits before Limitations,
+grouped by header, sections and footer, each asset with id,
+kind, original URL, alt, dimensions, variants, destination
+instruction (upload your own copy to the Media Library, never
+hotlink), download status and provenance/licence warnings.
+Every asset id in the prompt exists in the Step 66 manifest.
+The asset summary line is identical word for word in popup,
+pill and prompt, and `capture_qa` in the Blueprint includes
+the assets check family with no failures on a clean fixture
+run.
+
+Evidence to note: the asset summary line from all three
+surfaces; one full Asset Mapping entry; any Asset QA
+limitation lines (there should be none on a clean run).
+
+## Phase 6 Export and Build Guides steps (Steps 71-76)
+
+These steps check the four export deliverables on the local
+fixtures only. Filenames carry the captured host and the export
+date, for example
+`pixelforge-localhost-20261210-main-page-guide.md`. The popup
+bundle includes screenshot images of what was visible on the
+captured page; check the bundle before sharing it. Asset files
+are never included in a bundle and never downloaded by
+exporting.
+
+### Step 71: Individual guide downloads and filenames
+
+1. Open a local fixture with a header and footer, click
+   **Capture Page**, then click **Download Main Page Guide
+   (.md)**, **Download Header Guide (.md)** and **Download
+   Footer Guide (.md)** one by one.
+2. Open each file and read the title block and headings.
+
+Expected: three separate Markdown files download with
+host-and-date filenames ending `-main-page-guide.md`,
+`-header-guide.md` and `-footer-guide.md`. The Main Page guide
+has nineteen numbered parts in order, from `01. Source Website
+Analysis` to `19. Final Elementor Build Checklist`, and names
+the sibling guide and manifest filenames. The Header and Footer
+guides each stand alone: Theme Builder instructions, element
+blocks, responsive behaviour, asset subset, screenshot
+references, limitations and their own checklist, with no
+collapsible parts and no "see Part" references to the Main
+Page guide. The popup status line shows the export summary
+with export QA counts.
+
+Evidence to note: the three filenames; the nineteen part
+headings; the export summary line word for word.
+
+### Step 72: Export bundle contents from the popup
+
+1. With the Step 71 capture stored and screenshots captured,
+   click **Download Export Bundle (.zip)**.
+2. Unzip the bundle and list its contents.
+
+Expected: the zip filename ends `-export-bundle.zip` and
+contains the Main Page guide, Header guide, Footer guide,
+asset manifest JSON and asset manifest CSV, plus a
+`screenshots/` folder with one PNG per captured screenshot
+that was stored. No asset image files are inside. Part 17 of
+the Main Page guide names the same `screenshots/` filenames.
+The status line warns that screenshots can show visible page
+content.
+
+Evidence to note: the full zip listing with file sizes; one
+Part 17 screenshot line; the status line.
+
+### Step 73: Pill bundle is metadata-only for screenshots
+
+1. Without capturing again, click **Show PixelForge Bar** and
+   then **Export Build Guides** in the pill bar.
+2. Unzip the downloaded bundle and read Part 17 of its Main
+   Page guide.
+
+Expected: the pill bundle contains the three guides and the
+two manifest files and no `screenshots/` folder, because the
+pill runs in the page and cannot read the extension screenshot
+store. Part 17 states the screenshot bytes are stored in the
+extension IndexedDB on the capture device and that the popup
+bundle can include them. The pill status line shows the same
+export summary counts as the popup, labelled metadata-only.
+
+Evidence to note: the pill bundle listing; the Part 17
+availability wording; the pill status line.
+
+### Step 74: Absent header and footer stub guides
+
+1. Open a local fixture with no header and no footer (or
+   capture only a body section), then download the Header
+   Guide and Footer Guide.
+
+Expected: both files still download. Each is an honest stub:
+it states the header or footer was Not Detected, explains how
+to capture one with **Scan Header** / **Scan Footer** or the
+section picker, and contains no invented element blocks or
+Theme Builder build steps presented as fact. Target honesty,
+limitations and a capture-and-re-export checklist are present.
+
+Evidence to note: both stub title blocks and Not Detected
+lines; confirmation that no widget blocks appear.
+
+### Step 75: Export QA failure visibility
+
+1. Export from any stored capture and read the export summary
+   in the popup status line and Part 18 of the Main Page
+   guide.
+
+Expected: on a clean fixture the summary shows export QA
+passing with zero failures. If any export QA check fails, the
+download still happens, the status line is shown as an error
+naming the failure count, and Part 18 lists the failed checks
+by name. A failure is never hidden and never silently blocks
+the export.
+
+Evidence to note: the export QA counts from the status line
+and Part 18; any failed check names (none expected on a clean
+run).
+
+### Step 76: Manifest integration and asset reference resolution
+
+1. From the Step 72 bundle, open the asset manifest JSON and
+   CSV and compare them with Part 12 of the Main Page guide
+   and the asset subsets in the Header and Footer guides.
+
+Expected: manifest filenames end `-asset-manifest.json` and
+`-asset-manifest.csv`. Every asset id named in any guide
+exists in the manifest, including excluded entries with
+reasons. Header and Footer guides list only their own grouped
+assets, with reused assets cross-referenced to the manifest
+instead of duplicated silently. Download statuses match the
+Asset Library panel; nothing claims `downloaded` without a
+recorded download. No token values appear in any file.
+
+Evidence to note: manifest summary counts; one reused asset
+cross-reference; confirmation that guide asset ids resolve.
 
 ## How to report a failure (Failure report template)
 

@@ -13,6 +13,11 @@
  * "Capture QA:") and in confidence_summary.not_detected (kind
  * "capture-qa"), so an export cannot hide it (R3).
  *
+ * Phase 5 Group K1 adds the assets family (group "assets",
+ * computed by the asset-library core at mapping time, preserved
+ * across refreshes, failures mirrored with the "Asset QA:"
+ * prefix and confidence kind "asset-qa").
+ *
  * Status vocabulary is exactly pass / fail / not-applicable.
  * not-applicable is used only where the thing checked genuinely
  * does not exist yet for this capture (for example screenshots
@@ -671,9 +676,10 @@
           'recommends a scoped media query without a confirmed ' +
           'authored threshold');
       }
-      if (m.css_generated) {
+      if (m.css_generated && !m.css_translation_id) {
         exactProblems.push('elementor_mappings[' + i + '] claims ' +
-          'CSS was generated in Phase 2');
+          'CSS was generated but names no Phase 4 translation ' +
+          'record for it');
       }
     });
     if (exactProblems.length) {
@@ -1043,7 +1049,9 @@
     var mappingChecks = blueprint.capture_qa &&
       Array.isArray(blueprint.capture_qa.checks)
       ? blueprint.capture_qa.checks.filter(function (check) {
-          return check.group === 'mapping';
+          return check.group === 'mapping' ||
+            check.group === 'css' ||
+            check.group === 'assets';
         }) : [];
     var checks = qaCaptureChecks(blueprint)
       .concat(qaMeasurementChecks(blueprint))
@@ -1053,8 +1061,15 @@
     checks.forEach(function (check) { counts[check.status]++; });
     var mappingCounts = { pass: 0, fail: 0,
       'not-applicable': 0 };
+    var cssCounts = { pass: 0, fail: 0,
+      'not-applicable': 0 };
+    var assetCounts = { pass: 0, fail: 0,
+      'not-applicable': 0 };
     mappingChecks.forEach(function (check) {
-      mappingCounts[check.status]++;
+      if (check.group === 'css') cssCounts[check.status]++;
+      else if (check.group === 'assets') {
+        assetCounts[check.status]++;
+      } else mappingCounts[check.status]++;
     });
     return {
       status: counts.fail ? 'fail' : 'pass',
@@ -1067,9 +1082,17 @@
         'conditions, partial honesty, open states and privacy. ' +
         'Mapping checks (v4 section 24.3, Phase 3 Group L) are ' +
         'computed by the mapper at mapping time and preserved ' +
-        'here across capture refreshes.',
+        'here across capture refreshes. CSS checks (v4 24.3 ' +
+        'and 24.4 CSS parts, Phase 4 Group J) are computed ' +
+        'the same way and preserved the same way. Asset ' +
+        'checks (Phase 5 Group K1, v4 24.4 asset parts) are ' +
+        'computed from the asset library records at mapping ' +
+        'time and preserved across capture refreshes the ' +
+        'same way.',
       counts: counts,
       mapping_counts: mappingCounts,
+      css_counts: cssCounts,
+      asset_counts: assetCounts,
       checks: checks
     };
   }
@@ -1086,11 +1109,15 @@
     blueprint.limitations = (blueprint.limitations || []).filter(
       function (line) {
         return line.indexOf('Capture QA:') !== 0 &&
-          line.indexOf('Mapping QA:') !== 0;
+          line.indexOf('Mapping QA:') !== 0 &&
+          line.indexOf('CSS QA:') !== 0 &&
+          line.indexOf('Asset QA:') !== 0;
       });
     failures.forEach(function (check) {
       blueprint.limitations.push(
         (check.group === 'mapping' ? 'Mapping QA: '
+          : check.group === 'css' ? 'CSS QA: '
+          : check.group === 'assets' ? 'Asset QA: '
           : 'Capture QA: ') + check.id +
         ' failed - ' + check.detail);
     });
@@ -1099,14 +1126,20 @@
       summary.not_detected = summary.not_detected.filter(
         function (rec) {
           return rec.kind !== 'capture-qa' &&
-            rec.kind !== 'mapping-qa';
+            rec.kind !== 'mapping-qa' &&
+            rec.kind !== 'css-qa' &&
+            rec.kind !== 'asset-qa';
         });
       failures.forEach(function (check) {
         summary.not_detected.push({
           kind: check.group === 'mapping' ? 'mapping-qa'
+            : check.group === 'css' ? 'css-qa'
+            : check.group === 'assets' ? 'asset-qa'
             : 'capture-qa',
           label: 'Not Detected',
           reason: (check.group === 'mapping' ? 'Mapping QA check '
+            : check.group === 'css' ? 'CSS QA check '
+            : check.group === 'assets' ? 'Asset QA check '
             : 'QA check ') + check.id + ' failed: ' + check.detail,
           count: 1,
           affects_reconstruction: true,
@@ -1118,9 +1151,53 @@
   }
   /* PF-QA-COPY-END */
 
+  /* Phase 5 Group K1: the assets QA family itself lives in the
+   * pure asset-library core (assetQaChecks), because capture.js
+   * runs in page context without that module and the library
+   * records only exist after mapping. The mapper merges the
+   * family at mapping time; buildCaptureQa above preserves it
+   * across capture refreshes and applyCaptureQa mirrors its
+   * failures like the mapping and CSS families.
+   * refreshAssetQa recomputes the family from the current
+   * records (for example after a recorded download outcome)
+   * and re-applies the mirrors, pruning stale failures. */
+  function assetLibraryCore() {
+    if (root && root.PixelForgeAssets) return root.PixelForgeAssets;
+    if (typeof require === 'function' &&
+        typeof module !== 'undefined' && module &&
+        module.exports) {
+      try { return require('./asset-library.js'); }
+      catch (e) { return null; }
+    }
+    return null;
+  }
+
+  function assetQaChecks(blueprint) {
+    var core = assetLibraryCore();
+    return core && core.assetQaChecks
+      ? core.assetQaChecks(blueprint) : [];
+  }
+
+  function refreshAssetQa(blueprint) {
+    var core = assetLibraryCore();
+    if (!blueprint || !core || !core.assetQaChecks) return null;
+    var fresh = core.assetQaChecks(blueprint);
+    var existing = blueprint.capture_qa &&
+      Array.isArray(blueprint.capture_qa.checks)
+      ? blueprint.capture_qa.checks.filter(function (check) {
+          return check.group !== 'assets';
+        }) : [];
+    blueprint.capture_qa = Object.assign({},
+      blueprint.capture_qa || {},
+      { checks: existing.concat(fresh) });
+    return applyCaptureQa(blueprint);
+  }
+
   var PixelForgeCaptureQa = {
     buildCaptureQa: buildCaptureQa,
-    applyCaptureQa: applyCaptureQa
+    applyCaptureQa: applyCaptureQa,
+    assetQaChecks: assetQaChecks,
+    refreshAssetQa: refreshAssetQa
   };
 
   if (root) root.PixelForgeCaptureQa = PixelForgeCaptureQa;
