@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Accordion</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+main{max-width:820px;margin:0 auto;padding:64px 24px}
+h1{font-size:38px}
+.faq details{border:1px solid #dbe4ee;border-radius:14px;margin-bottom:14px;
+ background:#fff}
+.faq summary{cursor:pointer;font-weight:700;font-size:18px;padding:20px 24px;
+ list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq details p{margin:0;padding:0 24px 22px;line-height:1.65;color:#3c4a63}
+.accordion{margin-top:48px;border-top:1px solid #dbe4ee}
+.accordion button{width:100%;text-align:left;background:none;border:0;
+ border-bottom:1px solid #dbe4ee;padding:20px 4px;font:inherit;font-weight:700;
+ font-size:18px;cursor:pointer}
+.panel{display:none;padding:4px 4px 22px;line-height:1.65;color:#3c4a63}
+.panel.open{display:block}
+
+</style>
+</head>
+<body data-fixture="accordion">
+
+<main>
+<h1>Accordion fixture</h1>
+<section class="faq" aria-label="Frequently asked questions">
+  <details open><summary>How long does a website take?</summary>
+    <p>This first item starts open, so its answer is visible at capture time.</p></details>
+  <details><summary>What do you need from us?</summary>
+    <p>Closed items keep their answer in the DOM but not visible.</p></details>
+  <details><summary>Do you offer support after launch?</summary>
+    <p>A third closed item completes the pattern.</p></details>
+</section>
+<div class="accordion">
+  <button type="button" aria-expanded="true">Button accordion, open panel</button>
+  <div class="panel open"><p>Panel controlled by a button, currently open.</p></div>
+  <button type="button" aria-expanded="false">Button accordion, closed panel</button>
+  <div class="panel"><p>Panel controlled by a button, currently closed and display:none.</p></div>
+</div>
+</main>
+</body>
+</html>

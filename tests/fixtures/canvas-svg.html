@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Canvas and SVG</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+main{max-width:900px;margin:0 auto;padding:64px 24px;line-height:1.65}
+h1{font-size:38px}h2{font-size:26px;margin-top:48px}
+canvas{border:2px solid #14213d;border-radius:14px;display:block;background:#eef4f8}
+.icon-row{display:flex;gap:26px;align-items:center}
+.logo-svg{width:220px;height:auto;display:block}
+
+</style>
+</head>
+<body data-fixture="canvas-svg">
+
+<main>
+<h1>Canvas and SVG fixture</h1>
+<h2>Canvas drawing</h2>
+<canvas id="chart" width="640" height="300" role="img"
+  aria-label="Bar chart drawn on canvas"></canvas>
+<h2>Inline SVG logo and icons</h2>
+<svg class="logo-svg" viewBox="0 0 220 60" role="img" aria-label="Fixture logo">
+  <rect x="2" y="8" width="44" height="44" rx="10" fill="#14213d"></rect>
+  <circle cx="24" cy="30" r="11" fill="#fca311"></circle>
+  <text x="58" y="40" font-family="Arial" font-size="26" font-weight="700"
+        fill="#14213d">Fixture</text>
+</svg>
+<div class="icon-row">
+  <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z" fill="#fca311"></path>
+  </svg>
+  <svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 12.5l5 5L20 6.5" fill="none" stroke="#116b3a" stroke-width="3"></path>
+  </svg>
+  <span>Icon-size inline SVGs next to text.</span>
+</div>
+</main>
+<script>
+  var ctx = document.getElementById('chart').getContext('2d');
+  var bars = [90, 150, 120, 210, 175, 240];
+  ctx.fillStyle = '#0b6e99';
+  bars.forEach(function (height, i) {
+    ctx.fillRect(50 + i * 95, 280 - height, 58, height);
+  });
+</script>
+</body>
+</html>

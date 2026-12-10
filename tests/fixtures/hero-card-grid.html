@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Hero and card grid</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+.hero{padding:88px 24px 72px;background:#eef4f8;text-align:center}
+.hero h1{font-size:52px;line-height:1.08;margin:0 0 18px}
+.hero p{font-size:19px;line-height:1.55;max-width:640px;margin:0 auto 30px;color:#3c4a63}
+.cta{display:inline-block;background:#fca311;color:#14213d;font-weight:700;
+ padding:15px 32px;border-radius:999px;text-decoration:none}
+.services{padding:72px 24px;max-width:1200px;margin:0 auto}
+.services h2{font-size:36px;margin:0 0 36px;text-align:center}
+.card-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.card{background:#fff;border:1px solid #dbe4ee;border-radius:16px;padding:22px;
+ box-shadow:0 8px 24px rgba(20,33,61,.08)}
+.card img{width:100%;height:170px;object-fit:cover;border-radius:10px;display:block}
+.card h3{font-size:22px;margin:18px 0 10px}
+.card p{line-height:1.6;color:#3c4a63;margin:0 0 16px}
+.card a{color:#0b6e99;font-weight:700;text-decoration:none}
+@media (max-width:760px){.card-grid{grid-template-columns:1fr}.hero h1{font-size:36px}}
+
+</style>
+</head>
+<body data-fixture="hero-card-grid">
+
+<section class="hero">
+  <h1>We build fast, responsive websites</h1>
+  <p>A supporting sentence that explains the offer in one breath and gives
+  the hero text block a realistic measure and line height.</p>
+  <a class="cta" href="#services">Start a project</a>
+</section>
+<section class="services" id="services">
+  <h2>Services</h2>
+  <div class="card-grid">
+    <article class="card"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='360'%3E%3Crect width='600' height='360' fill='%234da6c8'/%3E%3C/svg%3E" alt="Alpha service illustration">
+      <h3>Alpha</h3><p>First card body text with enough words to wrap onto
+      a second line at card width.</p><a href="#alpha">Learn more</a></article>
+    <article class="card"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='360'%3E%3Crect width='600' height='360' fill='%234da6c8'/%3E%3C/svg%3E" alt="Beta service illustration">
+      <h3>Beta</h3><p>Second card body text, same structure as its siblings
+      so the card-group pattern is unambiguous.</p><a href="#beta">Learn more</a></article>
+    <article class="card"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='360'%3E%3Crect width='600' height='360' fill='%234da6c8'/%3E%3C/svg%3E" alt="Gamma service illustration">
+      <h3>Gamma</h3><p>Third card body text completing the repeated pattern
+      of image, heading, paragraph and link.</p><a href="#gamma">Learn more</a></article>
+  </div>
+</section>
+</body>
+</html>

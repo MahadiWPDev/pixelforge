@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Long text truncation</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+main{max-width:760px;margin:0 auto;padding:64px 24px;line-height:1.8}
+h1{font-size:38px}
+p{font-size:18px}
+
+</style>
+</head>
+<body data-fixture="long-text">
+
+<main>
+<h1>Long text fixture</h1>
+<p id="long-paragraph">This paragraph is deliberately far longer than five hundred characters so that text capture truncation can be observed and, after Group E, flagged honestly instead of silently cut. A real page carries long-form copy like this in blog posts, service descriptions, terms pages and case studies, and the Blueprint must say when stored text is only the beginning of what the page shows. The sentence keeps going with ordinary words about design, layout, spacing, typography and content structure until it comfortably passes the limit and keeps going a little further, because a fixture that only just crosses the boundary cannot distinguish an off-by-one error from correct behaviour, and the extra length also gives the truncation flag a known expected length.</p>
+<p>Short closing paragraph after the long one.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,4533 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "pixelforge/blueprint.schema.json",
+  "title": "PixelForge Design Blueprint (schema_version 1.0, additive Phase 1 fields)",
+  "description": "Owner decision D1 (2026-12-10): Phase 1 fields are additive under schema_version \"1.0\"; old-shape and new-shape 1.0 Blueprints are both accepted, a future additive 1.x is accepted, a breaking 2.x is not. Derived placeholders (elementor_environment, elementor_knowledge_version, mapping_decisions, css_translations, exports) are present-but-labelled unverified/not-yet-produced until Phases 3/4/6 fill them, so raw capture evidence stays visibly separate from derived decisions. Evidence labels are exactly Source / Measured / Inferred / Not Detected (v4 section 17); confidence levels are exactly High / Medium / Low / Not Detected (v4 section 18). See schemas/README.md for the evidence attachment design and counting method. additionalProperties is true at most levels because the 1.x line is additive by design; required keys and types are the contract. Groups D/E/F (2026-12-10): capture_status/capture_record (progress, cancellation, scroll honesty, cap counts, hidden inventory), per-component selector_evidence/child_ids/depth, allowlisted attributes, accessible_name, media candidates, background layers, expanded computed styles. Computed-value normalization (F6): values stored exactly as the browser reports them (trimmed only), including none/auto/normal/transparent/rgba(0, 0, 0, 0)/zero; a property absent from styles means Not Detected, never an implied zero or none. Margin/padding/border-radius shorthands are convenience copies; per-side/per-corner longhands are authoritative. Groups G/H/I (2026-12-10): authored CSS capture with media-query context, origin, cascade order, conflicts and coverage/truncation flags (inline style in the base capture, matched rules only via the opt-in high-fidelity pass); per-component box_model and geometry with spacing attribution and caveats; filled page_geometry; container layout classification, flex/grid item rules, alignment summaries and repeated-pattern exceptions. Computed values are Measured and are never presented as authored declarations; authored values are Source; layout classification, summaries, visual-space attribution and conflict winners are Inferred. Groups J/K/L (2026-12-10): section records completed to v4 5.5 (suggested_name/name_basis, boundary with confidence, dom_root, dimensions, per-side margin/padding, gap, layout direction, alignment, content width, background + background_analysis, border/per-corner radius, shadow, position/overflow, child_ids, screenshot/responsive/interaction slots explicit null + Not Detected until Groups P/Phase 2/Group O, mapping_recommendation); component detail record to v4 5.6 in compact array forms; full pseudo-element capture with classification, asset references and checked-absent vs not-inspected honesty (pseudo_status); design tokens with occurrence samples, spacing scale + exceptions, widths, section paddings, button/icon tokens, colour roles and type scale; filled fonts inventory with source classification; per-section background/decorative analysis with parsed gradient stops, overlay and pattern classification. Groups M/N/O (2026-12-10): ranked header/footer detection with candidates and chosen confidence (landmark_detection, section.selection.detection, user-override disagreement), header/footer structure records (logo, navigation levels/dropdown/mega/mobile toggle/CTAs; footer columns/link groups/copyright/social/newsletter), open shadow roots walked with the same caps/privacy and possible-closed hosts labelled Not Detected, iframes record-only for same- and cross-origin (D7, origin class from the src URL, interior never read), canvas/WebGL presence not-reconstructable, inline SVG size/viewBox/role with markup only when small and script-free else an asset reference, video playback attributes, third-party overlay inventory separate from sections, and the filled interactions inventory (dropdowns, mega menus, accordions, tabs, carousels with active slide, modals/drawers, mobile nav, sticky, scroll-triggered, animation/transition evidence, library presence only, hover/focus/active tested-or-not state records). Nothing is clicked, opened or advanced by capture. Groups P/Q (2026-12-10): screenshot engine (viewport via captureVisibleTab, header/section/footer scroll-and-crop with marked seams and sticky interference or CDP clip when high-fidelity is on, full-page CDP beyond-viewport only with high-fidelity and an honest Not Detected standard fallback), normalization record (fonts/images wait with timeout, load failures, animation state recorded not frozen, carousel active slide, visible overlays named, only PixelForge own UI masked and recorded), screenshot bytes and the Blueprint in IndexedDB with budget/quota degradation to downscaled or metadata-only entries, every failed shot a Not Detected entry with reason; privacy hardening (D5 token-bearing URL parameters stripped everywhere URLs are recorded with counts in capture_record.privacy, visible email/phone kept as design content, form values/hidden/password/autocomplete contents never read, clear-capture retention control). Groups R/S (2026-12-10): capture_qa self-checks (v4 24.1 capture checks and 24.2 measurement checks, each pass/fail/not-applicable) computed at the end of capture and refreshed after the screenshot, responsive and high-fidelity merges; every failure also appears in limitations and in confidence_summary.not_detected so exports cannot hide it. Responsive-difference checks stay Phase 2.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "capture_id",
+    "source",
+    "capture_status",
+    "capture_record",
+    "capture_environment",
+    "viewports",
+    "design_tokens",
+    "page_geometry",
+    "fonts",
+    "interactions",
+    "screenshots",
+    "assets",
+    "header",
+    "footer",
+    "pages",
+    "elementor_environment",
+    "elementor_knowledge_version",
+    "mapping_decisions",
+    "css_translations",
+    "exports",
+    "confidence_summary",
+    "capture_qa",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$",
+      "description": "Additive 1.x line (D1). Capture writes \"1.0\"."
+    },
+    "capture_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "object",
+      "required": [
+        "url",
+        "title"
+      ],
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "capture_environment": {
+      "$ref": "#/$defs/captureEnvironment"
+    },
+    "viewports": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/viewport"
+      },
+      "description": "Base capture viewport first. Measured evidence values were measured at capture_environment.viewport unless an evidence entry says otherwise."
+    },
+    "design_tokens": {
+      "$ref": "#/$defs/designTokens"
+    },
+    "page_geometry": {
+      "$ref": "#/$defs/pageGeometry",
+      "description": "Filled in Group H (page geometry, sticky/fixed, overlap, overflow, consistency)."
+    },
+    "fonts": {
+      "$ref": "#/$defs/fonts",
+      "description": "Filled in Group L (L5): families/weights used, declared @font-face, stylesheet links, document.fonts, source classification. No font files downloaded."
+    },
+    "interactions": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/interactions"
+        },
+        {
+          "$ref": "#/$defs/notCapturedContainer"
+        }
+      ],
+      "description": "Filled in Group O: interaction/motion inventory with trigger, current state, duration/transition, tested-or-not and evidence per item. The not-captured container shape remains valid for old-shape Blueprints."
+    },
+    "overlays": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/overlays"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "N5 third-party overlay inventory (cookie banner, chat, modal/drawer, toast), separate from page sections; overlays are never hidden or removed from the source page."
+    },
+    "landmark_detection": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/landmarkDetection"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "M1 ranked header/footer candidates and the chosen one with confidence; null for section captures."
+    },
+    "screenshots": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/screenshots"
+        },
+        {
+          "$ref": "#/$defs/notCapturedContainer"
+        }
+      ],
+      "description": "Filled by the Group P screenshot pass: viewport/header/section/footer/full-page entries with method, crop, normalization reference and IndexedDB storage reference or Not Detected reason. Image bytes are never in the Blueprint JSON. The not-captured container shape remains valid before the pass runs and for old-shape Blueprints."
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/asset"
+      }
+    },
+    "header": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/section"
+        }
+      ]
+    },
+    "footer": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/section"
+        }
+      ]
+    },
+    "pages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "source_path",
+          "sections"
+        ],
+        "properties": {
+          "source_path": {
+            "type": "string"
+          },
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/section"
+            }
+          }
+        },
+        "additionalProperties": true
+      }
+    },
+    "elementor_environment": {
+      "$ref": "#/$defs/derivedPlaceholder",
+      "description": "Derived/unverified until Phase 3 target-environment detection. Never captured evidence."
+    },
+    "elementor_knowledge_version": {
+      "$ref": "#/$defs/derivedPlaceholder",
+      "description": "Derived/unverified until Phase 3."
+    },
+    "mapping_decisions": {
+      "$ref": "#/$defs/derivedPlaceholder",
+      "description": "Derived in Phase 3/4. Per-component elementor_mapping strings are hints only."
+    },
+    "css_translations": {
+      "$ref": "#/$defs/derivedPlaceholder",
+      "description": "Derived in Phase 4."
+    },
+    "exports": {
+      "$ref": "#/$defs/derivedPlaceholder",
+      "description": "Produced in Phase 6."
+    },
+    "confidence_summary": {
+      "$ref": "#/$defs/confidenceSummary"
+    },
+    "capture_qa": {
+      "$ref": "#/$defs/captureQa",
+      "description": "Group R capture/measurement QA self-checks (v4 24.1/24.2). Refreshed after each pass merge; failures mirrored into limitations and confidence_summary.not_detected."
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Generated from what actually happened during capture (caps, hidden/unreachable content, passes not run), not a fixed string list."
+    },
+    "responsive_capture": {
+      "type": "object",
+      "description": "Added by the responsive debugger pass when it runs.",
+      "additionalProperties": true
+    },
+    "hifi_capture": {
+      "$ref": "#/$defs/hifiCapture",
+      "description": "Added by the optional high-fidelity CDP pass when it runs, fails or is cancelled (Group G)."
+    },
+    "capture_status": {
+      "type": "string",
+      "enum": [
+        "complete",
+        "partial",
+        "cancelled"
+      ],
+      "description": "D3: complete only when the capture actually finished; a cancelled capture is stored explicitly cancelled/partial, never as complete."
+    },
+    "capture_record": {
+      "$ref": "#/$defs/captureRecord"
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "evidenceLabel": {
+      "type": "string",
+      "enum": [
+        "Source",
+        "Measured",
+        "Inferred",
+        "Not Detected"
+      ],
+      "description": "Exactly these four labels (v4 section 17). Source: read from authored rules, DOM attributes or explicit page data. Measured: rendered geometry or computed style observed at the capture viewport. Inferred: derived by classification/reasoning. Not Detected: sought but unavailable, always with a reason."
+    },
+    "evidenceEntry": {
+      "description": "String shorthand for a plain label; object form when a reason, kind or note must travel with the label (Not Detected reasons, derived-hint marking).",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        {
+          "type": "object",
+          "required": [
+            "label"
+          ],
+          "properties": {
+            "label": {
+              "$ref": "#/$defs/evidenceLabel"
+            },
+            "reason": {
+              "type": "string"
+            },
+            "kind": {
+              "type": "string"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      ]
+    },
+    "evidenceMap": {
+      "type": "object",
+      "description": "Per-component/section evidence map keyed by value group (tag, text, bbox, styles, type, authored_styles, elementor_mapping, ...), not a wrapper around every value. See schemas/README.md.",
+      "additionalProperties": {
+        "$ref": "#/$defs/evidenceEntry"
+      }
+    },
+    "confidenceLevel": {
+      "type": "string",
+      "enum": [
+        "High",
+        "Medium",
+        "Low",
+        "Not Detected"
+      ],
+      "description": "v4 section 18. Source -> High; Measured -> Medium (High when corroborated by a repeat pass); Inferred -> Medium only with a strong heuristic (>= 0.85), otherwise Low; Not Detected -> Not Detected. The numeric classifier heuristic is an input only, never a standalone precision claim."
+    },
+    "bbox": {
+      "type": "object",
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": true
+    },
+    "captureEnvironment": {
+      "type": "object",
+      "required": [
+        "mode",
+        "captured_at",
+        "viewport",
+        "device_pixel_ratio",
+        "high_fidelity",
+        "responsive_pass",
+        "extension_version",
+        "browser"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "full",
+            "section",
+            "header",
+            "footer"
+          ],
+          "description": "header/footer modes arrive with Group D5; the enum already reserves them."
+        },
+        "captured_at": {
+          "type": "string",
+          "minLength": 1
+        },
+        "viewport": {
+          "type": "object",
+          "required": [
+            "width",
+            "height"
+          ],
+          "properties": {
+            "width": {
+              "type": "number"
+            },
+            "height": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": true
+        },
+        "device_pixel_ratio": {
+          "type": "number"
+        },
+        "high_fidelity": {
+          "type": "string",
+          "enum": [
+            "not-run",
+            "captured",
+            "failed"
+          ],
+          "description": "Updated by the popup/hifi pass so the record matches reality."
+        },
+        "responsive_pass": {
+          "type": "string",
+          "enum": [
+            "not-run",
+            "captured",
+            "failed"
+          ]
+        },
+        "screenshots_pass": {
+          "type": "string",
+          "enum": [
+            "not-run",
+            "captured",
+            "partial",
+            "failed"
+          ],
+          "description": "Group P screenshot pass state, updated by the engine so the record matches reality. Optional for old-shape Blueprints."
+        },
+        "extension_version": {
+          "type": "string",
+          "description": "Stays 0.0.02 throughout Phase 1."
+        },
+        "browser": {
+          "type": "object",
+          "required": [
+            "name",
+            "major_version"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "major_version": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "description": "Minimal reproducibility identification only: engine family + major version. No full user-agent string, no personal data."
+        }
+      },
+      "additionalProperties": true
+    },
+    "viewport": {
+      "type": "object",
+      "required": [
+        "name",
+        "width"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "device_pixel_ratio": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "designTokens": {
+      "type": "object",
+      "required": [
+        "colors",
+        "color_roles",
+        "typography",
+        "type_scale",
+        "spacing",
+        "spacing_exceptions",
+        "widths",
+        "section_paddings",
+        "buttons",
+        "icons",
+        "icon_family",
+        "shadows",
+        "radius"
+      ],
+      "properties": {
+        "colors": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "color_roles": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/colorRole"
+          }
+        },
+        "typography": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "type_scale": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "spacing": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/token"
+          },
+          "description": "L1 recurring spacing values (count >= 3) sorted by value; one-off values are spacing_exceptions, never forced into a tidy scale."
+        },
+        "spacing_exceptions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "widths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "section_paddings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "buttons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "icons": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "icon_family": {
+          "$ref": "#/$defs/iconFamily"
+        },
+        "shadows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "radius": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/token"
+          }
+        }
+      },
+      "additionalProperties": true,
+      "description": "L1-L4 design tokens. Every token carries count + capped occurrence samples ({component_id, section_id}); grouping/roles are Inferred from Measured styles."
+    },
+    "token": {
+      "type": "object",
+      "required": [
+        "count",
+        "evidence"
+      ],
+      "properties": {
+        "count": {
+          "type": "number"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceEntry"
+        },
+        "occurrences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "description": "Capped sample locations; count is the full occurrence count."
+        }
+      },
+      "additionalProperties": true,
+      "description": "Frequency/role tokens are Inferred from Measured styles."
+    },
+    "asset": {
+      "type": "object",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string"
+        },
+        "alt": {
+          "type": "string"
+        },
+        "family": {
+          "type": "string"
+        },
+        "context": {
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceEntry"
+        },
+        "id": {
+          "type": "string",
+          "description": "K3 asset id (asset-N), referenced from component.asset_refs and pseudo asset_refs."
+        },
+        "usage": {
+          "type": "string"
+        },
+        "component_id": {
+          "type": "string"
+        },
+        "pseudo": {
+          "type": "string",
+          "enum": [
+            "before",
+            "after"
+          ]
+        }
+      },
+      "additionalProperties": true
+    },
+    "notCapturedContainer": {
+      "type": "object",
+      "required": [
+        "status",
+        "evidence",
+        "reason"
+      ],
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceEntry"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true,
+      "description": "Explicit empty structure for a capture-side field a later group fills (B3). status is not-captured until then; evidence is Not Detected with the reason."
+    },
+    "derivedPlaceholder": {
+      "type": "object",
+      "required": [
+        "status",
+        "kind",
+        "evidence",
+        "reason"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "unverified",
+            "not-yet-produced"
+          ]
+        },
+        "kind": {
+          "const": "derived"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceEntry"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "value": {},
+        "items": {
+          "type": "array"
+        }
+      },
+      "additionalProperties": true,
+      "description": "Present-but-labelled derived placeholder (B4/D1). kind derived marks it as never captured evidence."
+    },
+    "notDetectedRecord": {
+      "type": "object",
+      "required": [
+        "kind",
+        "label",
+        "reason",
+        "count",
+        "affects_reconstruction",
+        "examples"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "const": "Not Detected"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "count": {
+          "type": "number",
+          "minimum": 0
+        },
+        "affects_reconstruction": {
+          "type": "boolean"
+        },
+        "partially_resolved": {
+          "type": "boolean"
+        },
+        "examples": {
+          "type": "array",
+          "description": "Capped example list. Examples never carry hidden text or form field names/values.",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "labelCounts": {
+      "type": "object",
+      "required": [
+        "Source",
+        "Measured",
+        "Inferred",
+        "Not Detected"
+      ],
+      "properties": {
+        "Source": {
+          "type": "number",
+          "minimum": 0
+        },
+        "Measured": {
+          "type": "number",
+          "minimum": 0
+        },
+        "Inferred": {
+          "type": "number",
+          "minimum": 0
+        },
+        "Not Detected": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "levelCounts": {
+      "type": "object",
+      "required": [
+        "High",
+        "Medium",
+        "Low",
+        "Not Detected"
+      ],
+      "properties": {
+        "High": {
+          "type": "number",
+          "minimum": 0
+        },
+        "Medium": {
+          "type": "number",
+          "minimum": 0
+        },
+        "Low": {
+          "type": "number",
+          "minimum": 0
+        },
+        "Not Detected": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "confidenceSummary": {
+      "type": "object",
+      "required": [
+        "counting_method",
+        "overall",
+        "per_section",
+        "not_detected"
+      ],
+      "properties": {
+        "counting_method": {
+          "type": "string"
+        },
+        "overall": {
+          "type": "object",
+          "required": [
+            "component_count",
+            "by_label",
+            "by_level"
+          ],
+          "properties": {
+            "component_count": {
+              "type": "number",
+              "minimum": 0
+            },
+            "by_label": {
+              "$ref": "#/$defs/labelCounts"
+            },
+            "by_level": {
+              "$ref": "#/$defs/levelCounts"
+            }
+          },
+          "additionalProperties": true
+        },
+        "per_section": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "section_id",
+              "type",
+              "component_count",
+              "by_label",
+              "by_level"
+            ],
+            "properties": {
+              "section_id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "component_count": {
+                "type": "number",
+                "minimum": 0
+              },
+              "by_label": {
+                "$ref": "#/$defs/labelCounts"
+              },
+              "by_level": {
+                "$ref": "#/$defs/levelCounts"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "not_detected": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/notDetectedRecord"
+          },
+          "description": "Aggregate Not Detected records that affect reconstruction (affects_reconstruction true)."
+        }
+      },
+      "additionalProperties": true,
+      "description": "by_label counts evidence entries on sections and components; by_level counts component confidence_level values; aggregate Not Detected records are listed separately and not double-counted."
+    },
+    "component": {
+      "type": "object",
+      "description": "Component record (v4 sections 5.6/23). Required keys are what capture writes today plus Phase 1 evidence/confidence_level; optional keys reserve the later-group fields (selector evidence Group E, box model Group H, layout rules Group I, authored styles Group G, responsive variations Phase 2, interaction states Group O, asset references Group E/K) so consumers can rely on the names before they are filled.",
+      "required": [
+        "id",
+        "type",
+        "tag",
+        "role",
+        "parent_id",
+        "class_names",
+        "text",
+        "href",
+        "bbox",
+        "styles",
+        "confidence",
+        "confidence_level",
+        "elementor_mapping",
+        "evidence",
+        "children",
+        "child_ids",
+        "depth",
+        "selector_evidence",
+        "attributes",
+        "box_model",
+        "geometry",
+        "detail",
+        "pseudo_status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Stable capture-local id (cmp-N, order-based)."
+        },
+        "type": {
+          "type": "string",
+          "description": "Classifier type; evidence Inferred."
+        },
+        "tag": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "description": "Explicit role attribute is Source; tag-derived role is Inferred."
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "child_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "E1 child component ids, consistent with children and their parent_id."
+        },
+        "depth": {
+          "type": "number",
+          "minimum": 0,
+          "description": "E1 depth below the section root (root = 0)."
+        },
+        "selector_evidence": {
+          "type": "string",
+          "description": "E1 DOM path (tag[#id][:nth-of-type(n)] segments from body) that re-finds the element. cmp-N ids are capture-local and order-based; this path is the cross-pass anchor."
+        },
+        "class_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "text": {
+          "type": "string",
+          "description": "E5 own text only (direct text nodes; leaf textContent fallback), whitespace-collapsed, capped at 500 chars with text_truncated flag. Descendant text lives on descendants."
+        },
+        "text_truncated": {
+          "type": "boolean"
+        },
+        "href": {
+          "type": "string",
+          "description": "Link href for anchors (Source); empty string placeholder for non-links, which carry no href evidence entry."
+        },
+        "src": {
+          "type": "string"
+        },
+        "alt": {
+          "type": "string"
+        },
+        "poster": {
+          "type": "string"
+        },
+        "bbox": {
+          "$ref": "#/$defs/bbox"
+        },
+        "box_model": {
+          "$ref": "#/$defs/boxModel"
+        },
+        "layout_rules": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
+        "styles": {
+          "type": "object",
+          "description": "Computed styles (Group F expanded set incl. per-side margin/padding, per-corner radius, typography, background, border/shadow, flex/grid, positioning, transition/animation summaries); evidence Measured at the capture viewport. Normalization (F6): values exactly as the browser reports them incl. none/auto/transparent/zero; absence means Not Detected.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "authored_styles": {
+          "type": [
+            "object",
+            "array",
+            "null"
+          ],
+          "description": "Authored declarations (Group G / high-fidelity pass); evidence Source when present."
+        },
+        "responsive_variations": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
+        "interaction_states": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
+        "asset_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "form": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "pseudo": {
+          "type": "object",
+          "properties": {
+            "before": {
+              "$ref": "#/$defs/pseudoElement"
+            },
+            "after": {
+              "$ref": "#/$defs/pseudoElement"
+            }
+          },
+          "additionalProperties": true,
+          "description": "K1 full pseudo-element records, present only when a pseudo-element generates a box."
+        },
+        "measure": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "hifi": {
+          "$ref": "#/$defs/hifi"
+        },
+        "responsive": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "confidence": {
+          "type": "number",
+          "description": "Numeric classifier heuristic, documented input to confidence_level only (C4)."
+        },
+        "confidence_level": {
+          "$ref": "#/$defs/confidenceLevel"
+        },
+        "elementor_mapping": {
+          "type": "string",
+          "description": "Derived mapping hint, not captured evidence (B4). Its evidence entry carries kind derived-hint."
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceMap"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/component"
+          }
+        },
+        "attributes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "E2 allowlisted attributes only: id, role, link target/rel, design data-* allowlist. Nothing secret-bearing; suspicious values dropped."
+        },
+        "accessible_name": {
+          "type": "string",
+          "description": "E2 accessible name from aria-label / aria-labelledby / alt / title, when present. Evidence Source."
+        },
+        "media": {
+          "$ref": "#/$defs/media"
+        },
+        "background": {
+          "$ref": "#/$defs/background"
+        },
+        "geometry": {
+          "$ref": "#/$defs/geometry"
+        },
+        "layout": {
+          "$ref": "#/$defs/layout"
+        },
+        "layout_item": {
+          "$ref": "#/$defs/layoutItem"
+        },
+        "inline_style": {
+          "$ref": "#/$defs/inlineStyle"
+        },
+        "detail": {
+          "$ref": "#/$defs/componentDetail"
+        },
+        "pseudo_status": {
+          "type": "string",
+          "enum": [
+            "present",
+            "checked-absent",
+            "partial",
+            "not-inspected"
+          ],
+          "description": "K4: checked-absent is a Measured absence; not-inspected/partial is Not Detected."
+        },
+        "shadow": {
+          "$ref": "#/$defs/shadowRecord"
+        },
+        "overlays": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "section": {
+      "type": "object",
+      "required": [
+        "id",
+        "suggested_name",
+        "name_basis",
+        "boundary",
+        "type",
+        "confidence",
+        "confidence_level",
+        "elementor_mapping",
+        "mapping_recommendation",
+        "evidence",
+        "bbox",
+        "width",
+        "height",
+        "dom_root",
+        "margin",
+        "padding",
+        "gap",
+        "layout_direction",
+        "alignment",
+        "content_width",
+        "background",
+        "background_analysis",
+        "border",
+        "shadow",
+        "position_overflow",
+        "child_ids",
+        "screenshot_ref",
+        "responsive_variations",
+        "interactions_animations",
+        "component_count",
+        "root"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "confidence_level": {
+          "$ref": "#/$defs/confidenceLevel"
+        },
+        "elementor_mapping": {
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceMap"
+        },
+        "bbox": {
+          "$ref": "#/$defs/bbox"
+        },
+        "component_count": {
+          "type": "number"
+        },
+        "root_index": {
+          "type": "number"
+        },
+        "picked": {
+          "type": "boolean"
+        },
+        "root": {
+          "$ref": "#/$defs/component"
+        },
+        "selection": {
+          "$ref": "#/$defs/selection"
+        },
+        "suggested_name": {
+          "type": "string",
+          "description": "J3 descriptive name, Inferred; generic fallback is 'Section N (unnamed)'."
+        },
+        "name_basis": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "boundary": {
+          "$ref": "#/$defs/boundary"
+        },
+        "mapping_recommendation": {
+          "type": "string",
+          "description": "Derived mapping hint (same value as elementor_mapping)."
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "dom_root": {
+          "type": "object",
+          "required": [
+            "component_id",
+            "tag",
+            "selector_evidence"
+          ],
+          "properties": {
+            "component_id": {
+              "type": "string"
+            },
+            "tag": {
+              "type": "string"
+            },
+            "selector_evidence": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        },
+        "margin": {
+          "$ref": "#/$defs/sideArray"
+        },
+        "padding": {
+          "$ref": "#/$defs/sideArray"
+        },
+        "gap": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "layout_direction": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "alignment": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "content_width": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "background": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "J1 background type/values summary; full analysis in background_analysis (L6)."
+        },
+        "background_analysis": {
+          "$ref": "#/$defs/backgroundAnalysis"
+        },
+        "border": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Per-side width/style/color arrays [top,right,bottom,left] plus per-corner radius [top-left,top-right,bottom-right,bottom-left]."
+        },
+        "shadow": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "position_overflow": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "child_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "screenshot_ref": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Screenshot entry id (shot-N) linking to screenshots.entries, or null + Not Detected until the Group P pass runs. The entry itself carries captured / captured-not-stored / not-detected status with reason."
+        },
+        "responsive_variations": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "Phase 2 slot; responsive merge fills it for measured roots."
+        },
+        "interactions_animations": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "Group O slot; null + Not Detected in base capture."
+        },
+        "structure": {
+          "$ref": "#/$defs/landmarkStructure"
+        },
+        "overlays": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "N5 overlay inventory ids whose component lives in this section."
+        }
+      },
+      "additionalProperties": true,
+      "description": "Section record completed to v4 section 5.5 (J1). Every field present or an explicit null slot labelled Not Detected in evidence."
+    },
+    "componentLegacy": {
+      "type": "object",
+      "description": "Pre-Phase-1 component shape (A4 baseline). The current-fields part of this schema that old-shape 1.0 Blueprints validate against (B1/B5).",
+      "required": [
+        "id",
+        "type",
+        "tag",
+        "role",
+        "parent_id",
+        "class_names",
+        "text",
+        "href",
+        "bbox",
+        "styles",
+        "confidence",
+        "elementor_mapping",
+        "children"
+      ],
+      "properties": {
+        "bbox": {
+          "$ref": "#/$defs/bbox"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/componentLegacy"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "sectionLegacy": {
+      "type": "object",
+      "required": [
+        "id",
+        "type",
+        "confidence",
+        "elementor_mapping",
+        "bbox",
+        "component_count",
+        "root"
+      ],
+      "properties": {
+        "bbox": {
+          "$ref": "#/$defs/bbox"
+        },
+        "root": {
+          "$ref": "#/$defs/componentLegacy"
+        }
+      },
+      "additionalProperties": true
+    },
+    "blueprintLegacy": {
+      "type": "object",
+      "description": "Pre-Phase-1 top-level shape (A4 baseline snapshot validates against this). Additive D1 decision: these Blueprints remain accepted under schema_version 1.0.",
+      "required": [
+        "schema_version",
+        "capture_id",
+        "source",
+        "viewports",
+        "design_tokens",
+        "assets",
+        "header",
+        "footer",
+        "pages",
+        "limitations"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "pattern": "^1\\.[0-9]+$"
+        },
+        "header": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sectionLegacy"
+            }
+          ]
+        },
+        "footer": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/sectionLegacy"
+            }
+          ]
+        },
+        "pages": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "source_path",
+              "sections"
+            ],
+            "properties": {
+              "sections": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/sectionLegacy"
+                }
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "captureRecord": {
+      "type": "object",
+      "required": [
+        "status",
+        "partial",
+        "cancelled_phase",
+        "target",
+        "scroll",
+        "caps",
+        "hidden_elements",
+        "hidden_elements_total",
+        "hidden_inventory_truncated",
+        "excluded_pixelforge_ui_count"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "complete",
+            "partial",
+            "cancelled"
+          ]
+        },
+        "partial": {
+          "type": "boolean"
+        },
+        "cancelled_phase": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "target": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scroll": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/scrollRecord"
+            }
+          ]
+        },
+        "caps": {
+          "$ref": "#/$defs/caps"
+        },
+        "hidden_elements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/hiddenElement"
+          }
+        },
+        "hidden_elements_total": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hidden_inventory_truncated": {
+          "type": "boolean"
+        },
+        "excluded_pixelforge_ui_count": {
+          "type": "number",
+          "minimum": 0,
+          "description": "D7: PixelForge own UI elements excluded by explicit identity (data-pixelforge-ui / pf-pill-host)."
+        },
+        "privacy": {
+          "$ref": "#/$defs/privacyRecord",
+          "description": "Group Q privacy record: URL policy (D5), stripped-parameter counts (names only), visible-text policy, form-value rule."
+        }
+      },
+      "additionalProperties": true,
+      "description": "Groups D/E honesty record: how the capture ran (scroll, caps, hidden inventory), separate from page evidence."
+    },
+    "scrollRecord": {
+      "type": "object",
+      "required": [
+        "steps_taken",
+        "max_steps",
+        "cap_hit",
+        "time_cap_hit",
+        "reached_bottom",
+        "initial_page_height",
+        "final_page_height",
+        "height_grew",
+        "possible_infinite_scroll",
+        "initial_scroll_y",
+        "restored_scroll_y",
+        "scroll_restored",
+        "cancelled"
+      ],
+      "properties": {
+        "steps_taken": {
+          "type": "number",
+          "minimum": 0
+        },
+        "max_steps": {
+          "type": "number"
+        },
+        "cap_hit": {
+          "type": "boolean"
+        },
+        "time_cap_hit": {
+          "type": "boolean"
+        },
+        "reached_bottom": {
+          "type": "boolean"
+        },
+        "initial_page_height": {
+          "type": "number"
+        },
+        "final_page_height": {
+          "type": "number"
+        },
+        "height_grew": {
+          "type": "boolean"
+        },
+        "possible_infinite_scroll": {
+          "type": "boolean"
+        },
+        "initial_scroll_y": {
+          "type": "number"
+        },
+        "restored_scroll_y": {
+          "type": "number"
+        },
+        "scroll_restored": {
+          "type": "boolean"
+        },
+        "cancelled": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true,
+      "description": "D6 full-page auto-scroll honesty. Scroll is restored in all paths including cancel."
+    },
+    "caps": {
+      "type": "object",
+      "required": [
+        "elements",
+        "depth",
+        "text",
+        "class_names"
+      ],
+      "properties": {
+        "elements": {
+          "type": "object",
+          "required": [
+            "limit",
+            "hit",
+            "count"
+          ],
+          "properties": {
+            "limit": {
+              "type": "number"
+            },
+            "hit": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": true
+        },
+        "depth": {
+          "type": "object",
+          "required": [
+            "limit",
+            "hit",
+            "count"
+          ],
+          "properties": {
+            "limit": {
+              "type": "number"
+            },
+            "hit": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": true
+        },
+        "text": {
+          "type": "object",
+          "required": [
+            "limit",
+            "hit",
+            "count"
+          ],
+          "properties": {
+            "limit": {
+              "type": "number"
+            },
+            "hit": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": true
+        },
+        "class_names": {
+          "type": "object",
+          "required": [
+            "limit",
+            "hit",
+            "count"
+          ],
+          "properties": {
+            "limit": {
+              "type": "number"
+            },
+            "hit": {
+              "type": "boolean"
+            },
+            "count": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "E6 cap honesty: hit/not-hit plus counts per cap; also fed into limitations via Not Detected records."
+    },
+    "hiddenElement": {
+      "type": "object",
+      "required": [
+        "tag",
+        "selector_evidence",
+        "reason",
+        "likely_role",
+        "likely_role_evidence",
+        "parent_id",
+        "evidence"
+      ],
+      "properties": {
+        "tag": {
+          "type": "string"
+        },
+        "selector_evidence": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "display-none",
+            "visibility-hidden",
+            "zero-size"
+          ]
+        },
+        "likely_role": {
+          "type": "string"
+        },
+        "likely_role_evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "class_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceEntry"
+        }
+      },
+      "additionalProperties": true,
+      "description": "E4 hidden-element inventory entry (hidden root only). No inner text; form controls carry tag+reason and an id-redacted selector only, never names/values."
+    },
+    "media": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "image",
+            "video",
+            "iframe",
+            "canvas",
+            "svg"
+          ]
+        },
+        "src": {
+          "type": "string"
+        },
+        "current_src": {
+          "type": "string"
+        },
+        "srcset_candidates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "sizes": {
+          "type": "string"
+        },
+        "picture_sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "loading": {
+          "type": "string"
+        },
+        "poster": {
+          "type": "string"
+        },
+        "preload": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "same_origin": {
+          "type": "boolean"
+        },
+        "intrinsic": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "rendered": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "origin_class": {
+          "type": "string",
+          "enum": [
+            "same-origin",
+            "cross-origin",
+            "srcdoc",
+            "unavailable"
+          ]
+        },
+        "interior": {
+          "type": "string"
+        },
+        "traversal": {
+          "type": "string"
+        },
+        "srcdoc_present": {
+          "type": "boolean"
+        },
+        "controls": {
+          "type": "boolean"
+        },
+        "autoplay": {
+          "type": "boolean"
+        },
+        "loop": {
+          "type": "boolean"
+        },
+        "muted": {
+          "type": "boolean"
+        },
+        "plays_inline": {
+          "type": "boolean"
+        },
+        "context_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "context_evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "reconstructable": {
+          "type": "boolean"
+        },
+        "note": {
+          "type": "string"
+        },
+        "view_box": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "svg_role": {
+          "type": "string",
+          "enum": [
+            "icon",
+            "logo",
+            "decoration",
+            "image"
+          ]
+        },
+        "svg_role_basis": {
+          "type": "string"
+        },
+        "markup_status": {
+          "type": "string",
+          "enum": [
+            "recorded",
+            "asset-reference",
+            "not-available"
+          ]
+        },
+        "markup_bytes": {
+          "type": "number",
+          "minimum": 0
+        },
+        "markup": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true,
+      "description": "E3 media candidates plus N3/N4 embed records. Attribute values are Source; current_src/intrinsic/rendered are Measured. Iframes are record-only (D7): origin_class from the src URL, interior Not Detected, srcdoc value never recorded. Canvas/WebGL is presence+size, not reconstructable, getContext never called. Inline SVG markup only when <=2000 chars and script/handler-free, else an asset reference."
+    },
+    "background": {
+      "type": "object",
+      "required": [
+        "color",
+        "layers"
+      ],
+      "properties": {
+        "color": {
+          "type": "string"
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "image",
+              "size",
+              "position",
+              "repeat",
+              "attachment",
+              "blend_mode"
+            ],
+            "properties": {
+              "image": {
+                "type": "string"
+              },
+              "size": {
+                "type": "string"
+              },
+              "position": {
+                "type": "string"
+              },
+              "repeat": {
+                "type": "string"
+              },
+              "attachment": {
+                "type": "string"
+              },
+              "blend_mode": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "clip_path": {
+          "type": "string"
+        },
+        "mask_image": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true,
+      "description": "F4 raw background capture: every layer in order with size/position/repeat/attachment/blend mode, plus clip-path/mask presence. Gradient parsing is Group L."
+    },
+    "selection": {
+      "type": "object",
+      "required": [
+        "method",
+        "evidence"
+      ],
+      "properties": {
+        "method": {
+          "type": "string",
+          "enum": [
+            "auto-detected",
+            "user-selected"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "selector_evidence": {
+          "type": "string"
+        },
+        "confidence_level": {
+          "$ref": "#/$defs/confidenceLevel"
+        },
+        "detection": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "M1/M5 detection record at selection time (candidates, chosen, confidence)."
+        },
+        "detection_agrees": {
+          "type": "boolean"
+        },
+        "disagreement": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": true,
+      "description": "D5/M1/M5 header/footer selection: auto-detected candidate (Inferred + confidence + ranked candidates) or user-selected override (Source, with detection disagreement recorded, never hidden)."
+    },
+    "sideArray": {
+      "type": "array",
+      "description": "Exactly 4 entries [top, right, bottom, left] in pixels; null where the computed value was not reported in pixels (raw value stays in styles). Absence of a number never means zero.",
+      "items": {
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "minItems": 4
+    },
+    "boxArray": {
+      "type": "array",
+      "description": "Exactly 4 entries [x, y, width, height] in page pixels.",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 4
+    },
+    "boxModel": {
+      "type": "object",
+      "description": "Group H1 box-model split, first-class fields derived from measured bbox and computed per-side values; evidence Measured. content_box is null with a reason when indeterminable (transform, non-pixel padding/border), never estimated silently.",
+      "required": [
+        "box_sizing",
+        "outer_box",
+        "padding",
+        "margin",
+        "border_width",
+        "content_box"
+      ],
+      "properties": {
+        "box_sizing": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "outer_box": {
+          "$ref": "#/$defs/boxArray"
+        },
+        "padding": {
+          "$ref": "#/$defs/sideArray"
+        },
+        "margin": {
+          "$ref": "#/$defs/sideArray"
+        },
+        "border_width": {
+          "$ref": "#/$defs/sideArray"
+        },
+        "content_box": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/boxArray"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "content_box_not_detected_reason": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "spacingEntry": {
+      "type": "object",
+      "description": "Group H3 spacing attribution. by names what explains the space; inferred-visual-space is labelled Inferred, the rest Measured.",
+      "required": [
+        "px",
+        "by",
+        "evidence"
+      ],
+      "properties": {
+        "px": {
+          "type": "number"
+        },
+        "axis": {
+          "enum": [
+            "x",
+            "y"
+          ]
+        },
+        "by": {
+          "enum": [
+            "padding",
+            "margin",
+            "gap",
+            "padding+margin",
+            "margin+gap",
+            "inferred-visual-space",
+            "none"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "explained_px": {
+          "type": "object",
+          "properties": {
+            "padding": {
+              "type": "number"
+            },
+            "margin": {
+              "type": "number"
+            },
+            "gap": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": true
+        },
+        "previous_sibling_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "geometry": {
+      "type": "object",
+      "description": "Groups H2-H4 parent/child geometry; evidence Measured, with Inferred spacing entries and caveats (margin collapse, transform, positioned, float, negative margin) where bbox reasoning is distorted. Null share/spacing means Not Detected or not applicable (root, ambiguous sibling placement), never zero.",
+      "required": [
+        "parent_inner_box",
+        "offset",
+        "share_of_parent_inner_width",
+        "spacing_before",
+        "spacing_parent_edge"
+      ],
+      "properties": {
+        "parent_inner_box": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/boxArray"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "offset": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "description": "[dx, dy] from the parent content-box origin, or from the page origin for section roots."
+        },
+        "share_of_parent_inner_width": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "spacing_before": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/spacingEntry"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "spacing_parent_edge": {
+          "anyOf": [
+            {
+              "type": "object",
+              "required": [
+                "left",
+                "top"
+              ],
+              "properties": {
+                "left": {
+                  "$ref": "#/$defs/spacingEntry"
+                },
+                "top": {
+                  "$ref": "#/$defs/spacingEntry"
+                }
+              },
+              "additionalProperties": true
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "caveats": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "kind",
+              "note"
+            ],
+            "properties": {
+              "kind": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "layout": {
+      "type": "object",
+      "description": "Group I container layout reasoning. Present only on containers (captured children or flex/grid display); absence means not a container. kind and summary are Inferred; basis, flex and grid values are Measured copies. Summary is generated from measured values only and never claims a Not Detected value. repeated_pattern (I5) lists property-by-property exceptions; empty exceptions means compared and identical in the compared properties.",
+      "required": [
+        "kind",
+        "evidence",
+        "basis",
+        "summary"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "row",
+            "column",
+            "grid",
+            "block",
+            "inline"
+          ]
+        },
+        "evidence": {
+          "const": "Inferred"
+        },
+        "basis": {
+          "type": "object",
+          "required": [
+            "child_count"
+          ],
+          "properties": {
+            "display": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "child_count": {
+              "type": "number"
+            },
+            "flex_direction": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "grid_template_columns": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "grid_template_rows": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "summary": {
+          "type": "string"
+        },
+        "flex": {
+          "type": "object",
+          "properties": {
+            "direction": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "wrap": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "justify_content": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "align_items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "align_content": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "row_gap_px": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "column_gap_px": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": true
+        },
+        "grid": {
+          "type": "object",
+          "properties": {
+            "template_columns": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "template_rows": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "template_areas": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "auto_flow": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "justify_items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "align_items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "justify_content": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "align_content": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "row_gap_px": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "column_gap_px": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "placement": {
+              "enum": [
+                "explicit-template",
+                "auto-placement"
+              ]
+            },
+            "placement_evidence": {
+              "$ref": "#/$defs/evidenceLabel"
+            }
+          },
+          "additionalProperties": true
+        },
+        "repeated_pattern": {
+          "type": "object",
+          "required": [
+            "member_ids",
+            "compared_properties",
+            "exceptions",
+            "evidence"
+          ],
+          "properties": {
+            "member_ids": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "compared_properties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "exceptions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidenceLabel"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "layoutItem": {
+      "type": "object",
+      "description": "Groups I2/I3 per-child flex or grid rules. Flex values and explicit grid placement are Measured; auto-placement cell is Inferred from measured sibling positions. order is present only when non-default.",
+      "required": [
+        "kind",
+        "evidence"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "flex-item",
+            "grid-item"
+          ]
+        },
+        "grow": {
+          "type": "number"
+        },
+        "shrink": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "basis": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "align_self": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "effective_align": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parent_wrap": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "order": {
+          "type": "number"
+        },
+        "placement": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "cell": {
+          "type": "object",
+          "required": [
+            "column",
+            "row"
+          ],
+          "properties": {
+            "column": {
+              "type": "number"
+            },
+            "row": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": true
+        },
+        "placement_evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "justify_self": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        }
+      },
+      "additionalProperties": true
+    },
+    "inlineStyle": {
+      "type": "object",
+      "description": "Group G2 inline style attribute, design properties only, exact authored units preserved; evidence Source. Absent when the element has no style attribute. Custom properties are excluded and secret-looking values are dropped and counted (section 27).",
+      "required": [
+        "declarations"
+      ],
+      "properties": {
+        "declarations": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "important": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "filtered_count": {
+          "type": "number"
+        },
+        "redacted_count": {
+          "type": "number"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "truncated_count": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": true
+    },
+    "authoredRule": {
+      "type": "object",
+      "description": "Group G1 matched rule in cascade order (cascade_index is the CDP order position); evidence Source. Exact authored units preserved.",
+      "required": [
+        "selector",
+        "origin",
+        "media_queries",
+        "declarations"
+      ],
+      "properties": {
+        "selector": {
+          "type": "string"
+        },
+        "matched_selectors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "origin": {
+          "enum": [
+            "author",
+            "user-agent",
+            "inline",
+            "attributes",
+            "inspector",
+            "injected",
+            "unknown"
+          ]
+        },
+        "media_queries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Media-query context; empty list means no media query."
+        },
+        "declarations": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "important": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cascade_index": {
+          "type": "number"
+        },
+        "conditional_context": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "authoredConflict": {
+      "type": "object",
+      "description": "Group G4 conflicting declarations with every value preserved. Winner is marked only where determinable from origin, importance, specificity and cascade order; otherwise winner_index is null and the conflict stays Inferred.",
+      "required": [
+        "property",
+        "declarations",
+        "winner_index",
+        "determinable",
+        "evidence",
+        "reason"
+      ],
+      "properties": {
+        "property": {
+          "type": "string"
+        },
+        "related_properties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "declarations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "selector",
+              "origin",
+              "value"
+            ],
+            "properties": {
+              "property": {
+                "type": "string"
+              },
+              "selector": {
+                "type": "string"
+              },
+              "origin": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "media_queries": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "cascade_index": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "important": {
+                "type": "boolean"
+              },
+              "winner": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "winner_index": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "determinable": {
+          "type": "boolean"
+        },
+        "evidence": {
+          "const": "Inferred"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "hifiCoverage": {
+      "type": "object",
+      "description": "Group G3 per-component authored-capture coverage and truncation flags.",
+      "required": [
+        "targeted"
+      ],
+      "properties": {
+        "targeted": {
+          "type": "boolean"
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        },
+        "matched_rules_returned": {
+          "type": "number"
+        },
+        "matched_rules_kept": {
+          "type": "number"
+        },
+        "rules_truncated": {
+          "type": "boolean"
+        },
+        "pseudo_rules_truncated": {
+          "type": "boolean"
+        },
+        "declarations_truncated": {
+          "type": "boolean"
+        },
+        "declarations_truncated_count": {
+          "type": "number"
+        },
+        "filtered_declarations": {
+          "type": "number"
+        },
+        "redacted_declarations": {
+          "type": "number"
+        },
+        "disabled_declarations": {
+          "type": "number"
+        },
+        "implicit_declarations": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": true
+    },
+    "hifi": {
+      "type": "object",
+      "description": "Optional high-fidelity CDP findings (Group G). Matched rules, inline style and pseudo rules are Source; hover/focus/animation values are Measured; conflicts are Inferred.",
+      "properties": {
+        "matched_rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/authoredRule"
+          }
+        },
+        "inline_style": {
+          "$ref": "#/$defs/authoredInlineStyle"
+        },
+        "attributes_style": {
+          "$ref": "#/$defs/authoredInlineStyle"
+        },
+        "conflicts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/authoredConflict"
+          }
+        },
+        "pseudo": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/authoredRule"
+            }
+          }
+        },
+        "hover": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "focus": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "animation": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "coverage": {
+          "$ref": "#/$defs/hifiCoverage"
+        }
+      },
+      "additionalProperties": true
+    },
+    "hifiCapture": {
+      "type": "object",
+      "description": "Group G pass record: coverage policy and caps, truncation counts, and cleanup proof (forced pseudo-states released, tags removed, debugger detached; this pass uses no emulation).",
+      "required": [
+        "status",
+        "nodes_with_hifi",
+        "failures",
+        "targets",
+        "coverage",
+        "cleanup"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "captured",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "nodes_with_hifi": {
+          "type": "number"
+        },
+        "nodes_checked": {
+          "type": "number"
+        },
+        "nodes_with_authored_rules": {
+          "type": "number"
+        },
+        "nodes_checked_no_rules": {
+          "type": "number"
+        },
+        "conflicts_recorded": {
+          "type": "number"
+        },
+        "failures": {
+          "type": "number"
+        },
+        "targets": {
+          "type": "number"
+        },
+        "coverage": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "cleanup": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "error": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "pageGeometrySection": {
+      "type": "object",
+      "required": [
+        "section_id",
+        "type",
+        "root_id",
+        "order",
+        "top",
+        "height",
+        "width",
+        "left",
+        "classification",
+        "content_boxed",
+        "nested_content_widths",
+        "distance_to_next_px",
+        "evidence",
+        "classification_evidence"
+      ],
+      "properties": {
+        "section_id": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "root_id": {
+          "type": "string"
+        },
+        "order": {
+          "type": "number"
+        },
+        "top": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "width": {
+          "type": "number"
+        },
+        "left": {
+          "type": "number"
+        },
+        "classification": {
+          "enum": [
+            "boxed",
+            "full-width",
+            "partial-width"
+          ]
+        },
+        "content_boxed": {
+          "type": "boolean"
+        },
+        "nested_content_widths": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "distance_to_next_px": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "classification_evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        }
+      },
+      "additionalProperties": true
+    },
+    "pageGeometry": {
+      "type": "object",
+      "description": "Groups H5-H7 page-level geometry, filled in the base capture. Measured, except content max-width detection and section boxed/full-width classification, which are Inferred with evidence; no detected max-width constraint is Not Detected, never invented. Consistency violations feed Group R QA.",
+      "required": [
+        "status",
+        "evidence",
+        "scope",
+        "viewport",
+        "device_scale_factor",
+        "document",
+        "content",
+        "sections",
+        "sticky_fixed",
+        "sticky_fixed_count",
+        "sticky_fixed_truncated",
+        "overlaps",
+        "overlap_count",
+        "overlaps_truncated",
+        "horizontal_overflow",
+        "consistency"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "captured",
+            "partial"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "scope": {
+          "type": "string"
+        },
+        "viewport": {
+          "type": "object",
+          "required": [
+            "width",
+            "height"
+          ],
+          "properties": {
+            "width": {
+              "type": "number"
+            },
+            "height": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": true
+        },
+        "device_scale_factor": {
+          "type": "number"
+        },
+        "document": {
+          "type": "object",
+          "required": [
+            "width",
+            "height"
+          ],
+          "properties": {
+            "width": {
+              "type": "number"
+            },
+            "height": {
+              "type": "number"
+            }
+          },
+          "additionalProperties": true
+        },
+        "content": {
+          "type": "object",
+          "required": [
+            "max_width_px",
+            "max_width_evidence",
+            "max_width_detail",
+            "actual_width_px",
+            "left_gutter_px",
+            "right_gutter_px",
+            "evidence"
+          ],
+          "properties": {
+            "max_width_px": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "max_width_evidence": {
+              "$ref": "#/$defs/evidenceLabel"
+            },
+            "max_width_detail": {
+              "type": "object",
+              "additionalProperties": true
+            },
+            "actual_width_px": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "left_gutter_px": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "right_gutter_px": {
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidenceLabel"
+            }
+          },
+          "additionalProperties": true
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/pageGeometrySection"
+          }
+        },
+        "sticky_fixed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "sticky_fixed_count": {
+          "type": "number"
+        },
+        "sticky_fixed_truncated": {
+          "type": "boolean"
+        },
+        "overlaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "overlap_count": {
+          "type": "number"
+        },
+        "overlaps_truncated": {
+          "type": "boolean"
+        },
+        "horizontal_overflow": {
+          "type": "object",
+          "required": [
+            "detected",
+            "document_width",
+            "viewport_width",
+            "offenders",
+            "offender_count",
+            "truncated",
+            "evidence"
+          ],
+          "properties": {
+            "detected": {
+              "type": "boolean"
+            },
+            "document_width": {
+              "type": "number"
+            },
+            "viewport_width": {
+              "type": "number"
+            },
+            "offenders": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "offender_count": {
+              "type": "number"
+            },
+            "truncated": {
+              "type": "boolean"
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidenceLabel"
+            }
+          },
+          "additionalProperties": true
+        },
+        "consistency": {
+          "type": "object",
+          "required": [
+            "checked_child_count",
+            "violation_count",
+            "violations",
+            "violations_truncated",
+            "explained_count",
+            "explained_examples",
+            "evidence"
+          ],
+          "properties": {
+            "checked_child_count": {
+              "type": "number"
+            },
+            "violation_count": {
+              "type": "number"
+            },
+            "violations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "violations_truncated": {
+              "type": "boolean"
+            },
+            "explained_count": {
+              "type": "number"
+            },
+            "explained_examples": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "evidence": {
+              "$ref": "#/$defs/evidenceLabel"
+            },
+            "note": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    },
+    "authoredInlineStyle": {
+      "type": "object",
+      "description": "CDP inline or attributes style record (Group G1); evidence Source. No selector: origin says where it came from.",
+      "required": [
+        "origin",
+        "media_queries",
+        "declarations"
+      ],
+      "properties": {
+        "origin": {
+          "enum": [
+            "inline",
+            "attributes"
+          ]
+        },
+        "media_queries": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "declarations": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "important": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "boundary": {
+      "type": "object",
+      "required": [
+        "kind",
+        "confidence",
+        "confidence_level",
+        "basis",
+        "evidence"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "confidence_level": {
+          "$ref": "#/$defs/confidenceLevel"
+        },
+        "basis": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "group": {
+          "type": "number"
+        },
+        "correction_path": {
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceEntry"
+        }
+      },
+      "additionalProperties": true,
+      "description": "J4 section boundary confidence/basis. Low-confidence boundaries record the picker correction path."
+    },
+    "gradient": {
+      "type": "object",
+      "required": [
+        "type",
+        "repeating",
+        "prelude",
+        "stops"
+      ],
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "repeating": {
+          "type": "boolean"
+        },
+        "prelude": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "stops": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "color",
+              "position"
+            ],
+            "properties": {
+              "color": {
+                "type": "string"
+              },
+              "position": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": true
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "backgroundAnalysis": {
+      "type": "object",
+      "required": [
+        "type",
+        "color",
+        "layers",
+        "overlay",
+        "overlay_status",
+        "blend_modes",
+        "clip_path",
+        "mask_image",
+        "separators",
+        "pseudo_layers",
+        "decorative_media",
+        "pattern_classification",
+        "evidence",
+        "basis"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "solid",
+            "gradient",
+            "image",
+            "video",
+            "svg-pattern",
+            "mixed",
+            "none",
+            "other"
+          ]
+        },
+        "color": {
+          "type": "string"
+        },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "overlay": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
+        "overlay_status": {
+          "type": "string",
+          "enum": [
+            "detected",
+            "none-detected"
+          ]
+        },
+        "blend_modes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "clip_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mask_image": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "separators": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "pseudo_layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "decorative_media": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "pattern_classification": {
+          "type": "string",
+          "enum": [
+            "downloadable-asset",
+            "inline-svg",
+            "css-generated",
+            "pseudo-generated",
+            "not-detected"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceEntry"
+        },
+        "basis": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": true,
+      "description": "L6 per-section background/decorative analysis. Layer values Measured; type/overlay/pattern Inferred with basis."
+    },
+    "pseudoElement": {
+      "type": "object",
+      "required": [
+        "content",
+        "background_color",
+        "background_image",
+        "color",
+        "styles",
+        "classification",
+        "classification_evidence",
+        "basis",
+        "evidence",
+        "asset_refs"
+      ],
+      "properties": {
+        "content": {
+          "type": "string"
+        },
+        "background_color": {
+          "type": "string"
+        },
+        "background_image": {
+          "type": "string"
+        },
+        "color": {
+          "type": "string"
+        },
+        "styles": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "K1 full computed set: content, display, position/inset, size, background, border, per-corner radius, font, transform, opacity, z-index, overflow, clip-path, mask, pointer-events. Measured."
+        },
+        "classification": {
+          "type": "string",
+          "enum": [
+            "decorative",
+            "icon-font-glyph",
+            "content-bearing",
+            "pattern-layer"
+          ]
+        },
+        "classification_evidence": {
+          "$ref": "#/$defs/evidenceEntry"
+        },
+        "basis": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceEntry"
+        },
+        "asset_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "gradient": {
+          "$ref": "#/$defs/gradient"
+        },
+        "authored_evidence": {
+          "$ref": "#/$defs/evidenceEntry"
+        },
+        "authored_rules_count": {
+          "type": "number"
+        },
+        "asset_redacted_count": {
+          "type": "number"
+        }
+      },
+      "additionalProperties": true
+    },
+    "componentDetail": {
+      "type": "object",
+      "required": [
+        "location",
+        "sizing",
+        "alignment",
+        "inner_padding",
+        "child_spacing",
+        "typography",
+        "background_type",
+        "border",
+        "radius",
+        "shadow",
+        "media_box",
+        "state",
+        "responsive"
+      ],
+      "properties": {
+        "location": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "number"
+          }
+        },
+        "sizing": {
+          "type": "array",
+          "description": "[width, height, rule, share_of_parent_inner_width]. Rule is Inferred; dimensions Measured."
+        },
+        "alignment": {
+          "type": "array",
+          "description": "[horizontal, align_self/effective_align, text_align]."
+        },
+        "inner_padding": {
+          "$ref": "#/$defs/sideArray"
+        },
+        "child_spacing": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "[row_gap_px, column_gap_px] for flex/grid containers, else null."
+        },
+        "typography": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "[font_size, font_weight, line_height, letter_spacing] for text-bearing components, else null. Family/fallbacks live in styles and the fonts inventory."
+        },
+        "background_type": {
+          "type": "string"
+        },
+        "border": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
+        "radius": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "Per-corner radius [top-left,top-right,bottom-right,bottom-left], null when all zero."
+        },
+        "shadow": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "box, text, box+text, or null; full values in styles."
+        },
+        "media_box": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "description": "[width, height, object_fit] for media/icon components, else null."
+        },
+        "state": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "Group O/hifi slot; null + Not Detected in base capture."
+        },
+        "responsive": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "Responsive slot; merge fills section roots only."
+        }
+      },
+      "additionalProperties": true,
+      "description": "J2 component record to v4 5.6, compact array forms referencing styles/background/geometry instead of duplicating them (size at the 5,000-element cap)."
+    },
+    "colorRole": {
+      "type": "object",
+      "required": [
+        "role",
+        "value",
+        "count",
+        "occurrences",
+        "evidence"
+      ],
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "secondary",
+            "accent",
+            "background",
+            "surface",
+            "text",
+            "muted",
+            "border",
+            "state"
+          ]
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "count": {
+          "type": "number"
+        },
+        "occurrences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceEntry"
+        },
+        "basis": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "iconFamily": {
+      "type": "object",
+      "required": [
+        "family",
+        "count",
+        "occurrences",
+        "evidence"
+      ],
+      "properties": {
+        "family": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "count": {
+          "type": "number"
+        },
+        "occurrences": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceEntry"
+        },
+        "basis": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    },
+    "fonts": {
+      "type": "object",
+      "required": [
+        "status",
+        "evidence",
+        "families",
+        "declared",
+        "stylesheet_links",
+        "document_fonts",
+        "inaccessible_stylesheets",
+        "redacted_src_count",
+        "note"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "captured",
+            "partial"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceEntry"
+        },
+        "families": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "family",
+              "weights",
+              "styles",
+              "count",
+              "occurrences",
+              "fallback_stacks",
+              "source",
+              "evidence"
+            ],
+            "properties": {
+              "family": {
+                "type": "string"
+              },
+              "weights": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "styles": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "count": {
+                "type": "number"
+              },
+              "occurrences": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "fallback_stacks": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "source": {
+                "type": "object",
+                "required": [
+                  "classification",
+                  "evidence",
+                  "basis"
+                ],
+                "properties": {
+                  "classification": {
+                    "type": "string",
+                    "enum": [
+                      "system",
+                      "google",
+                      "self-hosted",
+                      "external",
+                      "unknown"
+                    ]
+                  },
+                  "evidence": {
+                    "$ref": "#/$defs/evidenceEntry"
+                  },
+                  "basis": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": true
+              },
+              "evidence": {
+                "$ref": "#/$defs/evidenceEntry"
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "declared": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "stylesheet_links": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "document_fonts": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "inaccessible_stylesheets": {
+          "type": "number"
+        },
+        "redacted_src_count": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true,
+      "description": "L5 font inventory. Used families/weights Measured; declared/links Source; classification basis per family; unknown is never guessed."
+    },
+    "shadowRecord": {
+      "type": "object",
+      "required": [
+        "mode",
+        "host"
+      ],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": [
+            "open",
+            "unknown-possible-closed"
+          ]
+        },
+        "host": {
+          "type": "boolean"
+        },
+        "child_count": {
+          "type": "number",
+          "minimum": 0
+        },
+        "captured_child_count": {
+          "type": "number",
+          "minimum": 0
+        },
+        "traversal": {
+          "type": "string"
+        },
+        "interior": {
+          "type": "string"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true,
+      "description": "N1/N2 shadow host record. Open roots are walked with the same caps/privacy as light DOM and children link under the host (selector evidence crosses with '>> shadow >>'). A closed root is indistinguishable from no shadow root from outside, so custom elements without a readable open root are unknown-possible-closed with Not Detected interior, never silently empty."
+    },
+    "landmarkCandidate": {
+      "type": "object",
+      "required": [
+        "tag",
+        "selector_evidence",
+        "root_index",
+        "score",
+        "confidence",
+        "confidence_level",
+        "basis",
+        "chosen"
+      ],
+      "properties": {
+        "tag": {
+          "type": "string"
+        },
+        "selector_evidence": {
+          "type": "string"
+        },
+        "root_index": {
+          "type": "number"
+        },
+        "depth_in_root": {
+          "type": "number"
+        },
+        "score": {
+          "type": "number"
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "confidence_level": {
+          "$ref": "#/$defs/confidenceLevel"
+        },
+        "basis": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "position": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bbox": {
+          "$ref": "#/$defs/bbox"
+        },
+        "chosen": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": true
+    },
+    "landmarkDetectionKind": {
+      "type": "object",
+      "required": [
+        "kind",
+        "evidence",
+        "chosen_selector_evidence",
+        "confidence_level",
+        "candidate_count",
+        "candidates"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "header",
+            "footer"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "chosen_selector_evidence": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "confidence_level": {
+          "$ref": "#/$defs/confidenceLevel"
+        },
+        "candidate_count": {
+          "type": "number",
+          "minimum": 0
+        },
+        "candidates": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/landmarkCandidate"
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true,
+      "description": "M1 ranked candidates (landmark tag/role, keywords, nav/link presence, position, sticky/fixed; mid-page penalty) with the chosen one, or Low/Not Detected with candidates listed and nothing guessed."
+    },
+    "landmarkDetection": {
+      "type": "object",
+      "properties": {
+        "header": {
+          "$ref": "#/$defs/landmarkDetectionKind"
+        },
+        "footer": {
+          "$ref": "#/$defs/landmarkDetectionKind"
+        }
+      },
+      "additionalProperties": true
+    },
+    "navItem": {
+      "type": "object",
+      "required": [
+        "label",
+        "level",
+        "has_dropdown",
+        "has_mega_menu",
+        "dropdown_state",
+        "children"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "href": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "component_id": {
+          "type": "string"
+        },
+        "level": {
+          "type": "number",
+          "minimum": 1
+        },
+        "has_dropdown": {
+          "type": "boolean"
+        },
+        "has_mega_menu": {
+          "type": "boolean"
+        },
+        "dropdown_state": {
+          "type": "string",
+          "enum": [
+            "captured-visible",
+            "hidden-not-detected",
+            "not-detected",
+            "none"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/navItem"
+          }
+        }
+      },
+      "additionalProperties": true,
+      "description": "M3 menu item with nesting level; hidden dropdown contents are Not Detected, never forced open."
+    },
+    "landmarkStructure": {
+      "type": "object",
+      "required": [
+        "kind",
+        "evidence"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "header",
+            "footer"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "logo": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true,
+          "description": "M2 logo image/SVG/text with intrinsic+rendered dimensions, alt/accessible name, link and position; text logos carry text+typography. Null with logo_evidence Not Detected when none identified."
+        },
+        "navigation": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "mobile_toggle": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
+        "ctas": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "columns": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "link_groups": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "copyright": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
+        "social": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "newsletter": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true,
+      "description": "M2-M4 header/footer structure. Identification Inferred with basis; text/href/attributes Source, geometry/styles Measured on components. Absent footer elements are null/false, never placeholder-invented; newsletter is form structure only, values never read."
+    },
+    "overlayItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "current_state",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "cookie-banner",
+            "chat-widget",
+            "modal",
+            "drawer",
+            "toast",
+            "overlay"
+          ]
+        },
+        "component_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "section_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "selector_evidence": {
+          "type": "string"
+        },
+        "bbox": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/bbox"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "position": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "z_index": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "accessible_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "current_state": {
+          "type": "string",
+          "enum": [
+            "visible",
+            "hidden"
+          ]
+        },
+        "identity_basis": {
+          "type": "string"
+        },
+        "in_section_tree": {
+          "type": "boolean"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        }
+      },
+      "additionalProperties": true
+    },
+    "overlays": {
+      "type": "object",
+      "required": [
+        "status",
+        "evidence",
+        "count",
+        "items"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "captured"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "count": {
+          "type": "number",
+          "minimum": 0
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/overlayItem"
+          }
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true,
+      "description": "N5 overlay inventory, separate from page sections; never hidden/removed/interacted with on the source page."
+    },
+    "interactionItem": {
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "trigger_type",
+        "current_state",
+        "tested",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "dropdown",
+            "mega-menu",
+            "accordion",
+            "tabs",
+            "carousel",
+            "modal",
+            "drawer",
+            "mobile-nav",
+            "sticky",
+            "scroll-triggered",
+            "animation"
+          ]
+        },
+        "section_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "trigger": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
+        "target_component_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "trigger_type": {
+          "type": "string"
+        },
+        "current_state": {
+          "type": "string"
+        },
+        "tested": {
+          "type": "boolean"
+        },
+        "open_state_evidence": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "transition": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": true
+        },
+        "duration": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true,
+      "description": "O2/O3/O5 inventory item: presence, trigger and current state; tested is false in the base capture because nothing is clicked/opened/advanced (open-state capture is Phase 2)."
+    },
+    "interactions": {
+      "type": "object",
+      "required": [
+        "status",
+        "evidence",
+        "items",
+        "item_count",
+        "counts_by_kind",
+        "libraries",
+        "state_capture"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": [
+            "captured"
+          ]
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidenceLabel"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/interactionItem"
+          }
+        },
+        "item_count": {
+          "type": "number",
+          "minimum": 0
+        },
+        "counts_by_kind": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "items_truncated": {
+          "type": "boolean"
+        },
+        "libraries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "description": "O4 GSAP/AOS/WOW/Lottie etc. presence evidence only (script src path or window global); no equivalence claim."
+        },
+        "keyframe_names": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "authored_keyframes": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "state_capture": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "O1 hover/focus/active tested-or-not aggregate; base capture untested Not Detected, high-fidelity pass fills tested counts."
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": true
+    }
+    ,
+    "privacyRecord": {
+      "type": "object",
+      "required": [
+        "url_policy",
+        "url_params_stripped_count",
+        "url_param_names_stripped",
+        "visible_text_policy",
+        "form_values"
+      ],
+      "properties": {
+        "url_policy": { "type": "string" },
+        "url_params_stripped_count": { "type": "number", "minimum": 0 },
+        "url_param_names_stripped": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Parameter NAMES only, never values (Q3)."
+        },
+        "data_uris_redacted_count": { "type": "number", "minimum": 0 },
+        "unsafe_urls_dropped_count": { "type": "number", "minimum": 0 },
+        "visible_text_policy": {
+          "type": "string",
+          "description": "D5/Q4: visible email/phone text kept as design content; no redaction, so no redaction count."
+        },
+        "form_values": { "type": "string", "const": "never-read" },
+        "screenshots": { "type": "string" }
+      },
+      "additionalProperties": true,
+      "description": "Group Q privacy record inside capture_record. Counts what the D5 URL policy stripped during this capture."
+    },
+    "screenshotNormalization": {
+      "type": "object",
+      "required": ["id", "status", "evidence", "masks"],
+      "properties": {
+        "id": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["captured", "not-run"]
+        },
+        "evidence": { "$ref": "#/$defs/evidenceEntry" },
+        "reason": { "type": ["string", "null"] },
+        "timeout_ms": { "type": "number" },
+        "waited_ms": { "type": "number" },
+        "fonts": {
+          "type": ["object", "null"],
+          "additionalProperties": true,
+          "description": "Font wait outcome: available/loaded/error/loading counts and timed_out flag (P5)."
+        },
+        "images": {
+          "type": ["object", "null"],
+          "additionalProperties": true,
+          "description": "Image wait outcome: total/loaded/failed/timed_out counts with capped sanitized examples (P5)."
+        },
+        "animations": {
+          "type": ["object", "null"],
+          "additionalProperties": true,
+          "description": "Animation state recorded, not frozen: running/paused/total where document.getAnimations exists."
+        },
+        "carousels": {
+          "type": "array",
+          "items": { "type": "object", "additionalProperties": true },
+          "description": "Carousel active slide at capture time, from the Group O inventory."
+        },
+        "visible_overlays": {
+          "type": "array",
+          "items": { "type": "object", "additionalProperties": true },
+          "description": "Visible overlays named and left in place, never silently hidden (section 6.3)."
+        },
+        "masks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["what", "why"],
+            "properties": {
+              "what": { "type": "string" },
+              "why": { "type": "string" },
+              "method": { "type": "string" }
+            },
+            "additionalProperties": true
+          },
+          "description": "Every mask applied during shots, with what and why. In practice only PixelForge own UI."
+        },
+        "policy": { "type": "string" }
+      },
+      "additionalProperties": true,
+      "description": "P5 capture normalization record (v4 section 6.3), shared by all entries via normalization_ref."
+    },
+    "screenshotEntry": {
+      "type": "object",
+      "required": [
+        "id", "type", "status", "evidence", "method", "viewport",
+        "section_id", "component_id", "bbox", "crop", "image",
+        "storage", "normalization_ref", "seams",
+        "sticky_interference", "captured_at", "reason"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^shot-[0-9]+$" },
+        "type": {
+          "type": "string",
+          "enum": ["viewport", "full-page", "section", "header", "footer"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["captured", "captured-not-stored", "not-detected"],
+          "description": "captured-not-stored: image taken but bytes exceeded budget/quota; metadata kept, reason recorded (P6). not-detected: shot failed or not attempted, reason recorded (P7)."
+        },
+        "evidence": { "$ref": "#/$defs/evidenceLabel" },
+        "method": {
+          "type": ["string", "null"],
+          "enum": ["captureVisibleTab", "captureVisibleTab-stitch", "CDP", null],
+          "description": "Viewport and standard crops use captureVisibleTab (stitch variant when tiled); CDP clip/beyond-viewport only when high-fidelity is enabled (D2/D3)."
+        },
+        "viewport": {
+          "type": "object",
+          "required": ["width", "height", "device_pixel_ratio"],
+          "properties": {
+            "width": { "type": "number" },
+            "height": { "type": "number" },
+            "device_pixel_ratio": { "type": "number" }
+          },
+          "additionalProperties": true
+        },
+        "section_id": { "type": ["string", "null"] },
+        "component_id": { "type": ["string", "null"] },
+        "bbox": {
+          "anyOf": [
+            { "$ref": "#/$defs/bbox" },
+            { "type": "null" }
+          ]
+        },
+        "crop": {
+          "type": ["object", "null"],
+          "additionalProperties": true,
+          "description": "Page-coordinate crop plus scroll position(s), scale and per-tile records for stitched shots."
+        },
+        "image": {
+          "type": ["object", "null"],
+          "additionalProperties": true,
+          "description": "Stored image dimensions/format/bytes/scale_factor. Null when not detected."
+        },
+        "storage": {
+          "type": ["object", "null"],
+          "additionalProperties": true,
+          "description": "IndexedDB storage reference {kind, ref, stored, bytes} or null. Bytes are never in the Blueprint."
+        },
+        "normalization_ref": { "type": "string" },
+        "seams": {
+          "type": "array",
+          "items": { "type": "object", "additionalProperties": true },
+          "description": "Stitch seam positions for scroll-and-crop shots; never presented as seamless (section 6.2)."
+        },
+        "sticky_interference": {
+          "type": "array",
+          "items": { "type": "object", "additionalProperties": true }
+        },
+        "captured_at": { "type": ["string", "null"] },
+        "reason": { "type": ["string", "null"] },
+        "note": { "type": ["string", "null"] },
+        "downscaled": { "type": "boolean" },
+        "method_fallback_reason": { "type": "string" }
+      },
+      "additionalProperties": true,
+      "description": "P1 screenshot record. Sections link here via section.screenshot_ref."
+    },
+    "screenshots": {
+      "type": "object",
+      "required": ["status", "evidence", "entries"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["captured", "partial", "not-captured"]
+        },
+        "evidence": { "$ref": "#/$defs/evidenceEntry" },
+        "reason": { "type": ["string", "null"] },
+        "method_policy": { "type": "string" },
+        "normalization": { "$ref": "#/$defs/screenshotNormalization" },
+        "storage": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "IndexedDB budget, stored bytes/counts and degradation record (P6)."
+        },
+        "counts": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "entries": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/screenshotEntry" }
+        }
+      },
+      "additionalProperties": true,
+      "description": "Group P screenshot container. Metadata always kept, including failed and not-stored shots."
+    }
+,
+    "captureQaCheck": {
+      "type": "object",
+      "required": ["id", "group", "status", "detail"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "group": { "enum": ["capture", "measurement"] },
+        "status": { "enum": ["pass", "fail", "not-applicable"] },
+        "detail": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "captureQa": {
+      "type": "object",
+      "required": ["status", "evidence", "counts", "checks"],
+      "properties": {
+        "status": { "enum": ["pass", "fail"] },
+        "evidence": { "$ref": "#/$defs/evidenceLabel" },
+        "note": { "type": "string" },
+        "counts": {
+          "type": "object",
+          "required": ["pass", "fail", "not-applicable"],
+          "properties": {
+            "pass": { "type": "number", "minimum": 0 },
+            "fail": { "type": "number", "minimum": 0 },
+            "not-applicable": { "type": "number", "minimum": 0 }
+          },
+          "additionalProperties": true
+        },
+        "checks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/captureQaCheck" }
+        }
+      },
+      "additionalProperties": true,
+      "description": "Group R QA: requested area, viewport, fonts/images load status, lazy reach, screenshot seams/missing, overlays, privacy exclusions (24.1); geometry/bbox consistency, padding/margin/gap distinction, per-corner radii, unknowns Not Detected (24.2)."
+    }
+  }
+}

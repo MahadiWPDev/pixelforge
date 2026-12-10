@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Footer with columns</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+main{padding:64px 24px;max-width:900px;margin:0 auto;line-height:1.65}
+.site-footer{background:#14213d;color:#dbe4ee;padding:64px 32px 0}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1.4fr;gap:40px;
+ max-width:1200px;margin:0 auto}
+.site-footer h3{color:#fff;font-size:18px;margin:0 0 18px}
+.site-footer ul{list-style:none;margin:0;padding:0}
+.site-footer li{margin-bottom:12px}
+.site-footer a{color:#dbe4ee;text-decoration:none}
+.brand{font-size:26px;font-weight:800;color:#fff;margin-bottom:14px}
+.newsletter{display:flex;gap:10px}
+.newsletter input{flex:1;padding:12px 14px;border:0;border-radius:8px}
+.newsletter button{background:#fca311;border:0;border-radius:8px;
+ padding:12px 20px;font-weight:700;color:#14213d}
+.footer-bar{border-top:1px solid rgba(255,255,255,.16);margin-top:48px;
+ padding:22px 0;display:flex;justify-content:space-between;max-width:1200px;
+ margin-left:auto;margin-right:auto;font-size:14px}
+@media (max-width:860px){.footer-grid{grid-template-columns:1fr 1fr}}
+
+</style>
+</head>
+<body data-fixture="footer-columns">
+
+<main><h1>Footer fixture</h1><p>Content above the footer so the footer is
+the last root on the page, as on a real site.</p></main>
+<footer class="site-footer">
+  <div class="footer-grid">
+    <div><div class="brand">PixelForge</div>
+      <p>Short brand blurb describing the studio in two lines of footer text.</p></div>
+    <nav aria-label="Services"><h3>Services</h3><ul>
+      <li><a href="#design">Web design</a></li>
+      <li><a href="#stores">Online stores</a></li>
+      <li><a href="#care">Care plans</a></li></ul></nav>
+    <nav aria-label="Company"><h3>Company</h3><ul>
+      <li><a href="#about">About</a></li>
+      <li><a href="#work">Work</a></li>
+      <li><a href="#contact">Contact</a></li></ul></nav>
+    <div><h3>Newsletter</h3>
+      <p>One practical email a month. No spam.</p>
+      <form class="newsletter" action="#" method="post">
+        <input type="email" name="newsletter_email" placeholder="Email address" aria-label="Email address">
+        <button type="submit">Join</button>
+      </form></div>
+  </div>
+  <div class="footer-bar">
+    <span>Copyright 2026 PixelForge Studio. All rights reserved.</span>
+    <span><a href="#privacy">Privacy</a> &middot; <a href="#terms">Terms</a></span>
+  </div>
+</footer>
+</body>
+</html>

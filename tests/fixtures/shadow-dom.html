@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Open shadow root</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+main{max-width:820px;margin:0 auto;padding:64px 24px;line-height:1.65}
+h1{font-size:38px}
+promo-card,closed-card{display:block;margin:32px 0}
+.note{background:#fff7e6;border:1px solid #f2d492;border-radius:12px;padding:18px 22px}
+
+</style>
+</head>
+<body data-fixture="shadow-dom">
+
+<main>
+<h1>Shadow DOM fixture</h1>
+<p>The card below is a custom element with an <strong>open</strong> shadow
+root. Its heading, text and button live inside the shadow tree, not the
+light DOM. Capture today walks light-DOM children only, so the interior is
+invisible to it; Group N decides traversal vs labelled record.</p>
+<promo-card></promo-card>
+<p>The card below is a custom element with a <strong>closed</strong>
+shadow root. From outside it is indistinguishable from an empty custom
+element; capture must label it possible-closed with a Not Detected
+interior, never silently empty (Group N2).</p>
+<closed-card></closed-card>
+</main>
+<script>
+  var host = document.querySelector('promo-card');
+  var root = host.attachShadow({ mode: 'open' });
+  root.innerHTML =
+    '<style>' +
+    '.card{border:2px solid #14213d;border-radius:18px;padding:28px;' +
+    'font-family:Arial,sans-serif;background:#eef4f8}' +
+    'h2{margin:0 0 10px;font-size:26px;color:#14213d}' +
+    'p{line-height:1.6;color:#3c4a63}' +
+    'button{background:#fca311;border:0;border-radius:999px;' +
+    'padding:12px 26px;font-weight:700}' +
+    '</style>' +
+    '<div class="card"><h2>Inside the shadow root</h2>' +
+    '<p>This text is rendered from the shadow tree.</p>' +
+    '<button type="button">Shadow button</button></div>';
+  var closedHost = document.querySelector('closed-card');
+  var closedRoot = closedHost.attachShadow({ mode: 'closed' });
+  closedRoot.innerHTML =
+    '<div style="border:2px dashed #b45309;border-radius:18px;' +
+    'padding:28px;font-family:Arial,sans-serif;background:#fff7e6">' +
+    '<h2>Inside the closed shadow root</h2>' +
+    '<p>Capture must not read this text.</p></div>';
+</script>
+</body>
+</html>

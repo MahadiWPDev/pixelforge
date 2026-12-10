@@ -13,10 +13,17 @@
       <span class="brand-phase">Phase 0</span>
     </div>
 
+    <div id="controls" class="summary" aria-label="Capture controls summary">Loading capture controls...</div>
+
     <div class="actions">
       <button id="btn-scan" type="button">Scan Website</button>
       <button id="btn-capture" type="button">Capture Page</button>
       <button id="btn-section" type="button">Capture Section</button>
+      <button id="btn-header" type="button">Scan Header</button>
+      <button id="btn-footer" type="button">Scan Footer</button>
+      <button id="btn-pick-header" type="button">Pick Header</button>
+      <button id="btn-pick-footer" type="button">Pick Footer</button>
+      <button id="btn-cancel" type="button" disabled>Cancel Capture</button>
     </div>
 
     <div id="summary" class="summary" hidden></div>
@@ -31,7 +38,9 @@
 
     <div class="actions secondary">
       <button id="btn-pill" type="button">Show PixelForge Bar</button>
+      <button id="btn-clear" type="button">Clear Stored Capture</button>
     </div>
+    <p class="deferred-note">Clear Stored Capture deletes the stored Blueprint, all screenshot bytes in IndexedDB and the manual compare marks from this device. Your settings are kept.</p>
 
     <label class="toggle-row" for="chk-hifi">
       <input id="chk-hifi" type="checkbox">
@@ -74,11 +83,15 @@
   <script src="knowledge/pack-widgets-8.js"></script>
   <script src="knowledge/pack-widgets-9.js"></script>
   <script src="knowledge/pack-widgets-10.js"></script>
+  <script src="capture-qa.js"></script>
   <script src="responsive.js"></script>
   <script src="mapper.js"></script>
   <script src="prompt-generator.js"></script>
   <script src="hifi.js"></script>
   <script src="compare.js"></script>
+  <script src="privacy.js"></script>
+  <script src="capture-store.js"></script>
+  <script src="screenshots.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

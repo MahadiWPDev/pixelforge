@@ -233,6 +233,35 @@
     }
     lines.push('');
 
+    /* Group M structure record: logo, nav levels, toggle, CTAs. */
+    var hStructure = header.structure;
+    if (hStructure) {
+      if (hStructure.logo) {
+        var logo = hStructure.logo;
+        lines.push('- Logo (' + logo.kind + '): ' +
+          (logo.kind === 'text' ? '"' + (logo.text || '') + '" as a Heading or Site Title text, never as an image'
+            : (logo.alt || logo.accessible_name || 'captured logo media') +
+              ', rendered ' + (logo.rendered ? logo.rendered.width + 'x' + logo.rendered.height + ' px' : 'size in element list')) +
+          (logo.link_href ? ', linked to ' + logo.link_href : '') +
+          ', positioned ' + (logo.position && logo.position.relative || 'in flow') + '.');
+      }
+      (hStructure.navigation && hStructure.navigation.navs || [])
+        .forEach(function (nav) {
+          lines.push('- Navigation: ' + nav.item_count +
+            ' top level items, ' + nav.max_level + ' level(s)' +
+            (nav.has_mega_menu ? ', with a mega menu panel'
+              : nav.has_dropdown ? ', with dropdown submenus' : '') + '.');
+        });
+      if (hStructure.mobile_toggle) {
+        lines.push('- Mobile menu toggle present in the source; match its position and icon at tablet and mobile widths.');
+      }
+      (hStructure.ctas || []).forEach(function (cta) {
+        lines.push('- Header call to action button: "' + cta.label + '"' +
+          (cta.href ? ' linked to ' + cta.href : '') + '.');
+      });
+      lines.push('');
+    }
+
     var icons = findIcons(rootComp);
     if (icons.length) {
       lines.push('**Header icons found in the source:** ' + icons.join(', ') + '.');
@@ -276,6 +305,39 @@
     lines.push('');
     hierarchyLines(mapped).forEach(function (l) { lines.push(l); });
     containerBlock(mapped, '**Footer structure**').forEach(function (l) { lines.push(l); });
+    /* Group M structure record: columns, groups, social, newsletter. */
+    var fStructure = mapped.section.structure;
+    if (fStructure) {
+      if (fStructure.columns && fStructure.columns.count > 1) {
+        lines.push('- Footer columns: ' + fStructure.columns.count +
+          ' columns in one row on desktop, stacking on mobile.');
+      }
+      (fStructure.link_groups || []).forEach(function (group) {
+        lines.push('- Link group' +
+          (group.heading ? ' "' + group.heading + '"' : '') + ': ' +
+          group.link_count + ' links (' +
+          group.links.map(function (l) { return l.label; }).join(', ') +
+          '). Use a Heading plus an Icon List or Text Editor with links.');
+      });
+      if (fStructure.social && fStructure.social.present) {
+        lines.push('- Social links present: ' +
+          fStructure.social.links.map(function (l) {
+            return l.network;
+          }).join(', ') +
+          '. Use the Social Icons widget with the captured URLs.');
+      }
+      if (fStructure.newsletter) {
+        lines.push('- Newsletter form present' +
+          (fStructure.newsletter.heading
+            ? ' under the heading "' + fStructure.newsletter.heading + '"'
+            : '') +
+          '; rebuild it as a Form widget with the captured fields and decide the submission backend before launch.');
+      }
+      if (fStructure.copyright) {
+        lines.push('- Copyright line: "' + fStructure.copyright.text + '"');
+      }
+      lines.push('');
+    }
     lines.push('**Footer elements in order**');
     lines.push('');
     sectionElements(mapped, 'F').forEach(function (l) { lines.push(l); });
@@ -339,6 +401,28 @@
     if (blueprint.hifi_capture) {
       lines.push('High-fidelity data: matched author rules, pseudo-element styles and hover/focus values were captured for ' +
         blueprint.hifi_capture.nodes_with_hifi + ' key elements, so authored units (%, vw, clamp()) are preserved where the source used them.');
+      if (blueprint.hifi_capture.conflicts_recorded) {
+        lines.push('Authored CSS conflicts: ' +
+          blueprint.hifi_capture.conflicts_recorded +
+          ' conflicting declaration groups were recorded with winners ' +
+          'marked where determinable; indeterminable conflicts keep ' +
+          'every value in the Blueprint and must be checked by eye.');
+      }
+    }
+    if (blueprint.page_geometry && blueprint.page_geometry.content) {
+      var content = blueprint.page_geometry.content;
+      if (content.max_width_px) {
+        lines.push('Page geometry: main content max-width is about ' +
+          content.max_width_px + 'px (Inferred from repeated centred ' +
+          'max-width components), actual content width ' +
+          content.actual_width_px + 'px with ' + content.left_gutter_px +
+          'px left and ' + content.right_gutter_px + 'px right gutters ' +
+          'at the capture viewport.');
+      } else {
+        lines.push('Page geometry: no boxed content max-width was ' +
+          'detected at the capture viewport; sections are treated as ' +
+          'full-width unless their own records say otherwise.');
+      }
     }
     lines.push('');
     lines.push('**Build rules (read first):** For every element, first use Elementor and Elementor Pro native widget settings. ' +
@@ -381,12 +465,36 @@
       tokens.colors.slice(0, 10).forEach(function (c) {
         lines.push('   - ' + c.value + ' (used as ' + (c.usage || 'color') + ', ' + (c.count || 0) + ' times)');
       });
+      var roles = (tokens.color_roles || []).filter(function (r) {
+        return r.value;
+      });
+      if (roles.length) {
+        lines.push('   Colour roles (Inferred from usage): ' +
+          roles.map(function (r) {
+            return r.role + ' ' + r.value;
+          }).join(', ') + '.');
+      }
     }
     if (tokens.typography && tokens.typography.length) {
       lines.push('5. Site Settings, Global Fonts: add these captured font stacks (most used first). Load the fonts first (Google Fonts or Custom Fonts), then set the globals:');
       tokens.typography.slice(0, 6).forEach(function (t) {
         lines.push('   - ' + t.font_family + ' at ' + (t.font_size || '') + ', weight ' + (t.font_weight || '') + ', line height ' + (t.line_height || ''));
       });
+    }
+    var fontFamilies = (blueprint.fonts && blueprint.fonts.families) || [];
+    if (fontFamilies.length) {
+      lines.push('   Font sources: ' + fontFamilies.slice(0, 6).map(
+        function (f) {
+          return f.family + ' (' +
+            (f.source ? f.source.classification : 'unknown') +
+            ', weights ' + (f.weights || []).join('/') + ')';
+        }).join(', ') + '. Unknown means the source was not verified; use the closest available substitute and expect small visual differences.');
+    }
+    if (tokens.spacing && tokens.spacing.length) {
+      lines.push('   Spacing scale (repeated values only): ' +
+        tokens.spacing.map(function (t) {
+          return t.value_px + 'px x' + t.count;
+        }).join(', ') + '. One-off spacing values are listed as exceptions in the Blueprint, not forced into this scale.');
     }
     var maxW = 0;
     sections.concat(blueprint.header ? [blueprint.header] : []).concat(blueprint.footer ? [blueprint.footer] : []).forEach(function (sec) {
@@ -410,7 +518,15 @@
     lines.push('');
     plan.sections.forEach(function (mapped, si) {
       var section = mapped.section;
-      lines.push('### Section ' + (si + 1) + ': ' + (section.type || 'section') + ' (detection confidence ' + (section.confidence || '') + ')');
+      lines.push('### Section ' + (si + 1) + ': ' +
+        (section.suggested_name || section.type || 'section') +
+        ' (' + (section.type || 'section') +
+        ', detection confidence ' + (section.confidence || '') +
+        (section.background_analysis
+          ? ', background ' + section.background_analysis.type +
+            ', pattern ' +
+            section.background_analysis.pattern_classification
+          : '') + ')');
       lines.push('');
       hierarchyLines(mapped).forEach(function (l) { lines.push(l); });
       containerBlock(mapped, '**Section container**').forEach(function (l) { lines.push(l); });
@@ -430,11 +546,80 @@
     lines.push('');
     lines.push('**Limitations found during capture and mapping**');
     (blueprint.limitations || []).forEach(function (l) { lines.push('- ' + l); });
+    /* Group R QA summary: failures already appear above as
+     * limitations; this line keeps the pass/fail counts visible
+     * even when every check passed. */
+    if (blueprint.capture_qa && blueprint.capture_qa.counts) {
+      var qaCounts = blueprint.capture_qa.counts;
+      lines.push('- Capture QA self-checks: ' + qaCounts.pass +
+        ' pass, ' + qaCounts.fail + ' fail, ' +
+        qaCounts['not-applicable'] +
+        ' not-applicable (per-check detail in the Blueprint ' +
+        'capture_qa record).');
+    }
     plan.limitations.forEach(function (l) { lines.push('- Mapping note: ' + l); });
     if (!plan.header) lines.push('- No header was captured for this page, so this prompt has no header build part. Build the header from the target site existing Theme Builder header.');
     if (!plan.footer) lines.push('- No footer was captured for this page, so this prompt has no footer build part.');
     lines.push('- Form backends, logins, checkout and search behaviour are never cloned; only the front end look is rebuilt.');
     lines.push('- Complex JavaScript animation, canvas and WebGL effects are approximated or left out; they are flagged where detected.');
+    /* Groups N/O inventory summary: presence only, untested states. */
+    var interactions = blueprint.interactions;
+    if (interactions && interactions.status === 'captured' &&
+        interactions.item_count) {
+      var kinds = Object.keys(interactions.counts_by_kind || {})
+        .map(function (k) {
+          return interactions.counts_by_kind[k] + ' ' + k;
+        }).join(', ');
+      lines.push('- Interaction inventory from capture: ' + kinds +
+        '. Open and activated states were not tested during capture, so verify dropdown, accordion, tab, carousel and modal behaviour against the source manually.');
+      (interactions.libraries || []).forEach(function (lib) {
+        lines.push('- Animation library present on the source: ' +
+          lib.name + ' (presence evidence only; recreate the motion with native Elementor entrance animations or Motion Effects where possible, do not assume identical choreography).');
+      });
+    }
+    /* Group P screenshot evidence: references and honest gaps.
+     * Image bytes live in the extension IndexedDB, not in this
+     * prompt; the builder compares against the source page. */
+    var shots = blueprint.screenshots;
+    if (shots && Array.isArray(shots.entries) && shots.entries.length) {
+      var storedShots = shots.entries.filter(function (e) {
+        return e.status === 'captured';
+      });
+      lines.push('- Screenshot evidence captured: ' +
+        storedShots.map(function (e) {
+          return e.type + (e.section_id ? ' (' + e.section_id + ')' : '') +
+            ' via ' + e.method;
+        }).join(', ') +
+        '. Image bytes are stored in the PixelForge extension ' +
+        'IndexedDB on the capture device; section screenshot_ref ' +
+        'values in the Blueprint name each shot.');
+      shots.entries.filter(function (e) {
+        return e.status !== 'captured';
+      }).forEach(function (e) {
+        lines.push('- Screenshot Not Detected: ' + e.type +
+          (e.section_id ? ' (' + e.section_id + ')' : '') + ' - ' +
+          (e.reason || 'no reason recorded'));
+      });
+      var seamShots = shots.entries.filter(function (e) {
+        return e.seams && e.seams.length;
+      });
+      if (seamShots.length) {
+        lines.push('- Stitched section screenshots carry marked ' +
+          'seams (' + seamShots.map(function (e) {
+            return e.section_id || e.type;
+          }).join(', ') +
+          '); treat seam lines as capture artifacts, not design.');
+      }
+    } else {
+      lines.push('- No screenshot evidence was captured with this ' +
+        'Blueprint; compare the clone against the live source page.');
+    }
+    var overlays = blueprint.overlays;
+    if (overlays && overlays.count) {
+      lines.push('- Third party overlays detected and inventoried separately from page sections: ' +
+        overlays.items.map(function (o) { return o.kind; }).join(', ') +
+        '. Do not rebuild cookie banners or chat widgets as page sections; use the target site consent and chat tools.');
+    }
     lines.push('');
     lines.push('**QA checklist before calling it done**');
     lines.push('- [ ] Compare the clone against the source at 1440 px, 1024 px and 375 px widths, section by section.');

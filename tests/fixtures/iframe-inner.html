@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Same-origin iframe inner page</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+body{font-family:Arial,sans-serif;padding:28px;background:#eef4f8}
+h2{margin:0 0 10px;font-size:24px}
+p{line-height:1.6;color:#3c4a63}
+
+</style>
+</head>
+<body data-fixture="iframe-inner">
+
+<h2>Embedded same-origin content</h2>
+<p>This page is loaded by iframe-same-origin.html from the same folder, so
+in Chrome it is same-origin when both are served from one localhost origin.
+Owner decision D7: record-only, no traversal.</p>
+<a href="#inside">Link inside the iframe</a>
+</body>
+</html>

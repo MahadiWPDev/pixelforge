@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Typography set</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+main{max-width:860px;margin:0 auto;padding:64px 24px}
+h1{font-family:Georgia,'Times New Roman',serif;font-size:56px;line-height:1.05;
+ letter-spacing:-.02em;margin:0 0 20px}
+h2{font-size:34px;line-height:1.2;margin:48px 0 14px}
+h3{font-size:24px;margin:36px 0 10px}
+h4{font-size:18px;text-transform:uppercase;letter-spacing:.14em;color:#0b6e99}
+.lede{font-size:21px;line-height:1.6;color:#3c4a63}
+p{font-size:17px;line-height:1.75}
+small,.small{font-size:13px;color:#63738c}
+.center{text-align:center}
+.right{text-align:right}
+.underline{text-decoration:underline}
+.strike{text-decoration:line-through}
+strong{font-weight:800}em{font-style:italic}
+.mono{font-family:'Courier New',monospace;font-size:15px;background:#eef4f8;
+ padding:2px 8px;border-radius:6px}
+blockquote{font-family:Georgia,serif;font-size:24px;line-height:1.5;
+ border-left:5px solid #fca311;margin:40px 0;padding:6px 0 6px 26px}
+
+</style>
+</head>
+<body data-fixture="typography">
+
+<main>
+<h4>Eyebrow heading, uppercase and tracked out</h4>
+<h1>Serif display heading at 56px</h1>
+<p class="lede">A lede paragraph at 21px with a looser line height, used to
+check the typography set capture records per text element.</p>
+<h2>Second level heading</h2>
+<p>Body text at 17px with <strong>strong words</strong>, <em>italic words</em>,
+<span class="underline">underlined text</span>, <span class="strike">struck
+text</span> and an inline <span class="mono">monospace span</span>.</p>
+<h3>Third level heading</h3>
+<p class="center">Center-aligned paragraph.</p>
+<p class="right">Right-aligned paragraph.</p>
+<blockquote>A serif blockquote with a gold left border.</blockquote>
+<p class="small">Small print at 13px in muted color, the size captions and
+footer legal lines usually take.</p>
+</main>
+</body>
+</html>

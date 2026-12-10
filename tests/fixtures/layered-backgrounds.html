@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Layered backgrounds</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+main{padding:0 0 72px;line-height:1.65}
+h1{font-size:38px}
+.wrap{max-width:900px;margin:0 auto;padding:56px 24px 0}
+.layers{min-height:420px;border-radius:0;padding:72px 24px;color:#fff;
+ background:
+  linear-gradient(rgba(20,33,61,.72),rgba(20,33,61,.25)),
+  radial-gradient(circle at 85% 15%,rgba(252,163,17,.85),rgba(252,163,17,0) 42%),
+  linear-gradient(135deg,#0b6e99,#4da6c8);
+ background-size:cover,600px 600px,cover;
+ background-position:center,right top,center;
+ background-repeat:no-repeat,no-repeat,no-repeat}
+.pattern{margin:48px auto 0;max-width:900px;border-radius:16px;padding:44px;
+ background-color:#eef4f8;
+ background-image:repeating-linear-gradient(45deg,rgba(11,110,153,.14) 0 12px,transparent 12px 24px)}
+.blend{margin:32px auto 0;max-width:900px;border-radius:16px;padding:44px;
+ color:#fff;background:linear-gradient(90deg,#14213d,#fca311);
+ background-blend-mode:multiply}
+
+</style>
+</head>
+<body data-fixture="layered-backgrounds">
+
+<section class="layers">
+  <h1>Layered background fixture</h1>
+  <p>Three background layers: a dark overlay gradient, a radial highlight
+  positioned top-right at a fixed size, and the base linear gradient.
+  Each layer has its own size, position and repeat values.</p>
+</section>
+<div class="wrap">
+  <div class="pattern"><h2>Pattern layer</h2>
+  <p>A repeating-linear-gradient stripe pattern over a solid color.</p></div>
+  <div class="blend"><h2>Blend mode</h2>
+  <p>A gradient with background-blend-mode set, for the background set in
+  Group F/L.</p></div>
+</div>
+</body>
+</html>

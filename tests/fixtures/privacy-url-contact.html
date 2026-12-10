@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Token-bearing URL and visible email/phone text</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+main{max-width:860px;margin:0 auto;padding:64px 24px;line-height:1.7}
+h1{font-size:38px}
+.card{border:1px solid #dbe4ee;border-radius:16px;padding:30px;margin:28px 0}
+a{color:#0b6e99;font-weight:600}
+
+</style>
+</head>
+<body data-fixture="privacy-url-contact">
+
+<main>
+<h1>Privacy policy fixture</h1>
+<p>Owner decision D5: token-bearing URL query parameters are stripped from
+recorded URLs; visible email and phone text is kept as design content.
+Group Q tests assert both halves against this page.</p>
+<div class="card">
+  <h2>Token-bearing links</h2>
+  <p><a href="https://example.invalid/account/reset?token=FIXTURE-TOKEN-DO-NOT-KEEP&amp;next=/dashboard">Reset link with a token parameter</a></p>
+  <p><a href="https://example.invalid/share?session=FIXTURE-SESSION-DO-NOT-KEEP&amp;utm_source=fixture">Share link with a session parameter</a></p>
+  <p><a href="/services/web-design?utm_source=fixture&amp;utm_medium=link">Ordinary marketing link, parameters are not secrets</a></p>
+</div>
+<div class="card">
+  <h2>Visible contact text</h2>
+  <p>Email us at hello@fixture-studio.example or call +1 (555) 010-2030
+  during office hours. This contact text is visible page content, kept
+  as-is under D5.</p>
+</div>
+</main>
+</body>
+</html>

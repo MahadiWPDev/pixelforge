@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Flex row layouts</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+main{max-width:1100px;margin:0 auto;padding:64px 24px;line-height:1.6}
+h1{font-size:38px}h2{font-size:26px;margin-top:52px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:20px;
+ background:#14213d;color:#fff;border-radius:14px;padding:16px 22px}
+.toolbar .actions{display:flex;gap:12px}
+.toolbar button{border:0;border-radius:999px;padding:10px 20px;font-weight:700}
+.grow-row{display:flex;gap:18px}
+.grow-row .cell{background:#eef4f8;border-radius:12px;padding:22px}
+.cell.a{flex:2 1 0}.cell.b{flex:1 1 0}.cell.c{flex:0 0 180px}
+.wrap-row{display:flex;flex-wrap:wrap;gap:14px}
+.chip{background:#fff;border:1px solid #b9c6d6;border-radius:999px;
+ padding:10px 20px;font-weight:600}
+.reverse-row{display:flex;flex-direction:row-reverse;gap:16px}
+.reverse-row .cell{flex:1;background:#fff7e6;border-radius:12px;padding:20px}
+
+</style>
+</head>
+<body data-fixture="flex-row">
+
+<main>
+<h1>Flex row fixture</h1>
+<h2>Space-between toolbar</h2>
+<div class="toolbar"><strong>Dashboard</strong>
+  <div class="actions"><button type="button">Export</button>
+  <button type="button">New item</button></div></div>
+<h2>Unequal grow and fixed basis</h2>
+<div class="grow-row">
+  <div class="cell a">flex: 2 1 0, takes two shares</div>
+  <div class="cell b">flex: 1 1 0, takes one share</div>
+  <div class="cell c">flex: 0 0 180px, fixed</div>
+</div>
+<h2>Wrapping chip row</h2>
+<div class="wrap-row">
+  <span class="chip">Design</span><span class="chip">Development</span>
+  <span class="chip">WooCommerce</span><span class="chip">Speed</span>
+  <span class="chip">Security</span><span class="chip">Maintenance</span>
+  <span class="chip">Migration</span><span class="chip">Support</span>
+</div>
+<h2>Row-reverse</h2>
+<div class="reverse-row">
+  <div class="cell">First in DOM, shown last</div>
+  <div class="cell">Second in DOM</div>
+  <div class="cell">Third in DOM, shown first</div>
+</div>
+</main>
+</body>
+</html>

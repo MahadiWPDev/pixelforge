@@ -65,12 +65,31 @@
    * resolve to the content script measure list. Resolves to the byWidth
    * map. Throws when the debugger cannot attach.
    */
-  async function measureWidths(tabId, runInPage) {
+  function cancelledError() {
+    var err = new Error('Responsive capture cancelled.');
+    err.code = 'PF_CANCELLED';
+    err.phase = 'debugger-responsive';
+    return err;
+  }
+
+  /* opts (Group D2/D3): onProgress({type, phase:'debugger-responsive',
+   * width, index, total}) per width; isCancelled() checked before each
+   * width. Emulation is always cleared and the debugger always
+   * detached in the finally block, cancel included. */
+  async function measureWidths(tabId, runInPage, opts) {
+    opts = opts || {};
     await debuggerAttach(tabId);
     var byWidth = {};
     try {
       for (var i = 0; i < WIDTHS.length; i++) {
+        if (opts.isCancelled && opts.isCancelled()) throw cancelledError();
         var w = WIDTHS[i];
+        if (opts.onProgress) {
+          opts.onProgress({
+            type: 'PF_CAPTURE_PROGRESS', phase: 'debugger-responsive',
+            width: w, index: i + 1, total: WIDTHS.length
+          });
+        }
         await debuggerCommand(tabId, 'Emulation.setDeviceMetricsOverride', {
           width: w,
           height: w <= 767 ? 800 : 900,
@@ -93,6 +112,7 @@
    * only labels and suffixes are read.
    */
   function mergeResponsive(blueprint, byWidth, breakpointsSource) {
+    var identityMismatches = 0;
     var records = [];
     if (blueprint.header) records.push(blueprint.header);
     var sections = (blueprint.pages && blueprint.pages[0] && blueprint.pages[0].sections) || [];
@@ -112,6 +132,19 @@
           if (list[i].index === record.root_index) { entry = list[i]; break; }
         }
         if (!entry || !entry.measure) return;
+        /* J5 identity check: when the measure entry carries E1
+         * selector evidence and it does not match this record's root,
+         * the roots have shifted between passes; skip rather than
+         * merging diffs onto the wrong section. Entries without
+         * selector evidence (older captures) merge by root_index. */
+        var expectedSelector = (record.dom_root &&
+            record.dom_root.selector_evidence) ||
+          rootComp.selector_evidence;
+        if (entry.selector_evidence && expectedSelector &&
+            entry.selector_evidence !== expectedSelector) {
+          identityMismatches++;
+          return;
+        }
         var diff = {};
         MEASURE_PROPS.forEach(function (p) {
           var v = entry.measure[p];
@@ -125,6 +158,13 @@
       if (Object.keys(responsive).length) {
         rootComp.responsive = responsive;
         record.responsive = responsive;
+        /* J1/J2 slots filled by this pass, labelled Measured. */
+        record.responsive_variations = responsive;
+        if (record.evidence) {
+          record.evidence.responsive_variations = 'Measured';
+        }
+        if (rootComp.detail) rootComp.detail.responsive = responsive;
+        if (rootComp.evidence) rootComp.evidence.responsive = 'Measured';
       }
     });
 
@@ -141,7 +181,8 @@
     blueprint.responsive_capture = {
       widths: WIDTHS.slice(),
       modes: modesInfo,
-      by_width: byWidth
+      by_width: byWidth,
+      identity_mismatches: identityMismatches
     };
     var baseViewport = (blueprint.viewports && blueprint.viewports[0]) || null;
     blueprint.viewports = (baseViewport ? [baseViewport] : []).concat(
@@ -149,6 +190,19 @@
         return { name: 'width-' + w, width: w, note: 'Responsive pass via Chrome debugger emulation.' };
       })
     );
+    /* Keep the evidence record matching reality (Phase 1 C6): the
+     * pass ran, so capture_environment says so and the responsive
+     * Not Detected record is removed instead of going stale. */
+    if (blueprint.capture_environment) {
+      blueprint.capture_environment.responsive_pass = 'captured';
+    }
+    if (blueprint.confidence_summary &&
+        Array.isArray(blueprint.confidence_summary.not_detected)) {
+      blueprint.confidence_summary.not_detected =
+        blueprint.confidence_summary.not_detected.filter(function (rec) {
+          return rec.kind !== 'responsive-variations';
+        });
+    }
     blueprint.limitations = (blueprint.limitations || []).filter(function (l) {
       return l.indexOf('Single viewport base capture') !== 0;
     });
@@ -157,10 +211,14 @@
         WIDTHS.join(', ') + ' px widths and merged into Elementor device modes ' +
         '(laptop, tablet extra, tablet, mobile extra, mobile). Hover and focus states are still not captured.');
     }
+    /* Group R QA refresh after the merge. */
+    if (root && root.PixelForgeCaptureQa) {
+      root.PixelForgeCaptureQa.applyCaptureQa(blueprint);
+    }
   }
 
-  async function captureWidths(tabId, runInPage, blueprint, breakpointsSource) {
-    var byWidth = await measureWidths(tabId, runInPage);
+  async function captureWidths(tabId, runInPage, blueprint, breakpointsSource, opts) {
+    var byWidth = await measureWidths(tabId, runInPage, opts);
     mergeResponsive(blueprint, byWidth, breakpointsSource);
     return byWidth;
   }

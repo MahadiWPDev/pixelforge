@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Cookie banner and chat overlay</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+main{max-width:860px;margin:0 auto;padding:64px 24px 180px;line-height:1.65}
+h1{font-size:38px}
+.cookie-banner{position:fixed;left:24px;right:24px;bottom:24px;z-index:100;
+ background:#14213d;color:#fff;border-radius:18px;padding:26px 30px;
+ display:flex;gap:28px;align-items:center;justify-content:space-between;
+ box-shadow:0 24px 50px rgba(20,33,61,.35)}
+.cookie-banner p{margin:0;line-height:1.55}
+.cookie-actions{display:flex;gap:12px;flex-shrink:0}
+.cookie-actions button{border-radius:999px;padding:12px 26px;font-weight:700;
+ border:1px solid #fff;background:transparent;color:#fff}
+.cookie-actions .accept{background:#fca311;border-color:#fca311;color:#14213d}
+.chat-widget{position:fixed;right:24px;bottom:150px;z-index:101;width:64px;
+ height:64px;border-radius:50%;background:#0b6e99;color:#fff;border:0;
+ font-size:26px;box-shadow:0 14px 30px rgba(11,110,153,.4)}
+
+</style>
+</head>
+<body data-fixture="cookie-banner-overlay">
+
+<main>
+<h1>Overlay fixture</h1>
+<p>A fixed cookie banner across the bottom and a round chat button above
+it, both injected-style overlays sitting over normal page content. Group N
+inventories them as overlays; Group P records them in screenshot
+normalization instead of silently hiding them.</p>
+<p>Ordinary page paragraph that the banner partly covers at short viewport
+heights, which is exactly the interference screenshots must note.</p>
+</main>
+<div class="cookie-banner" role="region" aria-label="Cookie consent">
+  <p>We use cookies to improve this fixture. Accept to continue, or decline
+  and keep only the essentials.</p>
+  <div class="cookie-actions">
+    <button type="button">Decline</button>
+    <button type="button" class="accept">Accept</button>
+  </div>
+</div>
+<button class="chat-widget" type="button" aria-label="Open chat">?</button>
+</body>
+</html>

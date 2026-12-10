@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Same-origin iframe</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+main{max-width:900px;margin:0 auto;padding:64px 24px;line-height:1.65}
+h1{font-size:38px}
+iframe{width:100%;height:260px;border:2px solid #14213d;border-radius:14px}
+
+</style>
+</head>
+<body data-fixture="iframe-same-origin">
+
+<main>
+<h1>Same-origin iframe fixture</h1>
+<p>The frame below loads <code>iframe-inner.html</code> from this fixtures
+folder. Served from one localhost origin it is same-origin; opened via
+file:// Chrome treats frames more strictly, which the Group T protocol
+should note. Per D7 capture records the iframe only, never traverses.</p>
+<iframe src="iframe-inner.html" title="Same-origin embedded fixture"></iframe>
+</main>
+</body>
+</html>

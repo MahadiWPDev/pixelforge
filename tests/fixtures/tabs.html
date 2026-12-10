@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Tabs</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+main{max-width:900px;margin:0 auto;padding:64px 24px;line-height:1.65}
+h1{font-size:38px}
+.tablist{display:flex;gap:8px;border-bottom:2px solid #dbe4ee}
+.tab{border:0;background:none;font:inherit;font-weight:700;font-size:17px;
+ padding:14px 24px;cursor:pointer;color:#3c4a63}
+.tab[aria-selected="true"]{color:#14213d;box-shadow:inset 0 -3px 0 #fca311}
+.panel{padding:30px 6px}
+.panel[hidden]{display:none}
+
+</style>
+</head>
+<body data-fixture="tabs">
+
+<main>
+<h1>Tabs fixture</h1>
+<div class="tablist" role="tablist" aria-label="Service details">
+  <button class="tab" role="tab" id="tab-overview" aria-selected="true"
+          aria-controls="panel-overview" type="button">Overview</button>
+  <button class="tab" role="tab" id="tab-pricing" aria-selected="false"
+          aria-controls="panel-pricing" type="button">Pricing</button>
+  <button class="tab" role="tab" id="tab-process" aria-selected="false"
+          aria-controls="panel-process" type="button">Process</button>
+</div>
+<section class="panel" role="tabpanel" id="panel-overview" aria-labelledby="tab-overview">
+  <h2>Overview panel</h2><p>The selected tab panel, visible at capture time.</p>
+</section>
+<section class="panel" role="tabpanel" id="panel-pricing" aria-labelledby="tab-pricing" hidden>
+  <h2>Pricing panel</h2><p>Hidden with the hidden attribute until its tab is chosen.</p>
+</section>
+<section class="panel" role="tabpanel" id="panel-process" aria-labelledby="tab-process" hidden>
+  <h2>Process panel</h2><p>Also hidden; inventory records the tabs and their state.</p>
+</section>
+</main>
+</body>
+</html>

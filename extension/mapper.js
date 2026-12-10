@@ -296,20 +296,63 @@
     return str(t) + ' ' + str(r) + ' ' + str(b) + ' ' + str(l);
   }
 
-  // Authored declarations for one property across the hifi matched rules.
+  // Authored declarations for one property across the hifi matched
+  // rules (cascade order) plus the inline style (base capture G2 or
+  // the CDP inline record). Computed styles are never authored values.
   function authoredValues(comp, prop) {
     var values = [];
     var rules = (comp.hifi && comp.hifi.matched_rules) || [];
     rules.forEach(function (r) {
       if (r.declarations && r.declarations[prop] !== undefined) {
-        values.push({ selector: r.selector, value: r.declarations[prop] });
+        values.push({
+          selector: r.selector, value: r.declarations[prop],
+          origin: r.origin || 'author',
+          important: !!(r.important && r.important.indexOf(prop) !== -1)
+        });
       }
     });
+    var inline = (comp.hifi && comp.hifi.inline_style) || comp.inline_style;
+    if (inline && inline.declarations &&
+        inline.declarations[prop] !== undefined) {
+      values.push({
+        selector: 'inline style', value: inline.declarations[prop],
+        origin: 'inline',
+        important: !!(inline.important &&
+          inline.important.indexOf(prop) !== -1)
+      });
+    }
     return values;
   }
   function authoredValue(comp, prop) {
+    /* A determinable conflict winner (Group G4) beats order guessing;
+     * an indeterminable conflict falls back to cascade order here
+     * only for value selection, with both values kept in the
+     * Blueprint conflict record. */
+    var conflicts = (comp.hifi && comp.hifi.conflicts) || [];
+    for (var i = 0; i < conflicts.length; i++) {
+      var conflict = conflicts[i];
+      if (conflict.property === prop && conflict.determinable &&
+          conflict.winner_index !== null &&
+          conflict.declarations[conflict.winner_index]) {
+        return conflict.declarations[conflict.winner_index].value;
+      }
+    }
     var v = authoredValues(comp, prop);
-    return v.length ? v[v.length - 1].value : '';
+    if (!v.length) return '';
+    var important = v.filter(function (entry) { return entry.important; });
+    if (important.length) {
+      var inlineImportant = important.filter(function (entry) {
+        return entry.origin === 'inline';
+      });
+      return (inlineImportant.length
+        ? inlineImportant[inlineImportant.length - 1]
+        : important[important.length - 1]).value;
+    }
+    var inlineNormal = v.filter(function (entry) {
+      return entry.origin === 'inline';
+    });
+    if (inlineNormal.length) return inlineNormal[inlineNormal.length - 1].value;
+    return v[v.length - 1].value;
   }
 
   function styleLines(comp, key, entry, advSet) {
@@ -442,12 +485,39 @@
         var p = comp.pseudo[which];
         if (!p) return;
         var decls = [];
-        if (p.content) decls.push('content: ' + p.content + ';');
-        decls.push('display: block;');
-        if (p.background_color && !isTransparent(p.background_color)) decls.push('background-color: ' + p.background_color + ';');
-        if (p.background_image && p.background_image !== 'none') decls.push('background-image: ' + p.background_image + ';');
-        if (p.color) decls.push('color: ' + p.color + ';');
-        pseudoSources[which] = decls;
+        if (p.styles) {
+          /* K1 full computed pseudo set (Measured). */
+          ['content', 'display', 'position', 'top', 'right', 'bottom',
+           'left', 'width', 'height', 'background-color',
+           'background-image', 'background-size', 'background-position',
+           'background-repeat', 'color', 'font-family', 'font-size',
+           'font-weight', 'font-style', 'line-height', 'letter-spacing',
+           'border-top-width', 'border-right-width',
+           'border-bottom-width', 'border-left-width',
+           'border-top-style', 'border-right-style',
+           'border-bottom-style', 'border-left-style',
+           'border-top-color', 'border-right-color',
+           'border-bottom-color', 'border-left-color',
+           'border-top-left-radius', 'border-top-right-radius',
+           'border-bottom-right-radius', 'border-bottom-left-radius',
+           'transform', 'opacity', 'z-index', 'overflow', 'clip-path',
+           'mask-image', 'pointer-events'].forEach(function (prop) {
+            var value = p.styles[prop];
+            if (!value) return;
+            if (prop === 'background-color' && isTransparent(value)) return;
+            if (prop === 'background-image' && value === 'none') return;
+            if ((prop === 'transform' || prop === 'clip-path' ||
+                 prop === 'mask-image') && value === 'none') return;
+            decls.push(prop + ': ' + value + ';');
+          });
+        } else {
+          if (p.content) decls.push('content: ' + p.content + ';');
+          decls.push('display: block;');
+          if (p.background_color && !isTransparent(p.background_color)) decls.push('background-color: ' + p.background_color + ';');
+          if (p.background_image && p.background_image !== 'none') decls.push('background-image: ' + p.background_image + ';');
+          if (p.color) decls.push('color: ' + p.color + ';');
+        }
+        if (decls.length) pseudoSources[which] = decls;
       });
     }
     Object.keys(pseudoSources).forEach(function (which) {

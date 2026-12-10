@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Gradient, overlay and pseudo-element decoration</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+.hero{position:relative;padding:110px 24px;color:#fff;overflow:hidden;
+ background:linear-gradient(120deg,#14213d 0%,#0b6e99 55%,#4da6c8 100%)}
+.hero::before{content:"";position:absolute;inset:0;
+ background:linear-gradient(rgba(20,33,61,.55),rgba(20,33,61,.05))}
+.hero::after{content:"";position:absolute;right:-120px;top:-120px;width:360px;
+ height:360px;border-radius:50%;background:rgba(252,163,17,.35)}
+.hero-inner{position:relative;z-index:1;max-width:820px;margin:0 auto}
+.eyebrow{position:relative;padding-left:56px;letter-spacing:.18em;
+ text-transform:uppercase;font-weight:700;font-size:13px}
+.eyebrow::before{content:"";position:absolute;left:0;top:50%;width:42px;
+ height:3px;background:#fca311}
+h1{font-size:54px;line-height:1.08;margin:16px 0}
+.quote{position:relative;padding:28px 32px;background:#fff;border-radius:16px;
+ margin:56px auto;max-width:760px;box-shadow:0 16px 40px rgba(20,33,61,.12);
+ line-height:1.65}
+.quote::before{content:"\201C";position:absolute;left:18px;top:-28px;
+ font-size:84px;color:#fca311;font-family:Georgia,serif}
+.badge{display:inline-block;background:#eaf6ee;color:#116b3a;border-radius:999px;
+ padding:6px 14px;font-weight:700}
+.badge::after{content:" \2713"}
+
+</style>
+</head>
+<body data-fixture="gradient-overlay-pseudo">
+
+<section class="hero"><div class="hero-inner">
+  <p class="eyebrow">Decorative layers</p>
+  <h1>Gradient hero with overlay</h1>
+  <p>The hero stacks a linear gradient, a dark overlay pseudo-element and a
+  translucent circle pseudo-element behind the text.</p>
+</div></section>
+<blockquote class="quote">
+  <p>A quote card whose oversized quote mark is a content-bearing
+  ::before pseudo-element, next to a badge whose tick is ::after content.</p>
+  <span class="badge">Verified</span>
+</blockquote>
+</body>
+</html>

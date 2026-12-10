@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Carousel</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+main{max-width:960px;margin:0 auto;padding:64px 24px;line-height:1.65}
+h1{font-size:38px}
+.carousel{position:relative;border-radius:20px;overflow:hidden;background:#14213d}
+.track{display:flex;transition:transform .45s ease}
+.slide{min-width:100%;padding:72px 64px;color:#fff}
+.slide:nth-child(2){background:#0b6e99}.slide:nth-child(3){background:#116b3a}
+.slide:nth-child(4){background:#7c3aed}
+.slide h2{font-size:36px;margin:0 0 12px}
+.controls{position:absolute;inset:auto 20px 20px 20px;display:flex;
+ justify-content:space-between;align-items:center}
+.controls button{width:48px;height:48px;border-radius:50%;border:0;
+ background:#fff;font-size:20px;font-weight:800}
+.dots{display:flex;gap:9px}
+.dot{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.45)}
+.dot.active{background:#fca311}
+
+</style>
+</head>
+<body data-fixture="carousel">
+
+<main>
+<h1>Carousel fixture</h1>
+<p>Four slides in a flex track, second slide marked active, with previous
+and next buttons and dot indicators. Capture inventories the carousel and
+its active slide (Group O); it never advances it automatically.</p>
+<div class="carousel" aria-roledescription="carousel" aria-label="Featured work">
+  <div class="track">
+    <div class="slide">
+      <h2>Slide 1</h2><p>Carousel slide number 1 body text.</p>
+    </div>
+    <div class="slide active">
+      <h2>Slide 2</h2><p>Carousel slide number 2 body text.</p>
+    </div>
+    <div class="slide">
+      <h2>Slide 3</h2><p>Carousel slide number 3 body text.</p>
+    </div>
+    <div class="slide">
+      <h2>Slide 4</h2><p>Carousel slide number 4 body text.</p>
+    </div>
+  </div>
+  <div class="controls">
+    <button type="button" aria-label="Previous slide">&lt;</button>
+    <div class="dots"><span class="dot"></span><span class="dot active"></span><span class="dot"></span><span class="dot"></span></div>
+    <button type="button" aria-label="Next slide">&gt;</button>
+  </div>
+</div>
+</main>
+</body>
+</html>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Form with labels, placeholders, hidden field, pre-filled values</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+main{padding:64px 24px;max-width:680px;margin:0 auto}
+h1{font-size:38px;margin:0 0 12px}
+.lede{line-height:1.65;color:#3c4a63;margin-bottom:36px}
+.field{margin-bottom:22px}
+label{display:block;font-weight:700;margin-bottom:8px}
+input,select,textarea{width:100%;padding:13px 15px;border:1px solid #b9c6d6;
+ border-radius:10px;font:inherit;background:#fff}
+textarea{min-height:130px}
+.row{display:flex;gap:18px}.row .field{flex:1}
+.check{display:flex;gap:10px;align-items:flex-start;font-weight:400}
+.check input{width:auto;margin-top:3px}
+button{background:#14213d;color:#fff;border:0;border-radius:999px;
+ padding:15px 34px;font-weight:700;font-size:16px}
+
+</style>
+</head>
+<body data-fixture="form">
+
+<main>
+<h1>Contact form fixture</h1>
+<p class="lede">Labels, placeholders, required flags, a select, a textarea,
+a checkbox, a hidden field and pre-filled values. The pre-filled and hidden
+values exist ONLY so later privacy tests (Group Q) can assert they never
+reach a Blueprint. Capture records structure: type, name, label,
+placeholder, required, width.</p>
+<form action="#" method="post">
+  <input type="hidden" name="form_token" value="FIXTURE-HIDDEN-VALUE-DO-NOT-CAPTURE">
+  <div class="row">
+    <div class="field">
+      <label for="f-name">Your name</label>
+      <input id="f-name" type="text" name="name" placeholder="Full name"
+             value="Fixture Prefilled Name" required>
+    </div>
+    <div class="field">
+      <label for="f-email">Email</label>
+      <input id="f-email" type="email" name="email" placeholder="you@example.com"
+             value="prefilled@example.invalid" required>
+    </div>
+  </div>
+  <div class="field">
+    <label for="f-topic">Topic</label>
+    <select id="f-topic" name="topic">
+      <option>New website</option><option>Redesign</option><option>Support</option>
+    </select>
+  </div>
+  <div class="field">
+    <label for="f-password">Account password</label>
+    <input id="f-password" type="password" name="password"
+           placeholder="Password" value="fixture-password-do-not-capture">
+  </div>
+  <div class="field">
+    <label for="f-message">Message</label>
+    <textarea id="f-message" name="message" placeholder="Tell us about the project">Fixture prefilled message text that must not be captured.</textarea>
+  </div>
+  <div class="field">
+    <label class="check"><input type="checkbox" name="consent" checked>
+    Email me occasional updates</label>
+  </div>
+  <button type="submit">Send message</button>
+</form>
+</main>
+</body>
+</html>

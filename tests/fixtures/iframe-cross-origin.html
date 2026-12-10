@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixelForge fixture: Cross-origin iframe placeholder</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #14213d; background: #ffffff; }
+
+main{max-width:900px;margin:0 auto;padding:64px 24px;line-height:1.65}
+h1{font-size:38px}
+iframe{width:100%;height:320px;border:2px dashed #b45309;border-radius:14px;
+ background:#fff7e6}
+
+</style>
+</head>
+<body data-fixture="iframe-cross-origin">
+
+<main>
+<h1>Cross-origin iframe placeholder</h1>
+<p>This frame points at a reserved <code>.invalid</code> host on purpose:
+it never loads anything, so the fixture works offline and sends no
+request anywhere. For the Group N/T Chrome check, point a local copy at a
+second localhost origin (different port) to get a true cross-origin frame,
+then confirm capture records src, title and size with a Not Detected
+interior and reads nothing inside it.</p>
+<iframe src="https://cross-origin-placeholder.invalid/embed"
+        title="Cross-origin embed placeholder"></iframe>
+</main>
+</body>
+</html>
