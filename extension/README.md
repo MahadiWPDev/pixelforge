@@ -1,5 +1,18 @@
 # PixelForge Chrome Extension
 
+> **UI simplified 2026-12-11 (owner order):** the popup and the
+> in-page bar now have one button, **Scan This Page**. Everything
+> runs automatically (capture, screenshots, responsive widths with
+> auto-menu, high-fidelity CSS/hover/focus, asset discovery,
+> Elementor mapping, gap Custom CSS) and the combined master
+> prompt (Main Page + Header Guide + Footer Guide) appears in a
+> box with **Copy Prompt**. Sections below that describe the old
+> multi-button popup (separate Scan/Capture/Download buttons,
+> target form, Asset Library panel, WordPress fields, Screenshot
+> Compare) describe engines that still exist in code; those
+> controls are no longer in the UI.
+
+
 **Current release: 0.0.02**
 
 PixelForge captures the visual design of any website in the browser and turns it into a **Master Build Prompt**: a structured, section by section Markdown document that a human or an AI follows inside Elementor to rebuild the page with native Flexbox containers, native widgets and scoped Custom CSS. The extension and its prompt are the whole product now. The WordPress companion plugin is **frozen at 0.0.02** and no longer developed; the Send to WordPress button still targets that frozen plugin for anyone who has it installed.

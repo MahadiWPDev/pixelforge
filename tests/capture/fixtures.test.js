@@ -19,6 +19,8 @@ var EXPECTED = {
     'assets-rich-media.html', 'assets-tracking-hidden.html'],
   'hero-card-grid.html': ['class="hero"', 'card-grid', 'alt="Alpha service illustration"',
     '@media (max-width:760px)'],
+  'long-marketing-homepage.html': ['band hero', 'band services',
+    'band carousel-band', 'band faq', 'band cta', 'site-footer'],
   'header-dropdown-nav.html': ['<header', 'main-nav', 'dropdown', 'aria-haspopup'],
   'footer-columns.html': ['<footer', 'footer-grid', 'newsletter', 'Copyright 2026'],
   'form.html': ['type="hidden"', 'type="password"', 'placeholder="Full name"',

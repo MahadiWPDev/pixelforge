@@ -533,30 +533,24 @@ test('N1 declaration flow: unknown defaults, invalid rejected, summary', async f
     { pack: pack, now: NOW });
   assert.equal(badOrder.ok, false);
 
-  /* Popup markup carries the controls with unknown defaults;
-   * rendering itself is LV pending the D8 Chrome protocol. */
+  /* Owner UI order 2026-12-11: the target form left the popup.
+   * The declaration engine above stays; a previously stored
+   * profile is still applied automatically at export, and with
+   * none stored the target stays unknown/unverified. */
   var html = fs.readFileSync(path.join(ROOT, 'extension',
     'popup.html'), 'utf8');
   ['target-summary', 'target-elementor-version', 'target-pro',
-   'target-pro-version', 'target-custom-css',
-   'target-theme-builder', 'target-editor-mode',
-   'target-breakpoints', 'target-breakpoints-complete',
-   'btn-target-save', 'btn-target-clear',
-   'btn-target-detect'].forEach(function (id) {
-    assert.ok(html.includes('id="' + id + '"'), id);
+   'btn-target-save', 'btn-target-detect'].forEach(function (id) {
+    assert.ok(!html.includes('id="' + id + '"'),
+      id + ' removed from popup UI');
   });
-  assert.ok(html.includes('<option value="unknown">Unknown' +
-    '</option>'), 'unknown default option');
   assert.ok(html.includes('src="target-ui.js"'),
     'popup loads shared target module');
   var popupJs = fs.readFileSync(path.join(ROOT, 'extension',
     'popup.js'), 'utf8');
-  assert.ok(popupJs.includes('PF_SAVE_TARGET_PROFILE'));
-  assert.ok(popupJs.includes('PF_CLEAR_TARGET_PROFILE'));
-  assert.ok(popupJs.includes('PF_SAVE_TARGET_DETECTION'));
-  assert.ok(popupJs.includes('designated: true, ' +
-    'user_gesture: true'),
-    'detection only on designated gesture');
+  assert.ok(popupJs.includes('PF_GET_TARGET_PROFILE'),
+    'stored profile read automatically at export');
+  assert.ok(popupJs.includes('exportOptions'));
   assert.ok(!/—|–/.test(html), 'popup text has no dashes');
 });
 
@@ -607,8 +601,8 @@ test('N2 popup/pill export parity over same capture and profile', async function
   assert.equal(reloaded.environment.fields.elementor_pro
     .value, 'present');
 
-  /* Pill summary is the popup summary plus where to edit;
-   * declaration editing popup-only is stated, not silent. */
+  /* Pill has no target UI either (owner order 2026-12-11); it
+   * applies the same stored profile automatically at export. */
   var pillSandbox = { console: console,
     process: process, module: { exports: {} } };
   pillSandbox.window = pillSandbox;
@@ -620,17 +614,11 @@ test('N2 popup/pill export parity over same capture and profile', async function
   vm.runInContext(fs.readFileSync(path.join(ROOT,
     'extension', 'pill', 'pill.js'), 'utf8'),
     pillSandbox, { filename: 'pill.js' });
-  var pill = pillSandbox.module.exports;
-  var summary = targetUi.targetSummaryLine(
-    envelope.environment, envelope.detection);
-  assert.equal(pill.targetSummaryText(summary),
-    summary + ' Change declared target facts in the ' +
-    'PixelForge popup (Target Elementor site).');
   var pillJs = fs.readFileSync(path.join(ROOT, 'extension',
     'pill', 'pill.js'), 'utf8');
   assert.ok(pillJs.includes('PF_GET_TARGET_PROFILE'));
-  assert.ok(pillJs.includes('PF_SAVE_TARGET_DETECTION'));
-  assert.ok(pillJs.includes('Read Target Signals'));
+  assert.ok(!pillJs.includes('Read Target Signals'),
+    'no target signals button in the minimal bar');
   assert.ok(pillJs.includes('exportOptions'));
 });
 

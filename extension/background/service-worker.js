@@ -71,7 +71,7 @@
 if (typeof importScripts === 'function' &&
     typeof PixelForgeCaptureStore === 'undefined') {
   try {
-    importScripts('../privacy.js', '../asset-library.js',
+    importScripts('../privacy.js', '../asset-library.js', '../hifi.js',
       '../css-translation.js', '../capture-store.js',
       '../capture-qa.js', '../screenshots.js',
       '../target-ui.js');
@@ -637,7 +637,7 @@ async function runScreenshotPassForTab(tab, blueprint) {
     var settings = await chrome.storage.local.get(['pf_hifi']);
     var result = await PixelForgeScreenshots.capture(
       { id: tab.id, windowId: tab.windowId }, blueprint, {
-        highFidelity: !!(settings && settings.pf_hifi),
+        highFidelity: true, /* always on, owner order 2026-12-11 */
         viewportDataUrl: preShot ? preShot.dataUrl : null,
         viewportCapturedAt: preShot ? preShot.capturedAt : null,
         normalization: preShot ? preShot.normalization : null,
@@ -910,6 +910,7 @@ var responsiveLoaded = false;
 var packLoaded = false;
 var responsiveScanCancelled = false;
 var openStateCancelled = false;
+var hifiCancelled = false;
 
 function ensureResponsive() {
   if (!responsiveLoaded && typeof PixelForgeResponsive === 'undefined') {
@@ -1121,6 +1122,77 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
           summary_lines: PixelForgeResponsive
             .responsiveScanSummaryLines(config)
         });
+      } catch (err) {
+        sendResponse({ ok: false, error: err.message });
+      }
+    })();
+    return true;
+  }
+
+
+  if (message.type === 'PF_CANCEL_HIFI') {
+    hifiCancelled = true;
+    sendResponse({ ok: true });
+    return;
+  }
+
+  /* High-fidelity pass for the pill bar (always on, owner order
+   * 2026-12-11): same engine the popup runs, driven here because
+   * page context cannot use chrome.debugger. Failure keeps the
+   * base capture and its recorded limitation; it never fails
+   * the scan. */
+  if (message.type === 'PF_RUN_HIFI') {
+    if (!tabId) { sendResponse({ ok: false, error: 'No tab to run the pass on.' }); return; }
+    (async function () {
+      try {
+        if (typeof PixelForgeHiFi === 'undefined') {
+          throw new Error('High-fidelity engine is not loaded in the worker.');
+        }
+        var store = captureStore();
+        var blueprint = store
+          ? (await store.loadBlueprint()).blueprint
+          : (await chrome.storage.local.get([LAST_CAPTURE_KEY]))[LAST_CAPTURE_KEY];
+        if (!blueprint) {
+          sendResponse({ ok: false, error: 'No capture is stored yet.' });
+          return;
+        }
+        await injectFiles(tabId, ['content/capture.js']);
+        hifiCancelled = false;
+        var passError = null;
+        try {
+          await PixelForgeHiFi.capture(tabId, blueprint,
+            function (mode, opts) {
+              return swRunInPage(tabId, mode, opts);
+            }, {
+              isCancelled: function () { return hifiCancelled; },
+              onProgress: function (progress) {
+                try { chrome.tabs.sendMessage(tabId, progress); }
+                catch (e) { /* best effort */ }
+              }
+            });
+        } catch (err) {
+          passError = err;
+          if (blueprint.capture_environment) {
+            blueprint.capture_environment.high_fidelity = 'failed';
+          }
+          if (!blueprint.hifi_capture || !blueprint.hifi_capture.error) {
+            blueprint.limitations = blueprint.limitations || [];
+            blueprint.limitations.push('High-fidelity capture skipped: ' +
+              err.message + ' The Blueprint holds the base capture ' +
+              'only; matched authored rules stay Not Detected.');
+          }
+        }
+        var validation = validateBlueprint(blueprint);
+        if (!validation.ok) {
+          throw new Error('Blueprint after high-fidelity pass failed ' +
+            'validation and was not stored: ' +
+            validation.errors.join('; '));
+        }
+        await storeBlueprintEverywhere(blueprint);
+        sendResponse({ ok: !passError,
+          error: passError ? passError.message : null,
+          status: blueprint.hifi_capture &&
+            blueprint.hifi_capture.status });
       } catch (err) {
         sendResponse({ ok: false, error: err.message });
       }

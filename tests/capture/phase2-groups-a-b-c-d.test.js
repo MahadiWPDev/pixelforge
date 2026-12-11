@@ -905,8 +905,8 @@ test('popup/pill/service-worker ladder integration is wired', function () {
   assert.ok(popup.includes('saveResponsiveLadderSetting'));
   var pill = fs.readFileSync(
     path.join(ROOT, 'extension', 'pill', 'pill.js'), 'utf8');
-  assert.ok(pill.includes('ladder_override'));
-  assert.ok(pill.includes('test widths'));
+  assert.ok(pill.includes('PF_RUN_RESPONSIVE_SCAN'),
+    'pill runs the responsive pass automatically, no ladder UI');
   var sw = fs.readFileSync(path.join(
     ROOT, 'extension', 'background', 'service-worker.js'), 'utf8');
   assert.ok(sw.includes('message.ladder_override'));

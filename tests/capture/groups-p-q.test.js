@@ -833,15 +833,13 @@ test('Q5 no network call in capture paths; deferred WordPress path untouched', f
   var popup = fs.readFileSync(
     path.join(ROOT, 'extension', 'popup.js'), 'utf8');
   var fetches = popup.match(/\bfetch\s*\(/g) || [];
-  /* Phase 5 Group I2 adds exactly one more popup fetch: the
-   * explicit-click asset download seam (credentials omitted,
-   * gated and recorded by the asset-library core). Capture
-   * paths above still never fetch. */
-  assert.equal(fetches.length, 3,
-    'popup fetches: pill CSS + deferred WordPress send + ' +
-    'explicit-click asset download only');
-  assert.match(popup, /credentials: 'omit'/);
-  assert.match(popup, /wp-json\/pixelforge\/v1\/blueprint/);
+  /* Owner UI order 2026-12-11: the WordPress send, asset
+   * download and pill-CSS fetches left the popup with their UI;
+   * the minimal popup fetches nothing at all. */
+  assert.equal(fetches.length, 0,
+    'minimal popup has no fetch calls');
+  assert.ok(!/wp-json/.test(popup),
+    'no WordPress send path in the popup UI code');
   var manifest = JSON.parse(fs.readFileSync(
     path.join(ROOT, 'extension', 'manifest.json'), 'utf8'));
   assert.deepEqual(manifest.permissions,

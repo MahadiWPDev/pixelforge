@@ -219,16 +219,17 @@ test('R QA refresh after responsive merge removes stale QA mirrors', async funct
 
 /* ---------------- S: integration wiring ---------------- */
 
-test('S1 popup flow order is controls, capture, screenshots, responsive, hifi', function () {
+test('S1 popup flow order is capture, screenshots, responsive, hifi, prompt', function () {
   var popup = fs.readFileSync(
     path.join(ROOT, 'extension', 'popup.js'), 'utf8');
   var onCapture = popup.slice(popup.indexOf('async function onCapture()'),
-    popup.indexOf('async function onScanLandmark'));
+    popup.indexOf('function breakpointsSource()'));
   var order = ['preCaptureViewportShot(tab)',
     "runInPage(tab.id, 'capture')",
     'runScreenshotPass(tab, blueprint, preShot)',
     'runResponsiveScan(tab, blueprint)',
-    'PixelForgeHiFi.capture'];
+    'PixelForgeHiFi.capture',
+    'buildPromptBox()'];
   var positions = order.map(function (needle) {
     var at = onCapture.indexOf(needle);
     assert.ok(at !== -1, needle + ' present in onCapture');
@@ -240,7 +241,8 @@ test('S1 popup flow order is controls, capture, screenshots, responsive, hifi', 
   /* Controls summary exists before capture and QA refreshes before
    * every store; degrade paths keep limitations, never throw away
    * the capture. */
-  assert.ok(popup.includes("runInPage(tab.id, 'controls'"));
+  assert.ok(!popup.includes('chk-hifi'),
+    'high-fidelity is always on, no toggle');
   assert.ok(popup.includes('PixelForgeCaptureQa.applyCaptureQa'));
   assert.ok(popup.includes('Responsive capture skipped'));
   assert.ok(popup.includes('High-fidelity capture skipped'));
@@ -250,9 +252,7 @@ test('S1 popup flow order is controls, capture, screenshots, responsive, hifi', 
 test('S2 pill parity: same modes, pre-scroll shot request, cancel honesty', function () {
   var pill = fs.readFileSync(
     path.join(ROOT, 'extension', 'pill', 'pill.js'), 'utf8');
-  ['Scan Section', 'Scan Full Page', 'Scan Header', 'Scan Footer',
-   'Pick Header', 'Pick Footer', 'Cancel', 'Responsive Scan',
-   'Clear Capture', 'Export Build Guides'].forEach(function (label) {
+  ['Scan This Page', 'Cancel', 'Copy Prompt'].forEach(function (label) {
     assert.ok(pill.includes("'" + label + "'"), 'pill button ' + label);
   });
   /* Pre-scroll viewport shot requested before full/header/footer
@@ -263,6 +263,9 @@ test('S2 pill parity: same modes, pre-scroll shot request, cancel honesty', func
     pill.indexOf("run('capture', captureOpts())"));
   assert.ok(pill.includes("type: 'PF_CANCEL_SCREENSHOTS'"));
   assert.ok(pill.includes("type: 'PF_CANCEL_RESPONSIVE_SCAN'"));
+  assert.ok(pill.includes("type: 'PF_RUN_RESPONSIVE_SCAN'"));
+  assert.ok(pill.includes("type: 'PF_RUN_HIFI'"));
+  assert.ok(pill.includes('generateCombinedPrompt'));
   var readme = fs.readFileSync(
     path.join(ROOT, 'extension', 'README.md'), 'utf8');
   assert.match(readme, /Picker captures.*no pre-scroll viewport shot/s);

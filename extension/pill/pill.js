@@ -1,65 +1,11 @@
 /*
- * PixelForge in-page floating pill bar.
- *
- * Injected programmatically (chrome.scripting) by the popup's
- * "Show PixelForge Bar" button or by the service worker when the
- * extension action is clicked without a popup. The bar lives in a
- * shadow root at the bottom center of the page, is draggable, and has
- * a close button. Page CSS cannot break it and its styles cannot leak.
- *
- * Buttons:
- *   Scan Section        -> arms the existing click-to-pick capture
- *                          (content/capture.js, mode 'pick'); the result
- *                          is stored by the service worker as usual.
- *   Scan Full Page      -> runs the full capture (mode 'capture') and
- *                          stores the Blueprint through the service
- *                          worker under pf_last_capture.
- *   Scan Header/Footer  -> auto-detected candidate capture (D5);
- *   Pick Header/Footer  -> user-picked override for the same.
- *   Cancel              -> cancels the running capture/pass (D3); the
- *                          result is stored explicitly partial.
- * A controls summary (D1) shows page/mode/target/viewport/data
- * categories before capture, and progress (D2) updates the status line.
- *   Responsive Scan     -> asks the service worker to run the debugger
- *                          Responsive Scan on this tab and merge it into
- *                          the stored Blueprint; the controls summary
- *                          shows the test widths ladder/debugger/fallback summary
- *                          before the run and the status line shows
- *                          the plain-language completion summary.
- *                          One scan covers desktop/tablet/mobile
- *                          including the auto-opened menu (only
- *                          the identified toggle is clicked, then
- *                          closed and verified). Ladder editing
- *                          lives in the popup (O2).
- *   Export Build Guides -> generates the export bundle from the
- *                          latest stored capture (mapper.js plus
- *                          prompt-generator.js plus the knowledge files,
- *                          injected on demand by the service worker) and
- *                          downloads the export bundle zip.
- *   Target summary      -> Phase 3 Group N2 parity: the same
- *                          known/declared/unverified one-line target
- *                          summary as the popup (target-ui.js), read
- *                          through the service worker profile
- *                          contract; declaration editing stays in
- *                          the popup and the summary says so.
- *   Read Target Signals -> designates this page as a target page
- *                          on the user's click and stores the
- *                          passive signal reading (never clicks,
- *                          submits, logs in or reads form values).
- *   Export uses the same stored target snapshot rules as the
- *   popup (target-ui.js exportOptions).
- *   Asset summary       -> Phase 5 Group J2/L2 parity: the same
- *                          recomputed asset line as the popup and
- *                          the prompt; Export Master Prompt
- *                          includes the Asset Mapping part via
- *                          the shared injection stack
- *                          (asset-library.js loaded before
- *                          css-translation.js and mapper.js).
- *                          Asset downloads and manifest export
- *                          live in the popup panel.
- *
- * Privacy: the bar only ever triggers the same capture paths as the
- * popup. Form values, passwords, cookies and tokens are never read.
+ * PixelForge in-page pill bar: one button, everything automatic
+ * (owner UI order 2026-12-11). Scan This Page captures the page;
+ * the service worker runs screenshots, Responsive Scan with
+ * auto-menu and the high-fidelity pass; the combined master
+ * prompt (Main Page + Header Guide + Footer Guide) appears in a
+ * box with Copy Prompt. Shadow root, draggable, close button.
+ * Form values, passwords, cookies and tokens are never read.
  */
 (function () {
   'use strict';
@@ -193,7 +139,7 @@
     }
     text += '. ' + cssTranslationSummaryLine(blueprint) +
       ' ' + assetSummaryLine(blueprint);
-    return text + ' Run Responsive Scan for responsive data, then Export Build Guides.';
+    return text;
   }
 
   /* Pre-capture controls summary lines (Group D1). Pure shaping,
@@ -384,11 +330,15 @@
   var host = null;
   var shadow = null;
   var statusEl = null;
-  var controlsEl = null;
-  var targetEl = null;
+  var spinnerEl = null;
+  var loadingBarEl = null;
+  var promptEl = null;
+  var tabsEl = null;
+  var lastPromptText = '';
+  var lastPromptViews = null;
+  var selectedPromptView = 'full';
   var buttons = {};
   var busy = false;
-  var controlsTarget = { mode: 'capture', target: 'full page' };
   var lastBlueprint = null;
 
   function setStatus(text, kind) {
@@ -400,29 +350,28 @@
   function setBusy(value) {
     busy = value;
     Object.keys(buttons).forEach(function (k) {
-      buttons[k].disabled = k === 'cancel' ? !value : value;
+      if (k === 'cancel') buttons[k].disabled = !value;
+      else if (k === 'copy') buttons[k].disabled = value || !lastPromptText;
+      else buttons[k].disabled = value;
     });
-  }
-
-  /* Controls summary (D1) refreshed from capture.js mode 'controls'.
-   * High-fidelity is a popup toggle; pill captures run without it. */
-  async function refreshControls() {
-    if (!controlsEl) return;
-    try {
-      if (!await ensureCapture()) throw new Error('capture engine unavailable');
-      var controls = await window.__pixelForgeCapture.run('controls', {
-        mode: controlsTarget.mode,
-        target: controlsTarget.target,
-        high_fidelity: false
-      });
-      controlsEl.textContent = captureControlsLines(controls).join('\n');
-      controlsEl.className = 'pf-controls pf-show';
-    } catch (err) {
-      controlsEl.textContent = 'Before capture: Mode: ' + controlsTarget.mode +
-        '  Target: ' + controlsTarget.target + '  High-fidelity: off';
-      controlsEl.className = 'pf-controls pf-show';
+    if (buttons.scan) {
+      buttons.scan.textContent = value ? 'Scanning...' : 'Scan This Page';
+    }
+    /* Loading screen (owner order 2026-12-11): spinner and bar
+     * stay visible for the whole scan, status line names the
+     * stage, the old prompt dims until the new one is ready. */
+    if (spinnerEl) {
+      spinnerEl.className = 'pf-spinner' + (value ? ' pf-show' : '');
+    }
+    if (loadingBarEl) {
+      loadingBarEl.className =
+        'pf-loading-bar' + (value ? ' pf-show' : '');
+    }
+    if (promptEl) {
+      promptEl.className = 'pf-prompt' + (value ? ' pf-dimmed' : '');
     }
   }
+
 
   function captureOpts() {
     return {
@@ -504,48 +453,17 @@
     });
   }
 
-  /* Clear-capture control (D8/Q5), via the service worker. */
-  async function onClearCapture() {
-    if (busy) return;
-    setBusy(true);
-    try {
-      var res = await sendMessage({ type: 'PF_CLEAR_CAPTURE' });
-      if (!res.ok) throw new Error(res.error || 'Clear failed.');
-      lastBlueprint = null;
-      await refreshTargetSummary();
-      setStatus('Stored capture cleared: Blueprint, screenshots, ' +
-        'compare marks and the stored target profile (with any ' +
-        'designated-page detection) deleted from this device. ' +
-        'Other settings kept. Exports already made keep the ' +
-        'target snapshot they used.', 'ok');
-    } catch (err) {
-      setStatus('Clear failed: ' + err.message, 'error');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   /* ---------------------------------------------------------------- */
-  /* Actions                                                           */
+  /* Actions: one button, everything automatic (owner order          */
+  /* 2026-12-11). Scan This Page captures the page, then the         */
+  /* service worker runs screenshots, Responsive Scan with auto-menu  */
+  /* and the high-fidelity pass; the combined master prompt lands in  */
+  /* the box below with Copy Prompt.                                  */
   /* ---------------------------------------------------------------- */
-  async function onScanSection() {
+  async function onScanThisPage() {
     if (busy) return;
     setBusy(true);
-    try {
-      if (!await ensureCapture()) throw new Error('The capture engine could not be loaded on this page.');
-      await window.__pixelForgeCapture.run('pick', captureOpts());
-      setStatus('Click the element on the page you want to capture as a section. ArrowUp expands to its parent, ArrowDown shrinks, Esc cancels. The result is stored and ready for Responsive Scan or Export.', 'ok');
-    } catch (err) {
-      setStatus('Scan Section failed: ' + err.message, 'error');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function onScanFullPage() {
-    if (busy) return;
-    setBusy(true);
-    setStatus('Capturing the full page. PixelForge scrolls through it first to load lazy content...');
+    setStatus('Scanning this page...');
     try {
       if (!await ensureCapture()) throw new Error('The capture engine could not be loaded on this page.');
       await requestPreCaptureShot();
@@ -555,286 +473,110 @@
       }
       await storeBlueprint(blueprint);
       if (blueprint.capture_status && blueprint.capture_status !== 'complete') {
-        setStatus('Capture cancelled. Partial Blueprint stored and marked ' +
+        setStatus('Scan cancelled. Partial result stored and marked ' +
           blueprint.capture_status + ', not complete.', 'error');
-      } else {
-        setStatus(pillCaptureSummary(blueprint), 'ok');
+        return;
       }
+      setStatus('Page captured. Measuring desktop, tablet and mobile widths...');
+      var resp = await sendMessage({ type: 'PF_RUN_RESPONSIVE_SCAN' });
+      if (!resp.ok) {
+        setStatus('Responsive measuring did not finish (' +
+          (resp.error || 'unknown') + '). Continuing...');
+      }
+      setStatus('Reading exact CSS, hover and focus states...');
+      var hifi = await sendMessage({ type: 'PF_RUN_HIFI' });
+      lastBlueprint = null;
+      blueprint = await getStoredBlueprint() || blueprint;
+      if (!await ensurePromptStack()) throw new Error('The prompt generator could not be loaded on this page.');
+      setStatus('Building your master prompt...');
+      var combined = window.PixelForgeMasterPrompt
+        .generateCombinedPrompt(blueprint, window.PF_PACK,
+          await targetExportOptions());
+      lastPromptText = combined.text;
+      lastPromptViews = combined.views || { full: combined.text };
+      selectPromptView(selectedPromptView);
+      setStatus(hifi.ok
+        ? 'Done. Copy the prompt and paste it to your AI.'
+        : 'Done, with a limit: exact CSS reading failed (' +
+          (hifi.error || 'unknown') + '); the prompt says so. ' +
+          'Copy the prompt and paste it to your AI.',
+        hifi.ok ? 'ok' : 'error');
     } catch (err) {
-      setStatus('Scan Full Page failed: ' + err.message, 'error');
+      setStatus('Scan failed: ' + err.message, 'error');
     } finally {
       setBusy(false);
     }
   }
 
-  async function onScanLandmark(kind) {
-    if (busy) return;
-    setBusy(true);
-    setStatus('Scanning the ' + kind + ' (auto-detected candidate)...');
-    try {
-      if (!await ensureCapture()) throw new Error('The capture engine could not be loaded on this page.');
-      var detected = await window.__pixelForgeCapture.run('detect-' + kind);
-      if (detected && detected.found) {
-        setStatus('Detected ' + kind + ' candidate: ' + detected.tag + ' ' +
-          detected.selector_evidence + '. Capturing it; use Pick ' +
-          (kind === 'header' ? 'Header' : 'Footer') + ' for a different element.');
-      }
-      await requestPreCaptureShot();
-      var blueprint = await window.__pixelForgeCapture.run(kind, captureOpts());
-      if (!blueprint || !acceptsSchemaVersion(blueprint.schema_version)) {
-        throw new Error('The page returned an invalid Blueprint.');
-      }
-      await storeBlueprint(blueprint);
-      var record = kind === 'header' ? blueprint.header : blueprint.footer;
-      if (blueprint.capture_status === 'cancelled') {
-        setStatus('Scan ' + kind + ' cancelled. Partial Blueprint stored and marked cancelled.', 'error');
-      } else if (record) {
-        setStatus('Scan ' + kind + ' complete: ' + kind + ' captured from the auto-detected candidate.', 'ok');
-      } else {
-        setStatus('No ' + kind + ' was detected on this page (Not Detected, nothing guessed). Use Pick ' +
-          (kind === 'header' ? 'Header' : 'Footer') + ' to select it manually.', 'error');
-      }
-    } catch (err) {
-      setStatus('Scan ' + kind + ' failed: ' + err.message, 'error');
-    } finally {
-      setBusy(false);
+  function selectedPromptText() {
+    if (lastPromptViews && lastPromptViews[selectedPromptView]) {
+      return lastPromptViews[selectedPromptView];
+    }
+    return lastPromptText;
+  }
+
+  function selectPromptView(view) {
+    if (!lastPromptViews || !lastPromptViews[view]) view = 'full';
+    selectedPromptView = view;
+    if (tabsEl) {
+      tabsEl.style.display = lastPromptText ? 'flex' : 'none';
+      Array.prototype.forEach.call(tabsEl.children, function (tab) {
+        tab.className = 'pf-btn pf-tab' +
+          (tab.getAttribute('data-view') === view ? ' pf-tab-active' : '');
+      });
+    }
+    if (promptEl) {
+      promptEl.value = selectedPromptText();
+      promptEl.style.display = selectedPromptText() ? 'block' : 'none';
+      promptEl.scrollTop = 0;
     }
   }
 
-  async function onPickLandmark(kind) {
-    if (busy) return;
-    setBusy(true);
-    try {
-      if (!await ensureCapture()) throw new Error('The capture engine could not be loaded on this page.');
-      await window.__pixelForgeCapture.run('pick-' + kind, captureOpts());
-      setStatus('Click the ' + kind + ' element on the page. ArrowUp expands to its parent, Esc cancels. The result is stored.', 'ok');
-    } catch (err) {
-      setStatus('Pick ' + kind + ' failed: ' + err.message, 'error');
-    } finally {
-      setBusy(false);
+  async function onCopyPrompt() {
+    if (!selectedPromptText()) return;
+    var ok = false;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(selectedPromptText());
+        ok = true;
+      } catch (e) { /* fall through to selecting the box */ }
+    }
+    if (!ok && promptEl) {
+      promptEl.style.display = 'block';
+      promptEl.focus();
+      promptEl.select();
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    }
+    if (ok) {
+      buttons.copy.textContent = 'Copied';
+      setStatus('Copied. Paste it to your AI and build step by step.', 'ok');
+      setTimeout(function () {
+        if (buttons.copy) buttons.copy.textContent = 'Copy Prompt';
+      }, 2000);
+    } else {
+      setStatus('Copy was blocked on this page. The prompt is selected in the box; press Ctrl+C.', 'error');
     }
   }
 
   async function onCancel() {
     if (!busy) return;
-    setStatus('Cancelling capture...');
+    setStatus('Cancelling scan...');
     try {
       if (window.__pixelForgeCapture && window.__pixelForgeCapture.cancel) {
         window.__pixelForgeCapture.cancel();
       }
     } catch (e) { /* best effort */ }
-    /* Also stop service-worker screenshot/Responsive Scan passes. */
     await sendMessage({ type: 'PF_CANCEL_SCREENSHOTS' });
     await sendMessage({ type: 'PF_CANCEL_RESPONSIVE_SCAN' });
-    await sendMessage({ type: 'PF_CANCEL_OPEN_STATE' });
+    await sendMessage({ type: 'PF_CANCEL_HIFI' });
   }
 
-  /* O1/O3: pre-run summary from the service worker (saved ladder),
-   * shown in the controls area on hover/focus and in the status
-   * line when the run starts. */
-  var responsiveSummaryLines = null;
-  async function refreshResponsiveSummary() {
-    try {
-      var res = await sendMessage(
-        { type: 'PF_GET_RESPONSIVE_LADDER' });
-      if (res && res.ok && res.summary_lines) {
-        responsiveSummaryLines = res.summary_lines;
-      }
-    } catch (e) { /* default summary below still shows */ }
-    if (!responsiveSummaryLines) {
-      responsiveSummaryLines = responsiveScanSummaryLines(null);
-    }
-    return responsiveSummaryLines;
-  }
-
-  async function onResponsiveScan() {
-    if (busy) return;
-    setBusy(true);
-    try {
-      var summary = await refreshResponsiveSummary();
-      setStatus(summary.join(' '));
-      var stored = await getStoredBlueprint();
-      if (!stored) throw new Error('No capture is stored yet. Run Scan Full Page (or Scan Section) first.');
-      var override = window.__pixelForgeLadderOverride || null;
-      var res = await sendMessage({
-        type: 'PF_RUN_RESPONSIVE_SCAN',
-        ladder_override: override
-      });
-      if (!res.ok) throw new Error(res.error || 'Responsive Scan failed.');
-      lastBlueprint = null; // Force a re-read of the merged Blueprint.
-      var lines = res.completion_summary ||
-        responsiveCompletionSummary({
-          status: res.status, tested_widths: res.widths || [],
-          observed_changes: [], thresholds: []
-        });
-      setStatus(lines.join(' '),
-        res.status === 'complete' ? 'ok' : 'error');
-    } catch (err) {
-      setStatus('Responsive Scan failed: ' + err.message +
-        ' The base capture stands; responsive data is Not ' +
-        'Detected where it could not be measured.', 'error');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  /* Manual open state: user opens the state by hand; this
-   * manual flow never clicks. Immediate capture suits states
-   * that stay
-   * open; the armed 5s capture suits dropdowns that would
-   * close when this bar is clicked. */
-  async function onOpenState(delayMs) {
-    if (busy) return;
-    setBusy(true);
-    setStatus(delayMs
-      ? 'Open-state capture armed for 5 seconds. Open the ' +
-        'dropdown, menu, accordion, tab or modal by hand now; ' +
-        'this manual capture never clicks.'
-      : 'Capturing the open state you opened by hand...');
-    try {
-      var res = await sendMessage({
-        type: 'PF_CAPTURE_OPEN_STATE',
-        delay_ms: delayMs || 0,
-        state_name: null,
-        with_screenshot: true
-      });
-      if (!res.ok) throw new Error(res.error || 'Open-state capture failed.');
-      lastBlueprint = null;
-      setStatus(res.state_count
-        ? 'Open state captured: ' + res.kinds.join(', ') +
-          (res.screenshot_ref
-            ? ' with screenshot ' + res.screenshot_ref : '') +
-          '. Stored in the Blueprint.'
-        : 'No open state was detected. Open it by hand and ' +
-          'try again; this manual capture clicked nothing.',
-        res.state_count ? 'ok' : 'error');
-    } catch (err) {
-      setStatus('Open-state capture failed: ' + err.message, 'error');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-
-  /* Phase 3 Group N2: target summary parity. The pill reads
-   * the stored profile through the service worker (it runs in
-   * page context and must not touch extension storage
-   * directly) and shows the identical summary line as the
-   * popup. Declaration editing is popup-only; the summary
-   * says where to change it, so the difference is documented
-   * in the UI itself, never silent. */
-  function targetSummaryText(summary) {
-    return summary + ' Change declared target facts in ' +
-      'the PixelForge popup (Target Elementor site).';
-  }
-  async function refreshTargetSummary() {
-    if (!targetEl) return null;
-    var res = await sendMessage(
-      { type: 'PF_GET_TARGET_PROFILE' });
-    if (res && res.ok) {
-      targetEl.textContent = targetSummaryText(res.summary);
-      targetEl.className = 'pf-controls pf-show';
-      return res.envelope;
-    }
-    targetEl.textContent = 'Target: unverified (stored ' +
-      'profile could not be read). Change declared target ' +
-      'facts in the PixelForge popup (Target Elementor ' +
-      'site).';
-    targetEl.className = 'pf-controls pf-show';
-    return null;
-  }
   async function targetExportOptions() {
-    var res = await sendMessage(
-      { type: 'PF_GET_TARGET_PROFILE' });
-    if (!res || !res.ok || !window.PixelForgeTargetUi) {
-      return {};
-    }
-    return window.PixelForgeTargetUi
-      .exportOptions(res.envelope);
-  }
-  /* Designated-page detection gesture: this click designates
-   * the page the bar is on. The reader is passive (rendered
-   * markup and asset hints only); nothing is clicked,
-   * submitted or read from form fields. */
-  async function onReadTargetSignals() {
-    if (busy) return;
-    setBusy(true);
-    setStatus('Reading target signals from this page ' +
-      '(designated by your click)...');
-    try {
-      if (!await ensurePromptStack()) {
-        throw new Error('The target signal reader could ' +
-          'not be loaded on this page.');
-      }
-      var detection = window.PixelForgeMapper
-        .readTargetSignals(document, {
-          designated: true, user_gesture: true,
-          pack: window.PF_PACK,
-          page_url: window.location.href });
-      var res = await sendMessage({
-        type: 'PF_SAVE_TARGET_DETECTION',
-        detection: detection });
-      if (!res.ok) {
-        throw new Error(res.error ||
-          'Target detection could not be stored.');
-      }
-      await refreshTargetSummary();
-      setStatus('Target signals stored: ' +
-        detection.status + '. Presence observed on this ' +
-        'page only, never a full registry.', 'ok');
-    } catch (err) {
-      setStatus('Target signal reading failed: ' +
-        err.message + ' Nothing was stored; declare the ' +
-        'target facts in the popup instead.', 'error');
-    } finally {
-      setBusy(false);
-    }
+    var res = await sendMessage({ type: 'PF_GET_TARGET_PROFILE' });
+    if (!res.ok || !window.PixelForgeTargetUi) return {};
+    return window.PixelForgeTargetUi.exportOptions(res.envelope);
   }
 
-  /* Phase 6: Export Build Guides downloads the export bundle
-   * (Main Page guide, Header guide, Footer guide, asset
-   * manifest JSON/CSV). The pill runs in page context and
-   * cannot read the extension IndexedDB, so screenshot image
-   * bytes are metadata-only here and the guides say so; the
-   * popup bundle includes them. Summary line is the shared
-   * core line, identical to the popup. */
-  async function onExportPrompt() {
-    if (busy) return;
-    setBusy(true);
-    setStatus('Building the build guides...');
-    try {
-      var blueprint = await getStoredBlueprint();
-      if (!blueprint) throw new Error('No capture is stored yet. Run Scan Full Page (or Scan Section) first.');
-      if (!await ensurePromptStack()) throw new Error('The prompt generator could not be loaded on this page.');
-      var set = window.PixelForgeMasterPrompt.generateExports(
-        blueprint, window.PF_PACK,
-        await targetExportOptions());
-      var zip = window.PixelForgeMasterPrompt.buildBundleZip(
-        window.PixelForgeMasterPrompt.bundleEntries(
-          set, blueprint, null),
-        new Date(set.generated_at));
-      var blob = new Blob([zip], { type: 'application/zip' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = set.filenames.bundle;
-      document.documentElement.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
-      setStatus(set.filenames.bundle + ' downloaded. ' +
-        set.summary + ' ' +
-        cssTranslationSummaryLine(blueprint) + ' ' +
-        assetSummaryLine(blueprint) +
-        ' Screenshot images are metadata-only from the bar; ' +
-        'use the popup bundle to include them.',
-        set.qa_counts.fail ? 'error' : 'ok');
-    } catch (err) {
-      setStatus('Export failed: ' + err.message, 'error');
-    } finally {
-      setBusy(false);
-    }
-  }
   /* ---------------------------------------------------------------- */
   /* Bar construction and dragging                                     */
   /* ---------------------------------------------------------------- */
@@ -911,56 +653,14 @@
 
     var btns = document.createElement('div');
     btns.className = 'pf-buttons';
-    buttons.section = makeButton('Scan Section', onScanSection, false);
-    buttons.page = makeButton('Scan Full Page', onScanFullPage, false);
-    buttons.header = makeButton('Scan Header', function () { onScanLandmark('header'); }, false);
-    buttons.footer = makeButton('Scan Footer', function () { onScanLandmark('footer'); }, false);
-    buttons.pickHeader = makeButton('Pick Header', function () { onPickLandmark('header'); }, false);
-    buttons.pickFooter = makeButton('Pick Footer', function () { onPickLandmark('footer'); }, false);
+    buttons.scan = makeButton('Scan This Page', onScanThisPage, true);
     buttons.cancel = makeButton('Cancel', onCancel, false);
     buttons.cancel.disabled = true;
-    buttons.responsiveScan = makeButton('Responsive Scan', onResponsiveScan, false);
-    buttons.openState = makeButton('Open State', function () { onOpenState(0); }, false);
-    buttons.armOpenState = makeButton('Arm Open State (5s)', function () { onOpenState(5000); }, false);
-    buttons.clear = makeButton('Clear Capture', onClearCapture, false);
-    buttons.targetSignals = makeButton('Read Target Signals', onReadTargetSignals, false);
-    buttons.export = makeButton('Export Build Guides', onExportPrompt, true);
-    btns.appendChild(buttons.section);
-    btns.appendChild(buttons.page);
-    btns.appendChild(buttons.header);
-    btns.appendChild(buttons.footer);
-    btns.appendChild(buttons.pickHeader);
-    btns.appendChild(buttons.pickFooter);
+    buttons.copy = makeButton('Copy Prompt', onCopyPrompt, false);
+    buttons.copy.disabled = !lastPromptText;
+    btns.appendChild(buttons.scan);
     btns.appendChild(buttons.cancel);
-    btns.appendChild(buttons.responsiveScan);
-    btns.appendChild(buttons.openState);
-    btns.appendChild(buttons.armOpenState);
-    btns.appendChild(buttons.clear);
-    btns.appendChild(buttons.targetSignals);
-    btns.appendChild(buttons.export);
-    [['section', 'pick', 'section'], ['page', 'capture', 'full page'],
-     ['header', 'header', 'header'], ['footer', 'footer', 'footer'],
-     ['pickHeader', 'pick-header', 'header (user-picked)'],
-     ['pickFooter', 'pick-footer', 'footer (user-picked)']
-    ].forEach(function (entry) {
-      ['mouseenter', 'focus'].forEach(function (eventName) {
-        buttons[entry[0]].addEventListener(eventName, function () {
-          controlsTarget = { mode: entry[1], target: entry[2] };
-          refreshControls();
-        });
-      });
-    });
-    ['mouseenter', 'focus'].forEach(function (eventName) {
-      buttons.responsiveScan.addEventListener(eventName, function () {
-        refreshResponsiveSummary().then(function (lines) {
-          if (controlsEl) {
-            controlsEl.textContent = lines.join('\n');
-            controlsEl.className = 'pf-controls pf-show';
-          }
-        });
-      });
-    });
-
+    btns.appendChild(buttons.copy);
     var close = document.createElement('button');
     close.type = 'button';
     close.className = 'pf-close';
@@ -973,17 +673,45 @@
     row.appendChild(close);
     bar.appendChild(row);
 
-    controlsEl = document.createElement('div');
-    controlsEl.className = 'pf-controls';
-    bar.appendChild(controlsEl);
-
-    targetEl = document.createElement('div');
-    targetEl.className = 'pf-controls';
-    bar.appendChild(targetEl);
-
+    var loadingRow = document.createElement('div');
+    loadingRow.className = 'pf-loading-row';
+    spinnerEl = document.createElement('span');
+    spinnerEl.className = 'pf-spinner';
+    spinnerEl.setAttribute('aria-hidden', 'true');
+    loadingRow.appendChild(spinnerEl);
     statusEl = document.createElement('div');
     statusEl.className = 'pf-status';
-    bar.appendChild(statusEl);
+    statusEl.setAttribute('role', 'status');
+    loadingRow.appendChild(statusEl);
+    bar.appendChild(loadingRow);
+    loadingBarEl = document.createElement('div');
+    loadingBarEl.className = 'pf-loading-bar';
+    loadingBarEl.setAttribute('aria-hidden', 'true');
+    loadingBarEl.appendChild(document.createElement('span'));
+    bar.appendChild(loadingBarEl);
+
+    tabsEl = document.createElement('div');
+    tabsEl.className = 'pf-tabs';
+    [['full', 'Full Prompt'], ['header', 'Header'],
+     ['footer', 'Footer']].forEach(function (pair) {
+      var tab = makeButton(pair[1], function () {
+        selectPromptView(pair[0]);
+      }, false);
+      tab.setAttribute('data-view', pair[0]);
+      tab.className = 'pf-btn pf-tab' +
+        (pair[0] === selectedPromptView ? ' pf-tab-active' : '');
+      tabsEl.appendChild(tab);
+    });
+    tabsEl.style.display = lastPromptText ? 'flex' : 'none';
+    bar.appendChild(tabsEl);
+
+    promptEl = document.createElement('textarea');
+    promptEl.className = 'pf-prompt';
+    promptEl.readOnly = true;
+    promptEl.placeholder = 'The master prompt will appear here after the scan.';
+    promptEl.style.display = lastPromptText ? 'block' : 'none';
+    if (lastPromptText) promptEl.value = lastPromptText;
+    bar.appendChild(promptEl);
 
     shadow.appendChild(bar);
     document.documentElement.appendChild(host);
@@ -998,8 +726,7 @@
         });
       }
     } catch (e) { /* progress is best effort */ }
-    refreshControls();
-    refreshTargetSummary();
+    setStatus(lastPromptText ? 'Prompt ready. Copy it, or scan again.' : 'Open a website, then Scan This Page.');
     return { shown: true };
   }
 
@@ -1009,8 +736,10 @@
     host = null;
     shadow = null;
     statusEl = null;
-    controlsEl = null;
-    targetEl = null;
+    spinnerEl = null;
+    loadingBarEl = null;
+    promptEl = null;
+    tabsEl = null;
     buttons = {};
   }
 
@@ -1027,8 +756,6 @@
       captureControlsLines: captureControlsLines,
       progressText: progressText,
       responsiveScanSummaryLines: responsiveScanSummaryLines,
-      responsiveCompletionSummary: responsiveCompletionSummary,
-      targetSummaryText: targetSummaryText
-    };
+      responsiveCompletionSummary: responsiveCompletionSummary    };
   }
 })();

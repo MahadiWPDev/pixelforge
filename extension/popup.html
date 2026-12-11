@@ -6,171 +6,26 @@
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <div class="pill-bar">
-    <div class="brand">
-      <span class="brand-mark">P</span>
-      <span class="brand-name">PixelForge</span>
-      <span class="brand-phase">Phase 0</span>
+  <div class="bar">
+    <div class="brand"><span class="brand-mark">P</span><span class="brand-name">PixelForge</span></div>
+    <button id="btn-scan-page" type="button" class="primary">Scan This Page</button>
+    <button id="btn-cancel" type="button" disabled>Cancel</button>
+    <div class="loading-row">
+      <span id="spinner" class="spinner" hidden aria-hidden="true"></span>
+      <div id="status" class="status" role="status">Open a website, then Scan This Page.</div>
     </div>
-
-    <div id="controls" class="summary" aria-label="Capture controls summary">Loading capture controls...</div>
-
-    <div class="actions">
-      <button id="btn-scan" type="button">Scan Website</button>
-      <button id="btn-capture" type="button">Capture Page</button>
-      <button id="btn-section" type="button">Capture Section</button>
-      <button id="btn-header" type="button">Scan Header</button>
-      <button id="btn-footer" type="button">Scan Footer</button>
-      <button id="btn-pick-header" type="button">Pick Header</button>
-      <button id="btn-pick-footer" type="button">Pick Footer</button>
-      <button id="btn-cancel" type="button" disabled>Cancel Capture</button>
+    <div id="loading-bar" class="loading-bar" hidden aria-hidden="true"><span></span></div>
+    <div id="prompt-tabs" class="tabs" hidden role="tablist" aria-label="Prompt view">
+      <button id="tab-full" type="button" class="tab active" data-view="full" role="tab">Full Prompt</button>
+      <button id="tab-header" type="button" class="tab" data-view="header" role="tab">Header</button>
+      <button id="tab-footer" type="button" class="tab" data-view="footer" role="tab">Footer</button>
     </div>
-
-    <div id="summary" class="summary" hidden></div>
-
-    <div class="settings" id="asset-panel">
-      <div class="settings-title">Asset Library</div>
-      <div id="asset-summary" class="summary">No capture stored yet. Capture a page first; the asset library, manifest export and downloads stay disabled until then.</div>
-      <div class="actions secondary">
-        <button id="btn-asset-manifest-json" type="button" disabled>Download Asset Manifest (JSON)</button>
-        <button id="btn-asset-manifest-csv" type="button" disabled>Download Asset Manifest (CSV)</button>
-      </div>
-      <div class="actions secondary">
-        <button id="btn-asset-bulk" type="button" disabled>Bulk Download Same-Origin Assets</button>
-        <button id="btn-asset-bulk-cancel" type="button" disabled>Cancel Bulk Download</button>
-      </div>
-      <p class="deferred-note" id="asset-bulk-note">Bulk download saves same-origin asset files only, after a licence warning. Cross-origin assets are skipped and listed; download them individually with their warnings. Licence for every file is unknown - confirm authorization.</p>
-      <div id="asset-progress" class="deferred-note" role="status"></div>
-      <div id="asset-list" class="asset-list"></div>
-      <p class="deferred-note">Thumbnails are lazy previews loaded from the source host with no referrer; private and token-bearing URLs are never previewed. A file is downloaded only when you click Download or Bulk Download, with credentials omitted, and the real outcome is recorded on the stored Blueprint. Upload your own copy to the target Media Library instead of hotlinking the source.</p>
-    </div>
-
-    <div class="actions secondary">
-      <button id="btn-download" type="button" disabled>Download Blueprint</button>
-      <button id="btn-prompt" type="button" disabled>Download Main Page Guide (.md)</button>
-      <button id="btn-guide-header" type="button" disabled>Download Header Guide (.md)</button>
-      <button id="btn-guide-footer" type="button" disabled>Download Footer Guide (.md)</button>
-      <button id="btn-export-bundle" type="button" disabled>Download Export Bundle (.zip)</button>
-      <button id="btn-send" type="button" disabled>Send to WordPress (deferred)</button>
-    </div>
-
-    <p class="deferred-note">The export set is four deliverables: the Main Page Master Build Prompt (nineteen parts), a standalone Header Builder Guide, a standalone Footer Builder Guide, and the Asset Library manifest (JSON and CSV above). The bundle zip contains all of them plus, from this popup only, the captured screenshot images stored on this device; screenshots can show whatever was visible on the captured page, so check before sharing the bundle. Asset files are never included or downloaded by exporting.</p>
-
-    <p class="deferred-note">WordPress building is <strong>deferred and not part of v1</strong> (plan v4, section 39). The companion plugin is frozen at 0.0.02. The Send button and the WordPress fields below remain only for sites already running that frozen plugin.</p>
-
-    <div class="actions secondary">
-      <button id="btn-pill" type="button">Show PixelForge Bar</button>
-      <button id="btn-clear" type="button">Clear Stored Capture</button>
-    </div>
-    <p class="deferred-note">Clear Stored Capture deletes the stored Blueprint, all screenshot bytes in IndexedDB, the manual compare marks and the stored target profile (with any designated-page detection) from this device. Your other settings are kept. Exports already made keep the target snapshot they used.</p>
-
-    <div class="actions secondary">
-      <button id="btn-open-state" type="button">Capture Open State (5s delay)</button>
-    </div>
-    <label for="open-state-name">Open state name (optional)</label>
-    <input id="open-state-name" type="text" placeholder="e.g. Services mega menu" autocomplete="off" spellcheck="false">
-    <p class="deferred-note">Open the dropdown, menu, accordion, tab or modal <strong>by hand</strong> during the 5 second delay. This manual capture never clicks for you (Responsive Scan separately auto-opens only the identified mobile/tablet menu toggle). The open state and a screenshot are added to the stored Blueprint.</p>
-
-    <div class="settings">
-      <div class="settings-title">Responsive Scan</div>
-      <div id="responsive-summary" class="summary">Responsive Scan summary loading...</div>
-      <div class="actions secondary">
-        <button id="btn-responsive" type="button" disabled>Responsive Scan</button>
-      </div>
-      <label for="ladder-preset">Test-width ladder</label>
-      <select id="ladder-preset">
-        <option value="standard">Standard (1440, 1366, 1200, 1024, 880, 768, 600, 480, 375, 360)</option>
-        <option value="wide">Wide (adds 1920, 1600, 1280)</option>
-        <option value="compact">Compact (1440, 1024, 768, 480, 375)</option>
-        <option value="custom">Custom widths</option>
-      </select>
-      <label for="ladder-custom">Custom test widths (px, comma separated)</label>
-      <input id="ladder-custom" type="text" placeholder="e.g. 1440, 1024, 768, 375" autocomplete="off" spellcheck="false">
-      <div class="actions secondary">
-        <button id="btn-ladder-save" type="button">Save Ladder</button>
-      </div>
-      <div id="ladder-message" class="deferred-note" role="status"></div>
-      <p class="deferred-note">Test widths are samples chosen for testing, not breakpoints. One Responsive Scan covers desktop, tablet and mobile widths, including the open mobile/tablet menu: at collapsed-nav widths PixelForge clicks only a confidently identified menu toggle, captures the open menu, then closes it and verifies closed. Links, forms, login, consent and purchase controls are never clicked, and an unsure toggle is recorded Not Detected. Responsive Scan uses the Chrome debugger for viewport emulation (Chrome shows a debugging banner) and always restores emulation and detaches afterwards. Standard capture remains available without it.</p>
-    </div>
-
-    <div class="settings">
-      <div class="settings-title">Target Elementor site (optional)</div>
-      <div id="target-summary" class="summary">Target: unverified. Loading stored target profile...</div>
-      <p class="deferred-note">Declare only what you know about the destination site. Unknown is the default and capture and export keep working with the target entirely unknown. Declared facts are labelled user-declared, never detected, and baseline Knowledge Pack facts stay unverified for the target.</p>
-      <label for="target-elementor-version">Elementor version (blank if unknown)</label>
-      <input id="target-elementor-version" type="text" placeholder="e.g. 4.4.3" autocomplete="off" spellcheck="false">
-      <label for="target-pro">Elementor Pro</label>
-      <select id="target-pro">
-        <option value="unknown">Unknown</option>
-        <option value="present">Present</option>
-        <option value="absent">Absent</option>
-      </select>
-      <label for="target-pro-version">Elementor Pro version (blank if unknown)</label>
-      <input id="target-pro-version" type="text" placeholder="e.g. 4.4.2" autocomplete="off" spellcheck="false">
-      <label for="target-custom-css">Custom CSS availability</label>
-      <select id="target-custom-css">
-        <option value="unknown">Unknown</option>
-        <option value="available">Available</option>
-        <option value="unavailable">Unavailable</option>
-      </select>
-      <label for="target-theme-builder">Theme Builder availability</label>
-      <select id="target-theme-builder">
-        <option value="unknown">Unknown</option>
-        <option value="available">Available</option>
-        <option value="unavailable">Unavailable</option>
-      </select>
-      <label for="target-editor-mode">Editor mode</label>
-      <select id="target-editor-mode">
-        <option value="unknown">Unknown (classic plan, unverified)</option>
-        <option value="classic">Classic</option>
-        <option value="atomic">Atomic</option>
-      </select>
-      <label for="target-breakpoints">Enabled breakpoints (blank if unknown)</label>
-      <input id="target-breakpoints" type="text" placeholder="e.g. mobile=767, tablet=1024, laptop=off" autocomplete="off" spellcheck="false">
-      <label class="toggle-row" for="target-breakpoints-complete">
-        <input id="target-breakpoints-complete" type="checkbox">
-        <span>That is the complete breakpoint set (modes not listed are disabled)</span>
-      </label>
-      <div class="actions secondary">
-        <button id="btn-target-save" type="button">Save Target Profile</button>
-        <button id="btn-target-clear" type="button">Clear Target Profile</button>
-      </div>
-      <div class="actions secondary">
-        <button id="btn-target-detect" type="button">Read Target Signals From This Page</button>
-      </div>
-      <p class="deferred-note">Read Target Signals designates the current tab page as a target page and reads only rendered Elementor markup, asset paths and media-query hints on it. It never logs in, clicks, submits a form or reads input values, passwords, cookies or tokens. Presence observed there is not a full widget registry. The profile is remembered on this device until you clear it; exports already made keep the snapshot they used.</p>
-      <div id="target-message" class="deferred-note" role="status"></div>
-    </div>
-
-    <label class="toggle-row" for="chk-hifi">
-      <input id="chk-hifi" type="checkbox">
-      <span>High-fidelity capture (matched CSS rules, hover and focus states, pseudo-elements, animations)</span>
-    </label>
-
-    <div class="settings">
-      <div class="settings-title">WordPress (deferred, frozen plugin only)</div>
-      <label for="wp-url">WordPress URL</label>
-      <input id="wp-url" type="url" placeholder="https://your-site.com" autocomplete="off" spellcheck="false">
-      <label for="wp-token">Pairing token</label>
-      <input id="wp-token" type="password" placeholder="Pairing token from the PixelForge plugin" autocomplete="off" spellcheck="false">
-    </div>
-
-    <div id="status" class="status" role="status">Open a website, then Scan or Capture.</div>
-
-    <div class="compare">
-      <div class="compare-title">Screenshot Compare</div>
-      <div class="actions secondary">
-        <button id="btn-mark-source" type="button">Mark as Source</button>
-        <button id="btn-mark-clone" type="button">Mark as Clone</button>
-      </div>
-      <div class="actions compare-run">
-        <button id="btn-compare" type="button">Compare Screenshots</button>
-      </div>
-      <div id="compare-info" class="compare-info">No screenshots marked yet. Open the original page and choose Mark as Source, then open the clone and choose Mark as Clone.</div>
-      <div id="compare-result" class="summary" hidden></div>
+    <textarea id="prompt-box" readonly hidden placeholder="The master prompt will appear here after the scan."></textarea>
+    <div class="row">
+      <button id="btn-copy" type="button" class="primary" disabled>Copy Prompt</button>
+      <button id="btn-download-md" type="button" disabled>Download .md</button>
     </div>
   </div>
-
   <script src="knowledge/elementor-knowledge.js"></script>
   <script src="knowledge/pack-knowledge.js"></script>
   <script src="knowledge/pack-widgets-1.js"></script>
@@ -198,7 +53,6 @@
   <script src="target-ui.js"></script>
   <script src="prompt-generator.js"></script>
   <script src="hifi.js"></script>
-  <script src="compare.js"></script>
   <script src="capture-store.js"></script>
   <script src="screenshots.js"></script>
   <script src="popup.js"></script>

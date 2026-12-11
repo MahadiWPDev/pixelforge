@@ -459,26 +459,31 @@ test('J1 marker scan over every exported file', function () {
 test('K1/K2 popup and pill export wiring, labels, parity',
   function () {
     var popupHtml = read('extension/popup.html');
+    /* Owner UI order 2026-12-11: one Scan button, prompt box,
+     * Copy Prompt. The export engine still produces the full
+     * guide set; the UI surfaces it as one combined prompt. */
+    ['btn-scan-page', 'btn-cancel', 'prompt-box', 'btn-copy']
+      .forEach(function (id) {
+        assert.ok(popupHtml.indexOf('id="' + id + '"') !== -1,
+          id + ' present');
+      });
+    assert.ok(/Scan This Page/.test(popupHtml));
+    assert.ok(/Copy Prompt/.test(popupHtml));
     ['btn-prompt', 'btn-guide-header', 'btn-guide-footer',
-     'btn-export-bundle'].forEach(function (id) {
-      assert.ok(popupHtml.indexOf('id="' + id + '"') !== -1,
-        id + ' button present');
-    });
-    assert.ok(/Download Main Page Guide/.test(popupHtml));
-    assert.ok(/Download Export Bundle/.test(popupHtml));
-    assert.ok(/check before sharing/.test(popupHtml),
-      'screenshot sharing warning visible');
+     'btn-export-bundle', 'btn-send', 'wp-url', 'wp-token']
+      .forEach(function (id) {
+        assert.ok(popupHtml.indexOf('id="' + id + '"') === -1,
+          id + ' removed from popup UI');
+      });
     var popupJs = read('extension/popup.js');
-    assert.ok(/generateExports/.test(popupJs));
-    assert.ok(/buildBundleZip/.test(popupJs));
-    assert.ok(/getScreenshot/.test(popupJs),
-      'popup bundle reads IndexedDB screenshots');
+    assert.ok(/generateCombinedPrompt/.test(popupJs));
+    assert.ok(/clipboard\.writeText/.test(popupJs));
     var pillJs = read('extension/pill/pill.js');
-    assert.ok(/Export Build Guides/.test(pillJs));
-    assert.ok(/generateExports/.test(pillJs));
-    assert.ok(/metadata-only/.test(pillJs),
-      'pill screenshot honesty labelled');
-    assert.ok(!/pixelforge-master-prompt\.md/.test(pillJs));
+    assert.ok(/Scan This Page/.test(pillJs));
+    assert.ok(/Copy Prompt/.test(pillJs));
+    assert.ok(/generateCombinedPrompt/.test(pillJs));
+    assert.ok(/PF_RUN_HIFI/.test(pillJs),
+      'pill high-fidelity runs automatically via the worker');
     var manifest = JSON.parse(read('extension/manifest.json'));
     assert.equal(manifest.version, '0.0.2');
     assert.equal(manifest.version_name, '0.0.02');

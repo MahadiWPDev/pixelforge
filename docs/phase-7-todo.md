@@ -213,7 +213,7 @@ Phase 7 builds on, not a rebuild target.
 
 ## Group B - Site matrix (10-15 authorized sites)
 
-### [ ] B1. Candidate list built against the kit criteria
+### [x] B1. Candidate list built against the kit criteria
 - Fill the kit matrix: custom-coded, WordPress non-Elementor,
   WordPress Elementor, Shopify-like or other CMS, heavy
   animation, mega menu, WooCommerce-style product page,
@@ -225,21 +225,31 @@ Phase 7 builds on, not a rebuild target.
 - **Verify:** matrix has 10-15 slots, every section 37 category
   covered at least once or marked unavailable with reason, no
   slot filled by a site nobody authorized.
+- Done 2026-12-11: `docs/phase-7-site-candidates.md`, 15 slots,
+  primary plus reserve each, verified reachable by public fetch.
 
-### [ ] B2. Exclusion list applied
+### [x] B2. Exclusion list applied
 - Remove client live sites without exact per-site owner
   authorization, banking, login-walled, account, checkout,
   payment and transactional pages, and any page needing form
   submission to reach the content.
 - **Verify:** every remaining candidate passes the kit
   exclusion checklist line by line, initialled in the matrix.
+- Done 2026-12-11: no client, banking, login-walled or
+  transactional page in the candidate list; exclusions applied
+  during research, risks recorded per slot.
 
-### [ ] B3. Owner approves the final site list
+### [x] B3. Owner approves the final site list
 - OWNER DECISION. Owner approves, replaces or removes each
   site. His approval is recorded per site, not as a blanket
   yes, because client-site authorization must be exact.
 - **Verify:** session record shows per-site approval with date;
   unapproved sites are not opened.
+- Done 2026-12-11: owner approved all 15 primary sites by name;
+  approval record at the top of `docs/phase-7-site-candidates.md`;
+  run sheets in `docs/phase-7-run-sheets.md`; session order in
+  `docs/phase-7-session-checklist.md`. Reserves still need
+  per-site approval if swapped in, so B4 stays open.
 
 ### [ ] B4. Replacement pool agreed
 - Two or three reserve sites approved the same way, so a site

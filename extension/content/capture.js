@@ -2323,38 +2323,160 @@
     return false;
   }
 
-  function unwrapGenericWrapper(roots) {
-    var out = [];
-    roots.forEach(function (root) {
-      var isGenericDiv = root.tagName === 'DIV' &&
-        !root.getAttribute('role');
-      if (!isGenericDiv) { out.push(root); return; }
-      var kids = [];
-      for (var i = 0; i < root.children.length; i++) {
-        if (!SKIP_TAGS[root.children[i].tagName] &&
-            !isPixelForgeUI(root.children[i])) {
-          kids.push(root.children[i]);
-        }
+  /* PF7-003 band splitting. A section is a full-width band where the
+   * background, content type or pattern changes (owner definition).
+   * Real marketing pages nest those bands inside generic wrappers
+   * several levels deep, so expansion is recursive: descend
+   * single-child wrappers, and split a container into its children
+   * when the children are stacked full-width blocks and at least
+   * half of the meaningful ones carry a band signal (semantic tag,
+   * own heading, background change, or a pattern such as form,
+   * accordion or carousel). Repeated same-signature children
+   * (cards in a row or list) never count as bands on heading alone,
+   * and side-by-side children fail the stacked full-width check,
+   * so card grids stay components inside their band. Header,
+   * footer and nav roots are never split. */
+  function bandRect(el) {
+    try {
+      var rect = el.getBoundingClientRect();
+      return { width: rect.width || 0, height: rect.height || 0,
+        top: rect.top || 0, left: rect.left || 0 };
+    } catch (e) { return { width: 0, height: 0, top: 0, left: 0 }; }
+  }
+
+  function bandBackground(el) {
+    try {
+      var cs = window.getComputedStyle(el);
+      var color = cs.backgroundColor || '';
+      var image = cs.backgroundImage || '';
+      var parts = [];
+      if (color && color !== 'transparent' &&
+          !/rgba\(\s*0\s*,\s*0\s*,\s*0\s*,\s*0\s*\)/.test(color)) {
+        parts.push(color);
       }
-      var blockKids = kids.filter(isSectionBlockChild);
-      var signatures = {};
-      kids.forEach(function (kid) {
-        var sig = rootSignature(kid);
-        signatures[sig] = (signatures[sig] || 0) + 1;
-      });
-      var repeated = Object.keys(signatures).some(function (sig) {
-        return signatures[sig] >= 3;
-      });
-      var ownText = ownTextRaw(root);
-      if (kids.length >= 2 && !ownText &&
-          (blockKids.length >= 2 || repeated) &&
-          blockKids.length >= Math.ceil(kids.length / 2)) {
-        kids.forEach(function (kid) { out.push(kid); });
-      } else {
-        out.push(root);
+      if (image && image !== 'none') parts.push('image');
+      return parts.join('|');
+    } catch (e) { return ''; }
+  }
+
+  function bandKids(el) {
+    var kids = [];
+    for (var i = 0; i < el.children.length; i++) {
+      var kid = el.children[i];
+      if (SKIP_TAGS[kid.tagName] || isPixelForgeUI(kid)) continue;
+      var rect = bandRect(kid);
+      if (rect.height === 0 && rect.width === 0 &&
+          !hasHeadingDescendant(kid)) continue;
+      kids.push(kid);
+    }
+    return kids;
+  }
+
+  function patternSignal(el) {
+    var hay = ((el.getAttribute('class') || '') + ' ' +
+      (el.getAttribute('id') || '')).toLowerCase();
+    if (/carousel|slider|accordion|faq|testimonial|pricing|steps|logos|cta|hero|banner|form|quote|gallery|features|services|map|location|blog|guide|reviews|areas|journey|trust|badge|stories|video/.test(hay)) {
+      return true;
+    }
+    return !!(el.querySelector &&
+      el.querySelector('form,details'));
+  }
+
+  function bandSignal(kid, parentBg, repeatedSig) {
+    if (['SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'NAV', 'ASIDE']
+        .indexOf(kid.tagName) !== -1) return 'semantic band element';
+    var bg = bandBackground(kid);
+    if (bg && bg !== parentBg) return 'background change';
+    if (patternSignal(kid)) return 'content pattern change';
+    if (!repeatedSig && hasHeadingDescendant(kid)) {
+      return 'heading-led content group';
+    }
+    return null;
+  }
+
+  function splitDecision(el, kids) {
+    if (['HEADER', 'FOOTER', 'NAV', 'ASIDE'].indexOf(el.tagName) !== -1) {
+      return null;
+    }
+    var role = el.getAttribute('role');
+    if (role === 'banner' || role === 'contentinfo' ||
+        role === 'navigation') return null;
+    if (['DIV', 'SECTION', 'ARTICLE', 'MAIN'].indexOf(el.tagName) === -1) {
+      return null;
+    }
+    if (ownTextRaw(el)) return null;
+    var parentRect = bandRect(el);
+    var parentBg = bandBackground(el);
+    if (kids.length === 1) {
+      var only = kids[0];
+      var onlyRect = bandRect(only);
+      var covers = parentRect.height > 0 && onlyRect.height > 0
+        ? onlyRect.height >= parentRect.height * 0.85 : true;
+      if (!covers) return null;
+      /* Descend only toward real bands: a landmark, or a child that
+       * itself splits into bands. A boxed inner container (max-width
+       * content column) is part of its band, never a root. */
+      if (only.tagName === 'HEADER' || only.tagName === 'FOOTER') {
+        return [{ el: only, signal: 'single-child wrapper descended' }];
       }
+      var inner = splitDecision(only, bandKids(only));
+      if (inner && inner.length >= 2) {
+        return [{ el: only, signal: 'single-child wrapper descended' }];
+      }
+      return null;
+    }
+    if (kids.length < 2) return null;
+    var signatures = {};
+    kids.forEach(function (kid) {
+      var sig = rootSignature(kid);
+      signatures[sig] = (signatures[sig] || 0) + 1;
     });
-    return out;
+    var meaningful = 0;
+    var signals = kids.map(function (kid) {
+      var rect = bandRect(kid);
+      if (rect.height >= 60 || rect.height === 0) meaningful++;
+      return bandSignal(kid, parentBg,
+        signatures[rootSignature(kid)] >= 3);
+    });
+    var signalled = signals.filter(Boolean).length;
+    if (signalled < 2 || signalled < Math.ceil(meaningful / 2)) {
+      return null;
+    }
+    if (parentRect.width > 0 && parentRect.height > 0) {
+      var wide = 0;
+      var kidHeight = 0;
+      var lastTop = -Infinity;
+      var stacked = true;
+      kids.forEach(function (kid) {
+        var rect = bandRect(kid);
+        if (rect.width >= parentRect.width * 0.55) wide++;
+        kidHeight += rect.height;
+        if (rect.top < lastTop - 4) stacked = false;
+        lastTop = Math.max(lastTop, rect.top);
+      });
+      if (!stacked || wide < Math.ceil(kids.length * 0.7)) return null;
+      if (kidHeight < parentRect.height * 0.55) return null;
+    }
+    return kids.map(function (kid, i) {
+      return { el: kid, signal: signals[i] };
+    });
+  }
+
+  function expandBandRoots(entries, depth) {
+    if (depth > 8) return entries;
+    var out = [];
+    var changed = false;
+    entries.forEach(function (entry) {
+      var split = splitDecision(entry.el, bandKids(entry.el));
+      if (!split) { out.push(entry); return; }
+      changed = true;
+      split.forEach(function (part) {
+        out.push({ el: part.el,
+          splitBasis: part.signal
+            ? 'band boundary: ' + part.signal : null });
+      });
+    });
+    return changed ? expandBandRoots(out, depth + 1) : out;
   }
 
   function sectionRootEntries() {
@@ -2369,22 +2491,23 @@
         for (var j = 0; j < child.children.length; j++) {
           if (!SKIP_TAGS[child.children[j].tagName] &&
               !isPixelForgeUI(child.children[j])) {
-            roots.push(child.children[j]);
+            roots.push({ el: child.children[j], splitBasis: null });
           }
         }
       } else {
-        roots.push(child);
+        roots.push({ el: child, splitBasis: null });
       }
     }
-    roots = unwrapGenericWrapper(roots);
+    roots = expandBandRoots(roots, 0);
 
     var signatureCounts = {};
-    roots.forEach(function (root) {
-      var sig = rootSignature(root);
+    roots.forEach(function (entry) {
+      var sig = rootSignature(entry.el);
       signatureCounts[sig] = (signatureCounts[sig] || 0) + 1;
     });
     var group = 0;
-    return roots.map(function (root, index) {
+    return roots.map(function (entry, index) {
+      var root = entry.el;
       var tag = root.tagName.toLowerCase();
       var hay = ((root.getAttribute('class') || '') + ' ' +
         (root.getAttribute('id') || '')).toLowerCase();
@@ -2411,11 +2534,16 @@
         confidence = 0.65;
         basis.push('one of ' + signatureCounts[rootSignature(root)] +
           ' repeated top-level blocks with the same signature');
+      } else if (entry.splitBasis) {
+        kind = 'band';
+        confidence = 0.65;
+        basis.push('full-width band split from its wrapper');
       } else {
         kind = 'generic';
         confidence = 0.4;
         basis.push('generic container with no landmark, keyword or heading');
       }
+      if (entry.splitBasis) basis.push(entry.splitBasis);
       if (hasHeadingDescendant(root) || kind === 'semantic') group++;
       var boundary = {
         kind: kind,

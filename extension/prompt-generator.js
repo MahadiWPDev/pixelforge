@@ -3657,6 +3657,95 @@
     return lines;
   }
 
+  /* Hover/focus behaviour for the standalone Header/Footer guides
+   * (owner order 2026-12-12). Values come only from the
+   * high-fidelity forced pseudo-state capture (comp.hifi.hover /
+   * .focus diffs against base computed styles) plus the measured
+   * base transition. Anything not captured is stated Not Detected;
+   * no colour or timing is ever invented. */
+  function hoverBehaviourLines(blueprint, kind) {
+    var record = kind === 'header' ? blueprint.header
+      : blueprint.footer;
+    var label = kind === 'header' ? 'Header' : 'Footer';
+    var lines = [];
+    if (!record || !record.root) {
+      lines.push('- ' + label + ' hover and focus behaviour: ' +
+        'Not Detected (no ' + kind + ' captured).');
+      return lines;
+    }
+    var interactive = collect(record.root, function (c) {
+      return ['link', 'button', 'icon'].indexOf(c.type) !== -1 ||
+        c.tag === 'a' || c.tag === 'button';
+    });
+    if (!interactive.length) {
+      lines.push('- No interactive elements (links, buttons, ' +
+        'icons) were captured in the ' + kind +
+        '; hover behaviour Not Detected.');
+      return lines;
+    }
+    var withHover = 0;
+    var testedNoChange = 0;
+    var notTested = 0;
+    var shown = 0;
+    interactive.forEach(function (comp) {
+      var hifi = comp.hifi || {};
+      var states = hifi.states || {};
+      var hoverDiff = hifi.hover || null;
+      var focusDiff = hifi.focus || null;
+      if (hoverDiff) withHover++;
+      else if (states.hover && states.hover.tested) testedNoChange++;
+      else notTested++;
+      if (!hoverDiff && !focusDiff) return;
+      if (shown >= 40) return;
+      shown++;
+      var name = shortText(comp.text || comp.accessible_name || '', 40) ||
+        ('<' + (comp.tag || comp.type || 'element') + '>' +
+          ((comp.class_names || []).length
+            ? ' .' + comp.class_names[0] : ''));
+      var styles = comp.styles || {};
+      function diffText(diff) {
+        return Object.keys(diff).map(function (prop) {
+          var base = styles[prop];
+          return prop + ': ' + (has(base) ? base : 'Not Detected') +
+            ' -> ' + diff[prop];
+        }).join('; ');
+      }
+      var line = '- ' + name + ' (' + (comp.type || comp.tag) + ')';
+      if (hoverDiff) line += ' hover: ' + diffText(hoverDiff) + '.';
+      if (focusDiff) line += ' focus: ' + diffText(focusDiff) + '.';
+      var duration = styles['transition-duration'];
+      if (duration && duration !== '0s') {
+        line += ' Transition: ' +
+          (styles['transition-property'] || 'all') + ' ' + duration +
+          (styles['transition-timing-function']
+            ? ' ' + styles['transition-timing-function'] : '') +
+          ' (measured base style).';
+      } else {
+        line += ' Transition timing: Not Detected (no measured ' +
+          'transition on the base style).';
+      }
+      lines.push(line);
+    });
+    lines.unshift('- Interactive elements captured in the ' + kind +
+      ': ' + interactive.length + '. With a measured hover change: ' +
+      withHover + '. Hover tested, no change in compared ' +
+      'properties: ' + testedNoChange + '. Hover Not Detected ' +
+      '(not forced-state tested): ' + notTested + '.');
+    if (!withHover) {
+      lines.push('- No hover colour or animation change was ' +
+        'measured in the ' + kind + '; do not invent one. ' +
+        'Dropdown or mega menu open animation is covered by the ' +
+        'responsive and menu records above where captured, ' +
+        'otherwise Not Detected.');
+    }
+    if (withHover > shown) {
+      lines.push('- ' + (withHover - shown) + ' further elements ' +
+        'with hover changes are in the per-element records; ' +
+        'this list is capped at 40.');
+    }
+    return lines;
+  }
+
   function standaloneGuideLines(ctx, kind) {
     var blueprint = ctx.blueprint;
     var mapped = kind === 'header' ? ctx.plan.header
@@ -3742,6 +3831,12 @@
         'Detected unless a record above says otherwise; ' +
         'test the clone with the keyboard only.');
     }
+    lines.push('');
+    lines.push('## Hover and focus behaviour');
+    lines.push('');
+    hoverBehaviourLines(blueprint, kind).forEach(function (l) {
+      lines.push(l);
+    });
     lines.push('');
     lines.push('## ' + label + ' assets');
     lines.push('');
@@ -3978,6 +4073,51 @@
     return set;
   }
 
+  /* Combined copy text (owner UI order 2026-12-11): one
+   * self-contained master prompt for pasting to an AI builder:
+   * Main Page Master Build Prompt, then the standalone Header
+   * Builder Guide, then the standalone Footer Builder Guide,
+   * exactly as generateExports produces them (asset mapping,
+   * section detail, limitations and gap CSS included). */
+  function combinedPromptText(files) {
+    var byKind = {};
+    (files || []).forEach(function (f) { byKind[f.kind] = f; });
+    var parts = [];
+    [['main', 'Main Page Master Build Prompt'],
+     ['header', 'Header Builder Guide'],
+     ['footer', 'Footer Builder Guide']].forEach(function (pair) {
+      var file = byKind[pair[0]];
+      if (!file || !file.content) return;
+      parts.push('# PixelForge: ' + pair[1] + '\n\n' +
+        String(file.content).replace(/\s+$/, ''));
+    });
+    return parts.join('\n\n---\n\n') + '\n';
+  }
+
+  function generateCombinedPrompt(blueprint, pack, options) {
+    var set = generateExports(blueprint, pack, options);
+    var byKind = {};
+    (set.files || []).forEach(function (f) { byKind[f.kind] = f; });
+    function viewText(kind, title) {
+      var file = byKind[kind];
+      return file && file.content
+        ? '# PixelForge: ' + title + '\n\n' +
+          String(file.content).replace(/\s+$/, '') + '\n'
+        : '';
+    }
+    return { text: combinedPromptText(set.files),
+      views: {
+        full: combinedPromptText(set.files),
+        header: viewText('header', 'Header Builder Guide'),
+        footer: viewText('footer', 'Footer Builder Guide')
+      },
+      qa_counts: set.qa_counts, summary: set.summary,
+      exports_record: set.exports_record,
+      generated_at: set.generated_at,
+      header_captured: set.header_captured,
+      footer_captured: set.footer_captured };
+  }
+
   function generate(blueprint, pack, options) {
     var ctx = buildContext(blueprint, pack, options);
     return finalizeGuide(mainGuideLines(ctx).join('\n'));
@@ -4128,6 +4268,8 @@
 
   var PixelForgeMasterPrompt = { generate: generate,
     generateExports: generateExports,
+    generateCombinedPrompt: generateCombinedPrompt,
+    combinedPromptText: combinedPromptText,
     generateHeaderGuide: generateHeaderGuide,
     generateFooterGuide: generateFooterGuide,
     exportFilenames: exportFilenames,

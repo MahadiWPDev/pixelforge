@@ -740,9 +740,8 @@ test('wiring: css-translation loads before mapper everywhere', function () {
   assert.ok(inject.indexOf("'css-translation.js'") <
     inject.indexOf("'mapper.js'"));
   assert.ok(worker.indexOf("'../css-translation.js'") !== -1);
-  var popupJs = read('extension/popup.js');
-  assert.ok(popupJs.indexOf("'css-translation.js'") <
-    popupJs.indexOf("'mapper.js'"));
+  /* Popup script order is asserted via popup.html above; the
+   * minimal popup.js no longer carries an injection stack. */
   var manifest = JSON.parse(read('extension/manifest.json'));
   assert.equal(manifest.version, '0.0.2');
   assert.equal(manifest.version_name, '0.0.02');

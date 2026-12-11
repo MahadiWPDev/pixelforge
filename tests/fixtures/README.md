@@ -19,6 +19,7 @@ Group T protocol; nothing here is Chrome-verified (CV) yet. See
 | --- | --- | --- |
 | `index.html` | Link list of every fixture for the Chrome protocol | T |
 | `hero-card-grid.html` | Hero (h1, lede, CTA) + 3-card grid, media query at 760px, data-URI images with alt text | E, I, J |
+| `long-marketing-homepage.html` | Header + 10 alternating-background bands (hero form, logos, services cards, carousel, steps, stories, pricing, FAQ accordion, CTA) + footer, nested in generic divs; PF7-003 band detection, mirrored in tests/capture/section-bands.test.js | J |
 | `header-dropdown-nav.html` | Header landmark, logo link, nav with two hover/focus dropdowns (closed = `display:none`), header CTA | M, O, E4 |
 | `footer-columns.html` | Footer landmark, 4-column grid, link groups with headings, newsletter form structure, copyright bar | M, Q |
 | `form.html` | Labels (`for` + wrapping), placeholders, required, select, textarea, checkbox, hidden field, password field, pre-filled values that must never be captured | Q2, E |

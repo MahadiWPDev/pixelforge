@@ -291,6 +291,8 @@ Phase 5 is CV until that session is run with dated evidence.
 | Export UI wiring (Phase 6 Group K) | Popup Download Main Page/Header/Footer Guide and Download Export Bundle buttons with visible-content screenshot warning; popup bundle reads screenshot bytes from IndexedDB on explicit click only; pill Export Build Guides downloads metadata-only bundle with labelled honesty; README claims traced to code; manifest permissions and version unchanged; asserted in `phase6-groups-a-l.test.js` | none | LV only |
 | `docs/phase-6-closeout.md` | L1 validation counts, L4 per-criterion verdicts vs v4 section 36 (met on local evidence, Chrome confirmation pending-owner), gap statuses G1/G2/G4/G11/G15/G16/G18, Phase 7 handoff contract | none | LV only |
 
+| Minimal UI, automatic pipeline (owner order 2026-12-11, PF7-002) | Popup and pill reduced to Scan This Page, status, Cancel, prompt box, Copy Prompt (popup also Download .md); high-fidelity always on, Responsive Scan with auto-menu, header/footer, assets, mapping and gap CSS automatic; combined copy text = Main Page guide + Header guide + Footer guide verbatim from generateExports; WordPress/target/asset/compare UI removed, engines kept; asserted in tests/ui-simplification.test.js plus updated UI assertions across phase test files | owner loaded 0.0.02 in Chrome 2026-12-11 (load only); new UI and scan not yet Chrome-verified | LV only |
+
 ## Update rules
 
 1. A module moves to CV only with dated real-Chrome evidence (protocol

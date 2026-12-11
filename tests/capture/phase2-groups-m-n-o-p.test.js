@@ -643,10 +643,15 @@ test('O1 Responsive Scan named identically with identical summary in both UIs', 
   assert.match(expected.join('\n'), /Chrome debugger/);
   assert.match(expected.join('\n'),
     /Standard capture remains available without/);
-  assert.ok(read('extension/popup.html')
-    .includes('>Responsive Scan</button>'));
+  /* Owner UI order 2026-12-11: no Responsive Scan button in
+   * either UI; the pass runs automatically inside Scan This
+   * Page. The summary shaping copies above stay identical. */
+  assert.ok(!read('extension/popup.html')
+    .includes('Responsive Scan'));
+  assert.ok(read('extension/popup.js')
+    .includes('runResponsiveScan(tab, blueprint)'));
   assert.ok(read('extension/pill/pill.js')
-    .includes("'Responsive Scan'"));
+    .includes('PF_RUN_RESPONSIVE_SCAN'));
   assert.ok(!read('extension/pill/pill.js')
     .includes("makeButton('Breakpoints'"));
 });
@@ -667,10 +672,12 @@ test('O2 ladder settings: invalid rejected with reason, saved ladder round-trips
   var popupHtml = read('extension/popup.html');
   ['ladder-preset', 'ladder-custom', 'btn-ladder-save',
    'ladder-message', 'responsive-summary'].forEach(function (id) {
-    assert.ok(popupHtml.includes('id="' + id + '"'), id + ' in popup');
+    assert.ok(!popupHtml.includes('id="' + id + '"'),
+      id + ' removed from popup UI (owner order 2026-12-11)');
   });
   assert.ok(read('extension/popup.js')
-    .includes('ladderSettingsState'));
+    .includes('loadLadderSetting'),
+    'saved ladder still honoured automatically, no ladder UI');
 });
 
 test('O3 progress, cancel and completion summary shaping', async function () {
@@ -698,7 +705,7 @@ test('O3 progress, cancel and completion summary shaping', async function () {
   partial.responsive_capture.status = 'cancelled';
   assert.match(responsive.responsiveCompletionSummary(partial)
     .join('\n'), /partial, not complete/);
-  assert.ok(read('extension/popup.js').includes('onResponsiveScan'));
+  assert.ok(read('extension/popup.js').includes('runResponsiveScan'));
   assert.ok(read('extension/pill/pill.js')
     .includes('PF_CANCEL_RESPONSIVE_SCAN'));
 });

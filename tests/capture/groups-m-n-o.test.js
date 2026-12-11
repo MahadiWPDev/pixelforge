@@ -111,9 +111,13 @@ test('M1 wrapped sticky header that is not the first root is found and ranked', 
   assert.ok(detection.candidates[0].basis.some(function (b) {
     return /sticky at top/.test(b);
   }), 'sticky behaviour in ranking basis');
-  assert.ok(detection.candidates[0].basis.some(function (b) {
-    return /wrapped/.test(b);
-  }), 'wrapped position recorded');
+  /* PF7-003: band expansion now promotes the wrapped header to a
+   * section root itself, so the old "wrapped inside a root" basis
+   * no longer applies; the header being a root is the stronger
+   * outcome and is what is asserted instead. */
+  assert.ok(!bp.pages[0].sections.some(function (s) {
+    return s.root.class_names.indexOf('masthead-wrap') !== -1;
+  }), 'masthead wrapper no longer swallows the header as a section');
   assert.ok(bp.pages[0].sections.some(function (s) {
     return s.root.class_names.indexOf('announcement-bar') !== -1;
   }), 'announcement bar stays a section, not the header');

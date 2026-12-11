@@ -183,7 +183,10 @@ test('A2 mapping baseline snapshot: choices, keys, prompt blocks', function () {
     assert.deepEqual(mapped, expected.mapped,
       name + ' mapped output shape/content');
     var md = prompt.generate(clone(bp), pack)
-      .replace(/^Generated: .*$/m, 'Generated: <normalised>');
+      .replace(/^Generated: .*$/m, 'Generated: <normalised>')
+      .replace(/-\d{8}-/g, '-<date>-');
+    expected = Object.assign({}, expected, {
+      prompt: expected.prompt.replace(/-\d{8}-/g, '-<date>-') });
     assert.equal(md, expected.prompt, name + ' prompt text');
     assert.ok(expected.prompt_widget_block_lines.length > 0,
       name + ' prompt widget blocks recorded');

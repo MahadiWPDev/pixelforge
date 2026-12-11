@@ -124,6 +124,68 @@
   color: #ffffff;
 }
 
+.pf-loading-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 6px;
+}
+
+.pf-spinner {
+  display: none;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3px solid rgba(252, 163, 17, 0.25);
+  border-top-color: #fca311;
+  animation: pf-spin 0.8s linear infinite;
+}
+
+.pf-spinner.pf-show {
+  display: block;
+}
+
+@keyframes pf-spin {
+  to { transform: rotate(360deg); }
+}
+
+.pf-loading-bar {
+  display: none;
+  height: 4px;
+  margin: 0 6px;
+  border-radius: 999px;
+  background: rgba(252, 163, 17, 0.18);
+  overflow: hidden;
+}
+
+.pf-loading-bar.pf-show {
+  display: block;
+}
+
+.pf-loading-bar span {
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: 999px;
+  background: #fca311;
+  animation: pf-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes pf-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-spinner, .pf-loading-bar span { animation-duration: 2.4s; }
+}
+
+.pf-prompt.pf-dimmed {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
 .pf-status {
   display: none;
   font-size: 11.5px;
@@ -160,4 +222,33 @@
 
 .pf-controls.pf-show {
   display: block;
+}
+
+.pf-prompt {
+  width: 520px;
+  max-width: 88vw;
+  height: 220px;
+  resize: vertical;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: #0b1220;
+  color: #eaecf0;
+  padding: 10px;
+  font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.pf-tabs {
+  display: flex;
+  gap: 6px;
+}
+.pf-tab {
+  flex: 1;
+}
+.pf-tab-active {
+  background: #fca311;
+  border-color: #fca311;
+  color: #14213d;
+  font-weight: 700;
 }

@@ -68,12 +68,13 @@
     'white-space', 'vertical-align', 'transition', 'animation'];
   var HOVER_PROPS = ['color', 'background-color', 'background-image', 'border-top-color',
     'border-bottom-color', 'box-shadow', 'text-shadow', 'transform', 'opacity',
-    'text-decoration-line', 'font-weight'];
+    'text-decoration-line', 'font-weight', 'transition-property',
+    'transition-duration', 'transition-timing-function'];
   var ANIM_PROPS = ['animation-name', 'animation-duration', 'animation-timing-function',
     'animation-delay', 'animation-iteration-count', 'transition-property',
     'transition-duration', 'transition-timing-function', 'transition-delay'];
-  var INTERACTIVE_TYPES = { button: 1, link: 1, form: 1 };
-  var KEY_TYPES = { heading: 1, button: 1, link: 1, image: 1, form: 1, video: 1 };
+  var INTERACTIVE_TYPES = { button: 1, link: 1, form: 1, icon: 1 };
+  var KEY_TYPES = { heading: 1, button: 1, link: 1, image: 1, form: 1, video: 1, icon: 1 };
   var FIELD_TAGS = { input: 1, select: 1, textarea: 1 };
 
   var COVERAGE_POLICY = {
@@ -150,13 +151,20 @@
 
   function componentIndex(blueprint) {
     var index = {};
-    function add(record) {
-      if (record && record.root) walkComp(record.root, function (c) { index[c.id] = c; });
+    function add(record, zone) {
+      if (record && record.root) {
+        walkComp(record.root, function (c) {
+          index[c.id] = c;
+          if (zone) zoneOf[c.id] = zone;
+        });
+      }
     }
-    add(blueprint.header);
+    var zoneOf = {};
+    add(blueprint.header, 'header');
     var sections = (blueprint.pages && blueprint.pages[0] && blueprint.pages[0].sections) || [];
-    sections.forEach(add);
-    add(blueprint.footer);
+    sections.forEach(function (s) { add(s, null); });
+    add(blueprint.footer, 'footer');
+    index.__zoneOf = zoneOf;
     return index;
   }
 
@@ -610,6 +618,26 @@
       }
     });
     coverageInfo.eligible_nodes = eligible.length;
+    /* Owner order 2026-12-12: header/footer hover must be captured
+     * even on long pages, so landmark interactive elements go
+     * first under the node cap, then roots, then the rest in
+     * capture order. Forced pseudo-state only, as before. */
+    var zoneOf = index.__zoneOf || {};
+    function targetRank(t) {
+      var zone = zoneOf[t.comp.id];
+      var interactive = INTERACTIVE_TYPES[t.comp.type] ||
+        t.comp.type === 'icon' || FIELD_TAGS[t.entry.tag] ||
+        t.entry.tag === 'a' || t.entry.tag === 'button';
+      if (zone && interactive) return 0;
+      if (zone) return 1;
+      if (t.entry.depth === 0) return 2;
+      return 3;
+    }
+    eligible = eligible.map(function (t, i) {
+      return { t: t, i: i, rank: targetRank(t) };
+    }).sort(function (a, b) {
+      return a.rank - b.rank || a.i - b.i;
+    }).map(function (x) { return x.t; });
     var targets = eligible.slice(0, MAX_NODES);
     var truncatedTargets = eligible.slice(MAX_NODES);
     coverageInfo.targeted_nodes = targets.length;

@@ -320,14 +320,12 @@ test('O2 clear-capture and clear-target remove target data and say so', async fu
   assert.equal(clearedTarget.existed, false);
   assert.ok(/nothing to clear/.test(clearedTarget.message));
 
-  /* UI wording says the same on every surface. */
-  assert.ok(read('extension/popup.html').includes(
-    'stored target profile (with any designated-page ' +
-    'detection)'));
-  assert.ok(read('extension/popup.js').includes(
-    'stored target profile (with any '));
-  assert.ok(read('extension/pill/pill.js').includes(
-    'stored target profile (with any '));
+  /* Owner UI order 2026-12-11: no clear/target wording in the
+   * minimal UI surfaces; the store contract above is unchanged. */
+  assert.ok(!read('extension/popup.html').includes(
+    'stored target profile'));
+  assert.ok(!read('extension/pill/pill.js').includes(
+    'Clear Capture'));
   assert.ok(!read('extension/README.md').includes(
     'Clear Stored Capture does not clear the target profile'),
     'README no longer claims the old behaviour');
@@ -349,13 +347,10 @@ test('O2 no network call in target handling paths', function () {
   assert.ok(sw.includes("chrome.runtime.getURL('pill/pill-ui.css')"));
   var popup = read('extension/popup.js');
   var popupFetches = popup.match(/\bfetch\s*\(/g) || [];
-  /* Phase 5 Group I2: the third popup fetch is the
-   * explicit-click asset download seam (credentials omitted);
-   * target handling paths above still never fetch. */
-  assert.equal(popupFetches.length, 3,
-    'popup fetches: pill CSS plus deferred WordPress send ' +
-    'plus explicit-click asset download');
-  assert.match(popup, /credentials: 'omit'/);
+  /* Owner UI order 2026-12-11: the minimal popup fetches
+   * nothing; target handling paths above never fetch either. */
+  assert.equal(popupFetches.length, 0,
+    'minimal popup has no fetch calls');
   /* Target data is excluded from exports except the snapshot
    * the user chose: unknown target exports carry no profile,
    * and the stored envelope never rides along whole. */

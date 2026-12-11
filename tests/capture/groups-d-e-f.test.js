@@ -117,14 +117,14 @@ test('D1 controls summary carries url/title/mode/viewport/hifi/target/categories
   });
   /* UI wiring present in code paths (rendering is Group T, LV). */
   var popupHtml = fs.readFileSync(path.join(ROOT, 'extension/popup.html'), 'utf8');
-  ['id="controls"', 'id="btn-header"', 'id="btn-footer"',
-   'id="btn-pick-header"', 'id="btn-pick-footer"', 'id="btn-cancel"']
+  ['id="btn-scan-page"', 'Scan This Page', 'id="btn-cancel"',
+   'id="prompt-box"', 'id="btn-copy"', 'Copy Prompt']
     .forEach(function (needle) {
       assert.ok(popupHtml.includes(needle), needle);
     });
   var pillCode = fs.readFileSync(path.join(ROOT, 'extension/pill/pill.js'), 'utf8');
-  ['Scan Header', 'Scan Footer', 'Pick Header', 'Pick Footer', 'Cancel',
-   'pf-controls', 'data-pixelforge-ui'].forEach(function (needle) {
+  ['Scan This Page', 'Copy Prompt', 'Cancel',
+   'pf-prompt', 'data-pixelforge-ui'].forEach(function (needle) {
     assert.ok(pillCode.includes(needle), needle);
   });
 });

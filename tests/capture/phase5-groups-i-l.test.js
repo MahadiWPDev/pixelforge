@@ -867,22 +867,17 @@ test('L1 popup panel model groups, reuse and bulk counts; ' +
     assert.equal(empty.groups.length, 0);
     var html = fs.readFileSync(path.join(ROOT, 'extension',
       'popup.html'), 'utf8');
+    /* Owner UI order 2026-12-11: the Asset Library panel left
+     * the popup; asset discovery/mapping still runs inside the
+     * scan and lands in the master prompt. The panel model
+     * above stays as the pure grouping logic. */
     ['asset-panel', 'btn-asset-manifest-json',
      'btn-asset-manifest-csv', 'btn-asset-bulk',
      'btn-asset-bulk-cancel', 'asset-list'].forEach(
       function (id) {
-        assert.ok(html.includes('id="' + id + '"'), id);
+        assert.ok(!html.includes('id="' + id + '"'),
+          id + ' removed from popup UI');
       });
-    assert.match(html,
-      /id="btn-asset-manifest-json" type="button" disabled/);
-    assert.match(html,
-      /id="btn-asset-bulk" type="button" disabled/);
-    var popupCode = fs.readFileSync(path.join(ROOT,
-      'extension', 'popup.js'), 'utf8');
-    assert.match(popupCode, /referrerPolicy = 'no-referrer'/);
-    assert.match(popupCode, /loading = 'lazy'/);
-    assert.match(popupCode, /credentials: 'omit'/);
-    assert.match(popupCode, /BULK_LICENCE_WARNING/);
   });
 
 test('L2 loader lists include asset-library in order ' +
@@ -909,14 +904,8 @@ test('L2 loader lists include asset-library in order ' +
       ["'privacy.js'", "'asset-library.js'",
        "'css-translation.js'", "'mapper.js'",
        "'prompt-generator.js'"]);
-    var popupCode = fs.readFileSync(path.join(ROOT,
-      'extension', 'popup.js'), 'utf8');
-    var stack = popupCode.slice(
-      popupCode.indexOf('TARGET_STACK_FILES'));
-    assert.ok(stack.indexOf("'asset-library.js'") !== -1 &&
-      stack.indexOf("'asset-library.js'") <
-        stack.indexOf("'css-translation.js'"),
-      'target stack loads asset-library before css-translation');
+    /* No target injection stack in the minimal popup; loader
+     * order is asserted via popup.html and the worker above. */
     var pillCode = fs.readFileSync(path.join(ROOT,
       'extension', 'pill', 'pill.js'), 'utf8');
     assert.match(pillCode, /assetSummaryLine\(blueprint\)/);
