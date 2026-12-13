@@ -2,7 +2,7 @@
  * PixelForge: knowledge-pack mapper and Custom CSS gap engine.
  *
  * Takes a captured Blueprint (with component.hifi data when the
- * high-fidelity pass ran) and the distilled Knowledge Pack (PF_PACK),
+ * high-fidelity pass ran) and the distilled Brain Core (PF_PACK),
  * and decides, per element:
  *
  *   1. Which whitelisted classic widget rebuilds it. The choice from the
@@ -641,11 +641,11 @@
         baseline.elementor_version + ' (' +
         (c < 0 ? 'older' : c > 0 ? 'newer' : 'same') + ')',
         c < 0 ? 'Target Elementor ' + ev + ' is older than the ' +
-          'Knowledge Pack baseline ' + baseline.elementor_version +
+          'Brain Core baseline ' + baseline.elementor_version +
           '; controls added after ' + ev + ' may not exist on the ' +
           'target. Verify each widget on the destination site.'
           : c > 0 ? 'Target Elementor ' + ev + ' is newer than ' +
-            'the Knowledge Pack baseline ' +
+            'the Brain Core baseline ' +
             baseline.elementor_version + '; baseline profiles may ' +
             'miss newer controls, but nothing baseline is assumed ' +
             'removed.'
@@ -1083,7 +1083,7 @@
           'values stay unverified for the target.'
         : 'No target facts declared. Every target-dependent ' +
           'claim is unverified for the target; the baseline ' +
-          'Knowledge Pack inventory is not a live inspection of ' +
+          'Brain Core inventory is not a live inspection of ' +
           'the destination site (v4 8.3).',
       value: null,
       source: anyDeclared ? 'user-declared' : 'not-declared',
@@ -1296,7 +1296,7 @@
         'Elementor containers and widgets and does not ' +
         'recommend Atomic widgets. This mismatch is a recorded ' +
         'limitation: check every planned widget against the ' +
-        'target editor. The baseline Knowledge Pack dump ' +
+        'target editor. The baseline Brain Core dump ' +
         'environment had the Atomic experiment active while its ' +
         'builds were classic; that provenance is baseline ' +
         'history, not the target state. PixelForge does not ' +
@@ -1834,7 +1834,7 @@
             'registry claim' };
       });
     if (!pack) {
-      warnings.push('Knowledge Pack was not loaded for signal ' +
+      warnings.push('Brain Core was not loaded for signal ' +
         'reading, so observed widget origins are unknown-origin ' +
         'rather than classified against the baseline.');
     }
@@ -3082,7 +3082,7 @@
     var classification = comp.confidence_level || 'Medium';
     if (absence && ABSENCE_TYPES[comp.type]) {
       notes.push('Known absence (Not Detected): "' + absence.name +
-        '" is not in the baseline Knowledge Pack inventory, so no ' +
+        '" is not in the baseline Brain Core inventory, so no ' +
         'widget profile is fabricated for it. ' + absence.fallback);
       rejected.push({ candidate: absence.name,
         reason: 'known absence from the baseline inventory; ' +
@@ -3163,7 +3163,7 @@
         var entry = pack.widgets[name];
         if (!entry) {
           rejected.push({ candidate: name,
-            reason: 'not present in the Knowledge Pack whitelist',
+            reason: 'not present in the Brain Core whitelist',
             evidence: 'Not Detected' });
           continue;
         }
@@ -3243,7 +3243,7 @@
         }
         if (name !== wanted) {
           notes.push('The first choice widget "' + wanted +
-            '" is not available in the Knowledge Pack whitelist' +
+            '" is not available in the Brain Core whitelist' +
             (partialChoice ? ' at full behaviour coverage' : '') +
             ', so "' + name + '" is used instead.');
         }
@@ -6952,7 +6952,7 @@
   /* Groups K5/K6: responsive setting lines + gaps                     */
   /*                                                                   */
   /* Only pack-verified responsive controls are named: the control     */
-  /* must exist in the Knowledge Pack record for this widget /         */
+  /* must exist in the Brain Core record for this widget /         */
   /* container / Advanced stack AND carry responsive evidence in the   */
   /* pack (r flag, a suffixed variant in the pack, membership of a     */
   /* typography group, or the layout/visibility allowlist below, each  */
@@ -9567,7 +9567,7 @@
       kind: 'derived',
       evidence: 'Source',
       confidence: 'High',
-      reason: 'Mapping used Knowledge Pack ' + id.pack_version +
+      reason: 'Mapping used Brain Core ' + id.pack_version +
         ' (baseline Elementor ' + (env.elementor || 'unknown') +
         ' / Elementor Pro ' + (env.elementor_pro || 'unknown') +
         ' from the pack dump environment). Baseline provenance is ' +
@@ -9794,7 +9794,7 @@
           d.confidence === 'Not Detected';
       }) ? 'Low' : 'Medium',
       reason: 'Six-step Widget Capability Decision Matrix records ' +
-        '(v4 8.4) from Knowledge Pack ' +
+        '(v4 8.4) from Brain Core ' +
         (pack.identity ? pack.identity.pack_version
           : 'with no pack identity (fabricated/old pack)') +
         '; target availability ' + target.status +

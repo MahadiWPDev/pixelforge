@@ -35,14 +35,19 @@
 (function (root) {
   'use strict';
 
-  var WIDTHS = [1440, 1366, 1200, 1024, 880, 768, 600, 480, 375, 360];
+  /* PF7-047 Elementor measurement widths 1920, 1440,
+   * 1024, 768, 390: Standard carries 1440, 1024, 768
+   * and 390 (1920 is in Wide); unmeasured widths stay
+   * Not Detected, never extrapolated. */
+  var ELEMENTOR_WIDTHS = [1920, 1440, 1024, 768, 390];
+  var WIDTHS = [1440, 1366, 1200, 1024, 880, 768, 600, 480, 390, 375, 360];
   var PRESETS = {
     standard: { name: 'standard', label: 'Standard', widths: WIDTHS.slice() },
     wide: { name: 'wide', label: 'Wide',
       widths: [1920, 1600, 1440, 1366, 1280, 1200, 1024, 880, 768,
-        600, 480, 375, 360] },
+        600, 480, 390, 375, 360] },
     compact: { name: 'compact', label: 'Compact',
-      widths: [1440, 1024, 768, 480, 375] }
+      widths: [1440, 1024, 768, 480, 390] }
   };
   var MODES = [
     { key: 'laptop', width: 1366 },
@@ -3539,7 +3544,7 @@
   /* recorded here, with no CSS generated in Phase 2 (Phase 4).      */
   /* ---------------------------------------------------------------- */
 
-  var KEY_SCREENSHOT_WIDTHS = [1440, 1024, 768, 375];
+  var KEY_SCREENSHOT_WIDTHS = [1440, 1024, 768, 390];
 
   /* K1 baseline Elementor device model. Values mirror the Knowledge
    * Pack source environment; they are baseline evidence only and are
@@ -3571,7 +3576,7 @@
       always_on: true, enabled_in_baseline: true }
   ];
   var BASELINE_ASSUMPTION = 'Baseline Elementor device model from ' +
-    'the Knowledge Pack source environment, unverified for the ' +
+    'the Brain Core source environment, unverified for the ' +
     'target site: desktop is the base, tablet and mobile are ' +
     'always on, and laptop, tablet_extra, mobile_extra and ' +
     'widescreen apply only if enabled on the target (Phase 3 ' +
@@ -3615,7 +3620,7 @@
       baseline_status: 'unverified-for-target',
       source: source
         ? 'knowledge-pack breakpoint model (source environment)'
-        : 'built-in baseline mirroring the Knowledge Pack model',
+        : 'built-in baseline mirroring the Brain Core model',
       assumption: BASELINE_ASSUMPTION,
       modes: modes
     };
@@ -7306,6 +7311,7 @@
 
   var PixelForgeResponsive = {
     WIDTHS: WIDTHS,
+    ELEMENTOR_WIDTHS: ELEMENTOR_WIDTHS,
     PRESETS: PRESETS,
     MODES: MODES,
     MEASURE_PROPS: MEASURE_PROPS,
