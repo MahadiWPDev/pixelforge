@@ -126,7 +126,7 @@ function stubBlueprint() {
       viewport: { width: 1280, height: 800 },
       device_pixel_ratio: 1, high_fidelity: 'not-run',
       responsive_pass: 'not-run', screenshots_pass: 'not-run',
-      extension_version: '0.0.02',
+      extension_version: '0.0.44',
       browser: { name: 'unknown', major_version: null }
     },
     viewports: [{ name: 'desktop', width: 1280, height: 800,
@@ -1628,7 +1628,7 @@ test('full E-H pass validates, counts recomputable, honest labels', async functi
   }), 'stale A-D limitation replaced');
   var manifest = JSON.parse(fs.readFileSync(
     path.join(ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version_name, '0.0.02');
+  assert.equal(manifest.version_name, '0.0.44');
 });
 
 test('attach failure keeps authored Source, widths Not Detected', async function () {

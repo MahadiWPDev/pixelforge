@@ -737,6 +737,81 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     return true;
   }
 
+  /* PF7-019 section map corrections per site origin,
+   * stored in chrome.storage.local; pill reaches storage
+   * only through these messages. */
+  if (message.type === 'PF_GET_SECTION_MAP_PATTERN' ||
+      message.type === 'PF_SAVE_SECTION_MAP_PATTERN') {
+    (async function () {
+      try {
+        var origin = String(message.origin || '');
+        if (!/^https?:\/\/[^/]+$/.test(origin)) {
+          throw new Error('Invalid origin.');
+        }
+        var key = 'pf_section_map_' + origin;
+        if (message.type ===
+            'PF_GET_SECTION_MAP_PATTERN') {
+          var data = await chrome.storage.local.get([key]);
+          sendResponse({ ok: true,
+            pattern: data[key] || null });
+        } else {
+          var pattern = message.pattern || {};
+          var clean = {
+            origin: origin,
+            merges: (Array.isArray(pattern.merges)
+              ? pattern.merges : []).slice(0, 200)
+              .map(function (m) {
+                return {
+                  merged_name: String(
+                    (m && m.merged_name) || '').slice(0, 200),
+                  into_name: String(
+                    (m && m.into_name) || '').slice(0, 200)
+                };
+              }),
+            kept: (Array.isArray(pattern.kept)
+              ? pattern.kept : []).slice(0, 200)
+              .map(function (n) {
+                return String(n || '').slice(0, 200);
+              }),
+            saved_at: new Date().toISOString()
+          };
+          var out = {};
+          out[key] = clean;
+          await chrome.storage.local.set(out);
+          sendResponse({ ok: true, saved: true });
+        }
+      } catch (err) {
+        sendResponse({ ok: false, error: err.message });
+      }
+    })();
+    return true;
+  }
+
+  /* PF7-020 target brand name, stored locally; pill
+   * reaches storage only through these messages. */
+  if (message.type === 'PF_GET_TARGET_BRAND' ||
+      message.type === 'PF_SAVE_TARGET_BRAND') {
+    (async function () {
+      try {
+        if (message.type === 'PF_GET_TARGET_BRAND') {
+          var data = await chrome.storage.local.get(
+            ['pf_target_brand']);
+          sendResponse({ ok: true,
+            target_brand: data.pf_target_brand || '' });
+        } else {
+          var value = String(message.target_brand || '')
+            .replace(/\s+/g, ' ').trim().slice(0, 120);
+          await chrome.storage.local.set(
+            { pf_target_brand: value });
+          sendResponse({ ok: true, saved: true });
+        }
+      } catch (err) {
+        sendResponse({ ok: false, error: err.message });
+      }
+    })();
+    return true;
+  }
+
   /* Phase 3 Group N3: target profile storage contract.
    * Every payload is validated by target-ui.js before store;
    * a corrupt profile or detection is rejected whole and the
@@ -955,7 +1030,7 @@ async function showPill(tabId) {
     cssText = await res.text();
   } catch (e) { /* The bar still renders unstyled rather than not at all. */ }
   await injectFiles(tabId, ['content/capture.js',
-    'target-ui.js', 'pill/pill.js']);
+    'target-ui.js', 'diff-verify.js', 'pill/pill.js']);
   await chrome.scripting.executeScript({
     target: { tabId: tabId },
     func: function (css) { return window.__pixelForgePill.show(css); },
@@ -972,6 +1047,58 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
     injectFiles(tabId, ['content/capture.js'])
       .then(function () { sendResponse({ ok: true }); })
       .catch(function (err) { sendResponse({ ok: false, error: err.message }); });
+    return true;
+  }
+
+  if (message.type === 'PF_SHOW_REGION') {
+    var regionTabId = message.tabId || tabId;
+    if (!regionTabId) {
+      sendResponse({ ok: false, error: 'No tab.' });
+      return;
+    }
+    showPill(regionTabId).then(function () {
+      return chrome.scripting.executeScript({
+        target: { tabId: regionTabId },
+        func: function () {
+          return window.__pixelForgePill.selectRegion();
+        }
+      });
+    }).then(function () { sendResponse({ ok: true }); })
+      .catch(function (err) {
+        sendResponse({ ok: false, error: err.message });
+      });
+    return true;
+  }
+
+  /* Inspect highlight (PF7-034): popup hover on a Section
+   * Map row shows the exact region overlay on the page;
+   * mouse leave clears it. Overlay only, no clicks. */
+  if (message.type === 'PF_HIGHLIGHT_SECTION' ||
+      message.type === 'PF_CLEAR_HIGHLIGHT') {
+    var hlTabId = message.tabId || tabId;
+    if (!hlTabId) {
+      sendResponse({ ok: false, error: 'No tab.' });
+      return;
+    }
+    var hlSpec = message.spec || null;
+    var hlShow = message.type === 'PF_HIGHLIGHT_SECTION';
+    injectFiles(hlTabId, ['inspect-highlight.js'])
+      .then(function () {
+        return chrome.scripting.executeScript({
+          target: { tabId: hlTabId },
+          func: function (spec, show) {
+            if (!window.PixelForgeInspect) return false;
+            return show
+              ? window.PixelForgeInspect
+                  .showHighlight(spec)
+              : window.PixelForgeInspect.clearHighlight();
+          },
+          args: [hlSpec, hlShow]
+        });
+      }).then(function () { sendResponse({ ok: true }); })
+      .catch(function (err) {
+        sendResponse({ ok: false, error: err.message });
+      });
     return true;
   }
 
@@ -1000,7 +1127,22 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
       'css-translation.js',
       'mapper.js',
       'target-ui.js',
-      'prompt-generator.js'
+      'confidence-gate.js',
+      'accuracy-engine.js',
+      'detail-audit.js',
+      'box-model-audit.js',
+      'inspect-highlight.js',
+      'css-elementor-map.js',
+      'decision-playbook.js',
+      'brain-architect.js',
+      'design-blueprint.js',
+      'measurement-hardening.js',
+      'brain-upgrade.js',
+      'capability-engine.js',
+      'diff-verify.js',
+      'prompt-generator.js',
+      'scan-report.js',
+      'section-map.js'
     ])
       .then(function () { sendResponse({ ok: true }); })
       .catch(function (err) { sendResponse({ ok: false, error: err.message }); });

@@ -1,5 +1,5 @@
 /*
- * PixelForge: Elementor knowledge base (extension version 0.0.02).
+ * PixelForge: Elementor knowledge base (extension version 0.0.31).
  *
  * A structured, growing inventory of how Classic Elementor and Elementor Pro
  * actually work: breakpoints, the flex container model, every widget the
@@ -688,7 +688,7 @@
 
   /* ---------------- Final assembly ---------------- */
   var PF_KNOWLEDGE = {
-    version: '0.0.02',
+    version: '0.0.31',
     PLATFORM: root.__PF_PLATFORM__,
     BREAKPOINTS: root.__PF_BREAKPOINTS__,
     CONTAINER: root.__PF_CONTAINER__,

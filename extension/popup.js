@@ -1,15 +1,16 @@
 /*
- * PixelForge popup: one button, everything automatic
- * (owner UI order 2026-12-11). Scan This Page runs the full
- * pipeline with no toggles or forms: base capture (header,
- * footer, sections, assets), screenshots, Responsive Scan with
- * auto-menu, high-fidelity CDP pass (matched CSS, hover/focus,
- * pseudo-elements, animations), Elementor knowledge mapping and
- * gap Custom CSS. The result is one combined master prompt
- * (Main Page + Header Guide + Footer Guide) in a box with a
- * Copy Prompt button. Engines live in capture.js, responsive.js,
- * hifi.js, mapper.js and prompt-generator.js; this file only
- * orchestrates them. Nothing here is Chrome-verified yet (LV).
+ * PixelForge popup: four small scan options, everything
+ * automatic (owner UI orders 2026-12-11 and 2026-12-12).
+ * Scan Section (click-to-pick one section), Scan Full Page,
+ * Scan Header, Scan Footer. No toggles or forms: base capture,
+ * screenshots, Responsive Scan with auto-menu, high-fidelity
+ * CDP pass (matched CSS, hover/focus, pseudo-elements,
+ * animations), Elementor knowledge mapping and gap Custom CSS
+ * run automatically for the chosen scope. The prompt box shows
+ * that scope's prompt only, with Copy Prompt. Engines live in
+ * capture.js, responsive.js, hifi.js, mapper.js and
+ * prompt-generator.js; this file only orchestrates them.
+ * Nothing here is Chrome-verified yet (LV).
  */
 'use strict';
 
@@ -223,8 +224,20 @@ var els = {};
 var lastBlueprint = null;
 var lastPromptText = '';
 var lastPromptViews = null;
+var lastSectionPrompts = [];
 var selectedPromptView = 'full';
+/* PF7-045: Optimize enabled only after a Full Page
+ * prompt has been generated. */
+var fullPromptReady = false;
 var shotSource = null;
+/* Section Map confirm state (PF7-017): original Blueprint is
+ * kept untouched so merge toggles undo exactly; locking
+ * applies merges to a clone and regenerates the prompt. */
+var mapOriginalBlueprint = null;
+var mapMergeSelection = {};
+var mapLocked = false;
+var mapAutoPlan = null;
+var mapUserEdited = false;
 var shotClone = null;
 var busy = false;
 var cancelRequested = false;
@@ -233,22 +246,76 @@ var controlsTarget = { mode: 'capture', target: 'full page' };
 document.addEventListener('DOMContentLoaded', init);
 
 function init() {
-  ['btn-scan-page', 'btn-cancel', 'btn-copy', 'btn-download-md',
-   'status', 'prompt-box', 'spinner', 'loading-bar',
-   'prompt-tabs'].forEach(function (id) {
+  ['btn-scan-section', 'btn-scan-full', 'btn-scan-header',
+   'btn-scan-footer', 'btn-select-region', 'btn-cancel', 'btn-copy', 'btn-report', 'btn-optimize',
+   'btn-download-md', 'link-download-report', 'status',
+   'prompt-box', 'spinner', 'section-map',
+   'section-map-title', 'section-map-count',
+   'section-map-list', 'btn-lock-map', 'btn-edit-map',
+   'loading-bar', 'target-brand', 'section-prompts',
+   'verify-original', 'verify-rebuilt', 'btn-verify',
+   'btn-copy-delta', 'verify-result', 'verify-heatmap'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
-  if (els['prompt-tabs']) {
-    els['prompt-tabs'].querySelectorAll('.tab').forEach(function (tab) {
-      tab.addEventListener('click', function () {
-        selectPromptView(tab.getAttribute('data-view'));
-      });
-    });
-  }
-  els['btn-scan-page'].addEventListener('click', onCapture);
+  els['btn-scan-section'].addEventListener('click',
+    function () { onScanSection(); });
+  els['btn-scan-full'].addEventListener('click',
+    function () { onCapture('full'); });
+  els['btn-scan-header'].addEventListener('click',
+    function () { onCapture('header'); });
+  els['btn-scan-footer'].addEventListener('click',
+    function () { onCapture('footer'); });
   els['btn-cancel'].addEventListener('click', onCancelCapture);
+  if (els['btn-select-region']) {
+    els['btn-select-region'].addEventListener('click',
+      onSelectRegion);
+  }
   els['btn-copy'].addEventListener('click', onCopyPrompt);
+  els['btn-report'].addEventListener('click', onCopyReport);
+  if (els['btn-optimize']) {
+    els['btn-optimize'].addEventListener('click',
+      onOptimizePrompt);
+  }
   els['btn-download-md'].addEventListener('click', onDownloadMd);
+  if (els['btn-verify']) {
+    els['btn-verify'].addEventListener('click', onDiffVerify);
+  }
+  if (els['btn-copy-delta']) {
+    els['btn-copy-delta'].addEventListener('click',
+      onCopyDeltaPrompt);
+  }
+  els['link-download-report'].addEventListener('click',
+    onDownloadReport);
+  if (els['btn-lock-map']) {
+    els['btn-lock-map'].addEventListener('click', onLockMap);
+  }
+  if (els['target-brand']) {
+    try {
+      chrome.storage.local.get(['pf_target_brand'])
+        .then(function (data) {
+          if (data.pf_target_brand) {
+            els['target-brand'].value =
+              data.pf_target_brand;
+          }
+        }).catch(function () {});
+    } catch (e) { /* input still works this session */ }
+    els['target-brand'].addEventListener('change',
+      async function () {
+        var value = els['target-brand'].value.trim();
+        try {
+          await chrome.storage.local.set(
+            { pf_target_brand: value });
+        } catch (e) { /* session only */ }
+        if (lastBlueprint) {
+          await buildPromptBox(selectedPromptView);
+          setStatus('Target brand saved. Prompt updated ' +
+            'with the Content Rewrite form.', 'ok');
+        }
+      });
+  }
+  if (els['btn-edit-map']) {
+    els['btn-edit-map'].addEventListener('click', onEditMap);
+  }
   if (chrome.runtime && chrome.runtime.onMessage) {
     chrome.runtime.onMessage.addListener(function (message) {
       if (busy && message && message.type === 'PF_CAPTURE_PROGRESS') {
@@ -259,16 +326,137 @@ function init() {
   /* A previous scan is still on this device: show its prompt
    * straight away so Copy works without rescanning. */
   PixelForgeCaptureStore.defaultStore().loadBlueprint()
-    .then(function (loaded) {
+    .then(async function (loaded) {
       if (loaded.blueprint &&
           loaded.blueprint.capture_status === 'complete') {
         lastBlueprint = loaded.blueprint;
-        return buildPromptBox().then(function () {
-          setStatus('Last scan loaded. Copy the prompt, or ' +
-            'Scan This Page to scan again.', 'ok');
-        });
+        var scope = scanScopeOf(lastBlueprint);
+        selectedPromptView = scope;
+        /* A picked section arrives through the service worker
+         * (the popup closes when the page is clicked), so its
+         * responsive and high-fidelity passes run here on
+         * reopen, automatically, before the prompt is built. */
+        /* PF7-036: never auto-run passes or build the huge
+         * prompt on open (that froze the popup). Lazy: Copy
+         * builds it on demand with a loading status. */
+        var approx = 0;
+        try { approx = JSON.stringify(lastBlueprint).length; } catch (e) {}
+        if (approx > 30000000) {
+          lastBlueprint = null;
+          setStatus('Stored scan was too large and was cleared. Scan again.', 'error');
+          return;
+        }
+        setStatus('Last scan ready (' + scopeLabel(scope) +
+          '). Press Copy Prompt to build it, or scan again.', 'ok');
+        updateActionButtons();
       }
     }).catch(function () { /* no stored capture */ });
+}
+
+
+var SCAN_BUTTONS = ['btn-scan-section', 'btn-scan-full',
+  'btn-scan-header', 'btn-scan-footer'];
+
+function scopeLabel(scope) {
+  return { section: 'section', full: 'full page',
+    header: 'header', footer: 'footer' }[scope] || scope;
+}
+
+/* Which scan produced a stored Blueprint, from its own shape:
+ * header only, footer only, one section only, else full page. */
+function scanScopeOf(blueprint) {
+  if (!blueprint) return 'full';
+  var sections = (blueprint.pages && blueprint.pages[0] &&
+    blueprint.pages[0].sections) || [];
+  if (blueprint.header && !blueprint.footer &&
+      !sections.length) return 'header';
+  if (blueprint.footer && !blueprint.header &&
+      !sections.length) return 'footer';
+  if (sections.length === 1 && !blueprint.header &&
+      !blueprint.footer) return 'section';
+  return 'full';
+}
+
+/* Scan Section from the popup: arm the click-to-pick overlay.
+ * Clicking the page closes the popup; the picked Blueprint is
+ * stored by the service worker and finished on reopen. */
+/* Drag-select region (PF7-032): popup closes on page
+ * click, so the pill bar runs the drag and the scan. */
+async function onSelectRegion() {
+  if (busy) return;
+  try {
+    var tab = await getActiveTab();
+    assertCapturable(tab);
+    await chrome.runtime.sendMessage({
+      type: 'PF_SHOW_REGION', tabId: tab.id });
+    setStatus('Drag a box on the page. The PixelForge ' +
+      'bar scans that region only and holds the prompt ' +
+      'for copying.', 'ok');
+  } catch (err) {
+    setStatus('Select Region could not start: ' +
+      err.message, 'error');
+  }
+}
+async function onScanSection() {
+  if (busy) return;
+  setBusy(true);
+  try {
+    var tab = await getActiveTab();
+    assertCapturable(tab);
+    await injectCapture(tab.id);
+    await runInPage(tab.id, 'pick', { target: 'section' });
+    setStatus('Click the section on the page to scan only ' +
+      'that section. ArrowUp expands to the parent band, ' +
+      'ArrowDown shrinks, Esc cancels. After picking, reopen ' +
+      'PixelForge: measuring and the section prompt finish ' +
+      'automatically.', 'ok');
+  } catch (err) {
+    setStatus('Scan Section could not start: ' + err.message,
+      'error');
+  } finally {
+    setBusy(false);
+  }
+}
+
+/* Responsive + high-fidelity passes for a picked section,
+ * run on popup reopen. Failures degrade honestly into the
+ * Blueprint limitations, never a fake complete claim. */
+async function finishPickedSection() {
+  setBusy(true);
+  try {
+    var tab = await getActiveTab();
+    assertCapturable(tab);
+    await injectCapture(tab.id);
+    var blueprint = lastBlueprint;
+    setStatus('Section picked. Measuring desktop, tablet ' +
+      'and mobile widths...');
+    try {
+      await runResponsiveScan(tab, blueprint);
+    } catch (respErr) {
+      blueprint.limitations = blueprint.limitations || [];
+      blueprint.limitations.push('Responsive capture skipped ' +
+        'for the picked section: ' + respErr.message);
+    }
+    setStatus('Reading exact CSS, hover and focus states...');
+    try {
+      await PixelForgeHiFi.capture(tab.id, blueprint,
+        runInPage, passOpts());
+    } catch (hifiErr) {
+      blueprint.limitations = blueprint.limitations || [];
+      if (!blueprint.hifi_capture ||
+          !blueprint.hifi_capture.error) {
+        blueprint.limitations.push('High-fidelity capture ' +
+          'skipped for the picked section: ' + hifiErr.message);
+      }
+    }
+    await storeBlueprintLocal(blueprint);
+  } catch (err) {
+    setStatus('Section measuring did not finish: ' +
+      err.message + ' The section prompt still shows what ' +
+      'was captured.', 'error');
+  } finally {
+    setBusy(false);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -289,11 +477,9 @@ function showSummary(lines) {
 function setBusy(value) {
   busy = value;
   if (!value) cancelRequested = false;
-  if (els['btn-scan-page']) {
-    els['btn-scan-page'].disabled = value;
-    els['btn-scan-page'].textContent =
-      value ? 'Scanning...' : 'Scan This Page';
-  }
+  SCAN_BUTTONS.forEach(function (id) {
+    if (els[id]) els[id].disabled = value;
+  });
   if (els['btn-cancel']) els['btn-cancel'].disabled = !value;
   /* Loading screen (owner order 2026-12-11): spinner and bar stay
    * visible for the whole scan, status line names the stage, the
@@ -310,7 +496,10 @@ function setBusy(value) {
 /* Cancellation (D3): flag for the debugger passes running in this
  * popup, plus a cancel message into the page for the scroll/walk. */
 async function onCancelCapture() {
-  if (!busy) return;
+  if (!busy) {
+    try { var t = await getActiveTab(); await runInPage(t.id, 'cancel'); } catch (e) {}
+    setBusy(false); setStatus('Cancelled.'); return;
+  }
   cancelRequested = true;
   setStatus('Cancelling capture...');
   try {
@@ -492,9 +681,20 @@ async function runResponsiveScan(tab, blueprint) {
 }
 
 function updateActionButtons() {
-  var ready = !busy && !!lastPromptText;
+  var ready = !busy && (!!lastPromptText || !!lastBlueprint);
   if (els['btn-copy']) els['btn-copy'].disabled = !ready;
+  if (els['btn-report']) {
+    els['btn-report'].disabled = !(ready && lastBlueprint);
+  }
   if (els['btn-download-md']) els['btn-download-md'].disabled = !ready;
+  if (els['btn-optimize']) {
+    els['btn-optimize'].disabled =
+      busy || !fullPromptReady || !lastBlueprint;
+  }
+  if (els['link-download-report']) {
+    els['link-download-report'].setAttribute('aria-disabled',
+      ready && lastBlueprint ? 'false' : 'true');
+  }
 }
 
 /* Phase 4 Group K1: CSS translation completion summary, copied
@@ -728,17 +928,19 @@ async function runInPage(tabId, mode, opts) {
 /* ------------------------------------------------------------------ */
 /* Actions                                                             */
 /* ------------------------------------------------------------------ */
-async function onCapture() {
+async function onCapture(scope) {
+  scope = scope || 'full';
   if (busy) return;
   setBusy(true);
-  setStatus('Scanning this page...');
+  setStatus('Scanning ' + scopeLabel(scope) + '...');
   try {
     var tab = await getActiveTab();
     assertCapturable(tab);
     await injectCapture(tab.id);
     /* Viewport screenshot at capture time (P2), before auto-scroll. */
     var preShot = await preCaptureViewportShot(tab);
-    var blueprint = await runInPage(tab.id, 'capture');
+    var blueprint = await runInPage(tab.id,
+      scope === 'full' ? 'capture' : scope);
     if (!blueprint || !acceptsSchemaVersion(blueprint.schema_version)) {
       throw new Error('The page returned an invalid Blueprint.');
     }
@@ -813,9 +1015,11 @@ async function onCapture() {
     }
     setBlueprint(blueprint);
     await storeBlueprintLocal(blueprint);
-    setStatus('Building your master prompt...');
-    await buildPromptBox();
-    setStatus('Done. Copy the prompt and paste it to your AI.', 'ok');
+    setStatus('Building your ' + scopeLabel(scope) +
+      ' prompt...');
+    await buildPromptBox(scope);
+    setStatus('Done. Copy the ' + scopeLabel(scope) +
+      ' prompt and paste it to your AI.', 'ok');
   } catch (err) {
     if (err.code === 'PF_CANCELLED' && typeof blueprint !== 'undefined' && blueprint) {
       /* Cancelled during a debugger pass: cleanup already ran in the
@@ -874,11 +1078,27 @@ function sendTargetMessage(message) {
   });
 }
 async function targetExportOptions() {
-  if (typeof PixelForgeTargetUi === 'undefined') return {};
-  var res = await sendTargetMessage(
-    { type: 'PF_GET_TARGET_PROFILE' });
-  if (!res.ok) return {};
-  return PixelForgeTargetUi.exportOptions(res.envelope);
+  var options = {};
+  if (typeof PixelForgeTargetUi !== 'undefined') {
+    var res = await sendTargetMessage(
+      { type: 'PF_GET_TARGET_PROFILE' });
+    if (res.ok) {
+      options = PixelForgeTargetUi
+        .exportOptions(res.envelope);
+    }
+  }
+  var input = els['target-brand'];
+  var value = input ? input.value.trim() : '';
+  if (!value) {
+    try {
+      var data = await chrome.storage.local.get(
+        ['pf_target_brand']);
+      value = String(data.pf_target_brand || '').trim();
+      if (value && input) input.value = value;
+    } catch (e) { /* empty means builder uses own site */ }
+  }
+  options.target_brand_name = value;
+  return options;
 }
 
 function downloadBlob(blob, filename) {
@@ -1039,28 +1259,37 @@ function assetThumbnailUrl(record, sourceUrl) {
 }
 
 
-/* Combined master prompt box: Main Page guide + Header guide +
- * Footer guide in one copyable text (prompt-generator.js). */
-async function buildPromptBox() {
+/* Prompt box per scan scope: Full Page is body sections only;
+ * header and footer are separate scans (prompt-generator.js). */
+async function buildPromptBox(view, extraOptions) {
   if (!lastBlueprint || !exportStackReady()) return '';
-  var options = await targetExportOptions();
+  setStatus('Building prompt...');
+  await new Promise(function (r) { setTimeout(r, 30); });
+  var options = Object.assign({},
+    await targetExportOptions(), extraOptions || {});
   var combined = PixelForgeMasterPrompt.generateCombinedPrompt(
     lastBlueprint, PF_PACK, options);
+  if ((view || selectedPromptView) === 'full') {
+    fullPromptReady = true;
+  }
   lastPromptText = combined.text;
   lastPromptViews = combined.views || { full: combined.text };
+  lastSectionPrompts = combined.section_prompts || [];
+  renderSectionPrompts();
   lastBlueprint.exports = combined.exports_record;
   try {
     await PixelForgeCaptureStore.defaultStore()
       .saveBlueprint(lastBlueprint);
   } catch (e) { /* prompt stays copyable from memory */ }
-  if (els['prompt-tabs']) els['prompt-tabs'].hidden = false;
-  selectPromptView(selectedPromptView);
+  selectPromptView(view || selectedPromptView);
+  renderSectionMap(view || selectedPromptView);
   updateActionButtons();
   return lastPromptText;
 }
 
-/* Full Prompt / Header / Footer chips above the box (owner order
- * 2026-12-12). Copy and Download use the selected view. */
+/* The scan scope selects the view (owner order 2026-12-12):
+ * section, full, header or footer prompt in the box. Copy and
+ * Download use the shown text. */
 function selectedPromptText() {
   if (lastPromptViews && lastPromptViews[selectedPromptView]) {
     return lastPromptViews[selectedPromptView];
@@ -1071,17 +1300,234 @@ function selectedPromptText() {
 function selectPromptView(view) {
   if (!lastPromptViews || !lastPromptViews[view]) view = 'full';
   selectedPromptView = view;
-  if (els['prompt-tabs']) {
-    els['prompt-tabs'].querySelectorAll('.tab').forEach(function (tab) {
-      tab.classList.toggle('active',
-        tab.getAttribute('data-view') === view);
-    });
-  }
   if (els['prompt-box']) {
     els['prompt-box'].value = selectedPromptText();
     els['prompt-box'].hidden = !selectedPromptText();
     els['prompt-box'].scrollTop = 0;
   }
+}
+
+/* Section Map confirm (PF7-017): after a Full Page scan,
+ * detected sections with confidence and candidate marks;
+ * merge toggle per section (undo by toggling back), lock
+ * the count, prompt regenerates from the locked map. */
+/* Inspect highlight (PF7-034): hovering a Section Map
+ * row highlights that exact region on the page (blue box
+ * for a section, orange for an unnamed/candidate
+ * fragment, label with name, type, confidence, size),
+ * like DevTools inspect. Mouse leave clears it. The
+ * popup cannot touch the page directly, so the service
+ * worker injects inspect-highlight.js and shows/clears. */
+async function highlightSectionOnPage(entry) {
+  try {
+    if (typeof PixelForgeInspect === 'undefined') return;
+    var spec = PixelForgeInspect.highlightSpec(entry);
+    if (!spec) return;
+    var tab = await getActiveTab();
+    await chrome.runtime.sendMessage({
+      type: 'PF_HIGHLIGHT_SECTION',
+      tabId: tab.id, spec: spec });
+  } catch (e) { /* highlight is inspection aid only */ }
+}
+async function clearSectionHighlight() {
+  try {
+    var tab = await getActiveTab();
+    await chrome.runtime.sendMessage({
+      type: 'PF_CLEAR_HIGHLIGHT', tabId: tab.id });
+  } catch (e) { /* nothing to clear */ }
+}
+async function loadStoredMapPattern(blueprint) {
+  try {
+    var origin = PixelForgeSectionMap.originOf(blueprint);
+    if (!origin || !chrome.storage ||
+        !chrome.storage.local) return;
+    var key = PixelForgeSectionMap.patternKey(origin);
+    var data = await chrome.storage.local.get([key]);
+    if (!data[key] || mapUserEdited || mapLocked ||
+        mapOriginalBlueprint !== blueprint) return;
+    mapAutoPlan = PixelForgeSectionMap.autoMergePlan(
+      blueprint, data[key]);
+    mapMergeSelection = {};
+    mapAutoPlan.merge_indexes.forEach(function (i) {
+      mapMergeSelection[i] = true;
+    });
+    renderSectionMap('full');
+  } catch (e) { /* auto rules already applied */ }
+}
+async function saveStoredMapPattern(blueprint, merges) {
+  try {
+    var origin = PixelForgeSectionMap.originOf(blueprint);
+    if (!origin || !chrome.storage ||
+        !chrome.storage.local) return;
+    var pattern = PixelForgeSectionMap
+      .patternFromSelection(blueprint, merges,
+        mapAutoPlan ? mapAutoPlan.merge_indexes : []);
+    var data = {};
+    data[PixelForgeSectionMap.patternKey(origin)] = pattern;
+    await chrome.storage.local.set(data);
+  } catch (e) { /* lock still applies this session */ }
+}
+function renderSectionMap(view) {
+  var box = els['section-map'];
+  if (!box || typeof PixelForgeSectionMap === 'undefined') {
+    return;
+  }
+  if (view !== 'full' || !lastBlueprint) {
+    box.hidden = true;
+    return;
+  }
+  if (!mapOriginalBlueprint ||
+      (mapOriginalBlueprint !== lastBlueprint && !mapLocked)) {
+    mapOriginalBlueprint = lastBlueprint;
+    mapLocked = false;
+    mapUserEdited = false;
+    /* PF7-019 auto-merge by default; owner undoes
+     * exceptions only. Stored per-origin corrections
+     * load async and reapply if untouched. */
+    mapAutoPlan = PixelForgeSectionMap.autoMergePlan(
+      mapOriginalBlueprint);
+    mapMergeSelection = {};
+    mapAutoPlan.merge_indexes.forEach(function (i) {
+      mapMergeSelection[i] = true;
+    });
+    loadStoredMapPattern(mapOriginalBlueprint);
+  }
+  var map = PixelForgeSectionMap.buildSectionMap(
+    mapOriginalBlueprint);
+  if (map.detected_count < 2) { box.hidden = true; return; }
+  box.hidden = false;
+  var merges = Object.keys(mapMergeSelection)
+    .filter(function (k) { return mapMergeSelection[k]; })
+    .map(Number);
+  var locked = PixelForgeSectionMap.lockedCount(map, merges);
+  els['section-map-title'].textContent = mapLocked
+    ? 'Section Map (locked)'
+    : 'Section Map: auto-merged, undo exceptions';
+  els['section-map-count'].textContent =
+    map.detected_count + ' detected, ' +
+    (mapAutoPlan ? mapAutoPlan.auto_count +
+      ' auto-merged, ' : '') +
+    locked + ' after merge';
+  var list = els['section-map-list'];
+  list.textContent = '';
+  map.entries.forEach(function (entry) {
+    var row = document.createElement('div');
+    row.className = 'section-map-row' +
+      (mapMergeSelection[entry.index] ? ' merged' : '') +
+      (entry.fragment ? ' fragment' : '');
+    row.title = 'Hover to highlight this ' +
+      (entry.fragment ? 'fragment' : 'section') +
+      ' on the page';
+    row.addEventListener('mouseenter', function () {
+      highlightSectionOnPage(entry);
+    });
+    row.addEventListener('mouseleave', function () {
+      clearSectionHighlight();
+    });
+    var name = document.createElement('span');
+    name.className = 'sm-name';
+    name.textContent = (entry.index + 1) + '. ' + entry.name;
+    name.title = entry.name;
+    row.appendChild(name);
+    if (mapAutoPlan && mapAutoPlan.reasons[entry.index] &&
+        mapMergeSelection[entry.index]) {
+      var auto = document.createElement('span');
+      auto.className = 'sm-candidate';
+      auto.textContent = 'auto';
+      auto.title = mapAutoPlan.reasons[entry.index];
+      row.appendChild(auto);
+    } else if (entry.candidate) {
+      var cand = document.createElement('span');
+      cand.className = 'sm-candidate';
+      cand.textContent = 'candidate';
+      row.appendChild(cand);
+    }
+    var score = document.createElement('span');
+    score.className = 'sm-score';
+    score.textContent = entry.score !== null
+      ? Math.round(entry.score * 100) + '%' : 'n/a';
+    row.appendChild(score);
+    if (entry.can_merge && !mapLocked) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = mapMergeSelection[entry.index]
+        ? 'Undo merge' : 'Merge up';
+      btn.addEventListener('click', function () {
+        mapUserEdited = true;
+        mapMergeSelection[entry.index] =
+          !mapMergeSelection[entry.index];
+        renderSectionMap('full');
+      });
+      row.appendChild(btn);
+    }
+    list.appendChild(row);
+  });
+  els['btn-lock-map'].hidden = mapLocked;
+  els['btn-lock-map'].textContent =
+    'Lock ' + locked + ' sections';
+  els['btn-edit-map'].hidden = !mapLocked;
+}
+
+async function onLockMap() {
+  if (!mapOriginalBlueprint ||
+      typeof PixelForgeSectionMap === 'undefined') return;
+  var merges = Object.keys(mapMergeSelection)
+    .filter(function (k) { return mapMergeSelection[k]; })
+    .map(Number);
+  lastBlueprint = PixelForgeSectionMap.applySectionMap(
+    mapOriginalBlueprint, merges,
+    { auto_reasons: mapAutoPlan
+        ? mapAutoPlan.reasons : {} });
+  mapLocked = true;
+  await saveStoredMapPattern(mapOriginalBlueprint, merges);
+  await buildPromptBox('full');
+  setStatus('Section Map locked: ' +
+    lastBlueprint.section_map.locked_count +
+    ' sections (detected ' +
+    lastBlueprint.section_map.detected_count +
+    '). Copy the prompt.', 'ok');
+}
+
+function onEditMap() {
+  mapLocked = false;
+  renderSectionMap('full');
+  setStatus('Section Map unlocked for editing. Merge or ' +
+    'undo, then lock again to regenerate the prompt.');
+}
+
+
+/* Per-section prompts (PF7-031): list with Copy per
+ * section, self-contained prompt each. */
+function renderSectionPrompts() {
+  var box = els['section-prompts'];
+  if (!box) return;
+  box.textContent = '';
+  if (!lastSectionPrompts.length) { box.hidden = true; return; }
+  box.hidden = false;
+  var head = document.createElement('div');
+  head.textContent = 'Copy one section at a time (' +
+    lastSectionPrompts.length + ' sections)';
+  box.appendChild(head);
+  lastSectionPrompts.forEach(function (sp) {
+    var row = document.createElement('div');
+    row.className = 'row';
+    var label = document.createElement('span');
+    label.textContent = sp.index + '. ' + sp.name;
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Copy';
+    btn.setAttribute('aria-label',
+      'Copy section ' + sp.index + ' prompt');
+    btn.addEventListener('click', async function () {
+      await copyText(sp.text);
+      btn.textContent = 'Copied';
+      setTimeout(function () { btn.textContent = 'Copy'; },
+        1500);
+    });
+    row.appendChild(label);
+    row.appendChild(btn);
+    box.appendChild(row);
+  });
 }
 
 async function copyText(text) {
@@ -1103,7 +1549,29 @@ async function copyText(text) {
   }
 }
 
+/* Optimize This Prompt (PF7-045 owner addition):
+ * enabled only after the Full Page prompt exists;
+ * regenerates it optimized, brain in control. */
+async function onOptimizePrompt() {
+  if (!fullPromptReady || !lastBlueprint || busy) return;
+  setBusy(true);
+  try {
+    await buildPromptBox('full', { optimized: true });
+    setStatus('Optimized prompt ready: lightning fast, ' +
+      'pro smooth motion, brain timing. Copy it.', 'ok');
+  } catch (e) {
+    setStatus('Optimize failed: ' + e.message, 'error');
+  } finally {
+    setBusy(false);
+    updateActionButtons();
+  }
+}
+
 async function onCopyPrompt() {
+  if (!selectedPromptText() && lastBlueprint) {
+    try { await buildPromptBox(selectedPromptView); }
+    catch (e) { setStatus('Prompt build failed: ' + e.message, 'error'); return; }
+  }
   if (!selectedPromptText()) return;
   var ok = await copyText(selectedPromptText());
   if (ok) {
@@ -1126,9 +1594,80 @@ function onDownloadMd() {
   downloadBlob(new Blob([selectedPromptText()],
     { type: 'text/markdown' }),
     'pixelforge-' + (selectedPromptView === 'full'
-      ? 'master-prompt' : selectedPromptView + '-guide') +
+      ? 'master-prompt'
+      : selectedPromptView === 'section'
+        ? 'section-prompt' : selectedPromptView + '-guide') +
       '-' + host + '.md');
   setStatus('Master prompt downloaded as .md.', 'ok');
+}
+
+/* Scan report (owner order 2026-12-12, PF7-015): built from
+ * the stored Blueprint only, no new capture. Report copies
+ * the report text; the small link downloads it as .md. */
+function scanReportText() {
+  if (!lastBlueprint ||
+      typeof PixelForgeScanReport === 'undefined') return '';
+  var version = '';
+  try {
+    version = chrome.runtime.getManifest().version_name || '';
+  } catch (e) { /* report falls back to capture version */ }
+  return PixelForgeScanReport.buildReport(lastBlueprint, {
+    scope: selectedPromptView,
+    extension_version: version || undefined
+  });
+}
+
+async function copyReportText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (e) { /* fall through to the textarea path */ }
+  }
+  var tmp = document.createElement('textarea');
+  tmp.value = text;
+  tmp.style.position = 'fixed';
+  tmp.style.opacity = '0';
+  document.body.appendChild(tmp);
+  tmp.focus();
+  tmp.select();
+  try {
+    return document.execCommand('copy');
+  } catch (e) {
+    return false;
+  } finally {
+    tmp.remove();
+  }
+}
+
+async function onCopyReport() {
+  var text = scanReportText();
+  if (!text) return;
+  var ok = await copyReportText(text);
+  if (ok) {
+    els['btn-report'].textContent = 'Copied';
+    setStatus('Scan report copied. Compare it against the ' +
+      'real page to find detection gaps.', 'ok');
+    setTimeout(function () {
+      els['btn-report'].textContent = 'Report';
+    }, 2000);
+  } else {
+    setStatus('Report copy was blocked. Use Download ' +
+      'report .md instead.', 'error');
+  }
+}
+
+function onDownloadReport(event) {
+  if (event) event.preventDefault();
+  var text = scanReportText();
+  if (!text) return;
+  var host = 'page';
+  try {
+    host = new URL(lastBlueprint.source.url).hostname || host;
+  } catch (e) { /* keep generic name */ }
+  downloadBlob(new Blob([text], { type: 'text/markdown' }),
+    'pixelforge-scan-report-' + host + '.md');
+  setStatus('Scan report downloaded as .md.', 'ok');
 }
 
 /* Node test export (Phase 1 B3/B5): inert in the popup, which has no
@@ -1137,6 +1676,7 @@ if (typeof module !== 'undefined' && module && module.exports &&
     typeof process !== 'undefined' && process.versions && process.versions.node) {
   module.exports = {
     acceptsSchemaVersion: acceptsSchemaVersion,
+    renderSectionMap: renderSectionMap,
     blueprintSummaryLines: blueprintSummaryLines,
     cssTranslationSummaryLine: cssTranslationSummaryLine,
     assetSummaryLine: assetSummaryLine,
@@ -1147,4 +1687,79 @@ if (typeof module !== 'undefined' && module && module.exports &&
     responsiveCompletionSummary: responsiveCompletionSummary,
     STORAGE_KEYS: STORAGE_KEYS
   };
+}
+
+
+/* Diff Verify loop (PF7-049): local files only, no
+ * network. Same width per device, heatmap drawn from
+ * the pure diff module, delta prompt copyable. */
+var lastDeltaPrompt = '';
+async function onDiffVerify() {
+  var original = els['verify-original'] &&
+    els['verify-original'].files[0];
+  var rebuilt = els['verify-rebuilt'] &&
+    els['verify-rebuilt'].files[0];
+  var out = els['verify-result'];
+  if (!original || !rebuilt) {
+    if (out) out.textContent = 'Choose the original ' +
+      'and rebuilt screenshots first, same width ' +
+      '(desktop, tablet 1024, or mobile 767).';
+    return;
+  }
+  if (!window.PixelForgeDiffVerify) {
+    if (out) out.textContent = 'Diff Verify module ' +
+      'not loaded; reload the extension.';
+    return;
+  }
+  if (out) out.textContent = 'Running diff...';
+  try {
+    var result = await window.PixelForgeDiffVerify
+      .compareFiles(original, rebuilt, {});
+    if (!result.ok) {
+      if (out) out.textContent = result.error;
+      return;
+    }
+    lastDeltaPrompt = result.deltaPrompt || '';
+    if (els['btn-copy-delta']) {
+      els['btn-copy-delta'].disabled = !lastDeltaPrompt;
+    }
+    if (out) {
+      out.textContent = result.verdict + ': pixel ' +
+        'diff ' + result.pixelDiffPercent + '%, ' +
+        'SSIM ' + result.ssim + ', max shift ' +
+        result.maxShiftPx + 'px, worst region ' +
+        (result.worstRegions[0]
+          ? result.worstRegions[0].pixelDiffPercent
+          : 0) + '%. ' + result.heightNote + '.';
+    }
+    var canvas = els['verify-heatmap'];
+    if (canvas && result.heatmap) {
+      canvas.width = result.width;
+      canvas.height = result.height;
+      canvas.hidden = false;
+      canvas.getContext('2d').putImageData(
+        new ImageData(result.heatmap, result.width,
+          result.height), 0, 0);
+    }
+  } catch (e) {
+    if (out) out.textContent = 'Diff Verify failed: ' +
+      e.message;
+  }
+}
+async function onCopyDeltaPrompt() {
+  if (!lastDeltaPrompt) return;
+  try {
+    await navigator.clipboard.writeText(lastDeltaPrompt);
+    els['btn-copy-delta'].textContent = 'Copied';
+    setTimeout(function () {
+      els['btn-copy-delta'].textContent =
+        'Copy Delta Fix Prompt';
+    }, 1600);
+  } catch (e) {
+    if (els['verify-result']) {
+      els['verify-result'].textContent =
+        'Clipboard blocked; delta prompt: ' +
+        lastDeltaPrompt;
+    }
+  }
 }
