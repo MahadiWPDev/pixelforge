@@ -35,6 +35,27 @@
         'Unnamed fragments and repeated card rows belong to ' +
         'the section above them; header and footer are ' +
         'separate builds, never part of the page body.',
+      '- Gestalt grouping evidence (PF7-051, named ' +
+        'evidence for merge/separation, not decoration): ' +
+        'Law of Proximity, near elements group together ' +
+        'and a far gap is a boundary; Common Region, a ' +
+        'shared background or border makes one group or ' +
+        'section and a background change separates; ' +
+        'Similarity, same size and style cards are one ' +
+        'card group inside their section; Uniform ' +
+        'Connectedness, elements connected by a line, ' +
+        'border or shared background belong together; ' +
+        'Praegnanz, prefer the simplest structure ' +
+        'interpretation that fits the measured boxes; ' +
+        'Von Restorff, a visually distinct element is a ' +
+        'CTA or badge, preserve its distinction, never ' +
+        'flatten it into the group; Progressive ' +
+        'Disclosure, repeated title bars with hidden ' +
+        'panels are an accordion or tabs pattern, build ' +
+        'that pattern, not cards. A distinct heading with ' +
+        'a distinct purpose plus a Common Region or ' +
+        'Proximity boundary stays a separate section, ' +
+        'for example Why never merges into Reviews.',
       '- Measure in this order, evidence before opinion: ' +
         '(1) HTML structure first, what contains what, ' +
         'element order top to bottom; (2) authored CSS, the ' +
@@ -53,7 +74,14 @@
         'Elementor mapping table per section). Native first; ' +
         'scoped Custom CSS (selector, Advanced > Custom ' +
         'CSS) only where no native setting reaches the ' +
-        'measured look. Never the HTML widget; content stays ' +
+        'measured look. Same order for EVERY widget: ' +
+        'insert the native widget first, content basic ' +
+        '(carousel slides, image, text), then settings ' +
+        'fully (size, margin, padding, gap, alignment, ' +
+        'typography, background, per-corner radius, ' +
+        'responsive per device), Custom CSS last at the ' +
+        'named limitation only. Never the HTML widget; ' +
+        'content stays ' +
         'editable in native fields; appearance only in CSS.',
       '- Container tree is a decision, not a habit: one ' +
         'mother container per section; two-column means two ' +
