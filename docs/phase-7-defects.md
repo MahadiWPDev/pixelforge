@@ -316,3 +316,151 @@ Owner layer vision within the ChatGPT cloning plan already underway (canonical D
 
 ## PF7-049 Capability engine, Diff Verify loop, replay proof (2026-12-13)
 Owner order: the other agent build was ahead in three areas; implement them the same way into our extension, new version. ChatGPT plan scope (capability registry, verification, patch correction, deterministic measurement). Owner update same evening: genuinely redundant parts may be deleted, BUT breakpoint knowledge must not be deleted; Elementor display breakpoints and px values (tablet 1024, mobile 767, inactive defaults 880/1200/1366/2400, responsive ladder, per-device measured values) stay fully in Brain, prompt and step-by-step guide, design and guide per device exactly as before. Implemented 0.0.44: (1) extension/capability-engine.js per-widget decide(property, value, widgetSlug) to native/compensate/customCSS/notDetected from Brain Core control ids, shared Advanced and container stacks, render inner classes and limitations; multi-layer overflow, gap/margin compensation arithmetic, Atomic refused, HTML blacklisted, CSS rewrites selector-validated and sanitised; CAPABILITY DECISIONS block in section prompts naming outcomes, breakpoint retention stated. (2) extension/diff-verify.js pure pixel diff/SSIM/shift/heatmap/worst regions/local gate (pass diff under 2 percent, shift at most 2px, no region above 8 percent), delta fix prompt for failing sections, popup and pill UI loading local screenshots same width per device, width mismatch reported. (3) Replay proof tools/replay-accuracy.js plus fixture spec/original: rebuild from spec data only, headless Chromium screenshots diffed at 1440/1024/390, actual run pixel diff 0.00 percent rounded, SSIM 1, shift 0px, worst region 0.01 percent, PASS all widths; proves measurement fidelity only, real Elementor render still to verify on rebuilt site. Deleted: nothing; no part became redundant (old compare.js stays, separate manual compare). Breakpoint knowledge confirmed retained. Tests tests/pf7-049.test.js. Permissions unchanged. Version 0.0.43 -> 0.0.44. Local only, Chrome proof pending. Not pushed.
+
+## PF7-050 Section-wise restore, carousel/review/icon/accordion foreground (2026-12-14)
+Owner problems in rebuilds: carousel cards broken/thin, reviews broken, Why section icon huge, accordion design not coming, icon tokens [object Object], icon size/background/shape/fill-stroke missing. Owner order 2026-12-14 (strengthened 00:15): homepage must NOT be treated as one layer; change the page-layer method to section-wise, prompt/build guide organised section by section, inside each section every element exact pixel size, placement and spacing, nothing missed; page layer must not be the organising method. Root causes with evidence: (1) [object Object]: prompt-generator token formatter read t.value/value_px/name, but capture icon tokens carry {width,height} and button tokens {padding,radius,background_color,color,typography}, so the object itself stringified; interaction trigger is an object {component_id,selector_evidence,label} printed raw. 42 occurrences in the 13 Dec prompt (buttons/icons token lines plus dropdown/animation/carousel/accordion triggers); the 12 Dec prompt already had 17 lines with it, so this predates 0.0.43 and got worse. (2) BUILD SPEC had no carousel, review, icon or accordion line at all, and its card-grid detection classified the reviews carousel as "8 cards, 8 columns per row" and the FAQ accordion as "4 cards, 2 columns per row" in the 13 Dec prompt, instructing a Grid that squeezes carousel cards thin and erases the accordion design; the correct carousel/review detail sat deep in layout discipline with card lines truncated at 22, and "Review card" lines present in the 12 Dec prompt (2) were absent in the 13 Dec prompt (0) while min-width mentions fell. (3) Icons: BUILD SPEC listed only images 120px and wider, smaller icons were lumped as "smaller image/icon records", with no size cap, container, background, shape or fill/stroke; capture STYLE_PROPS had background and per-corner radius but no fill/stroke/stroke-width, so icon paint was never recorded. (4) Page layer: 0.0.43 BRAIN UPGRADE inserted "the page is one total layer" plus 12 per-element layer entries into every section copy block (7 sections in the 13 Dec prompt, 0 in the 12 Dec prompt), foregrounding page-total positioning over the section BUILD SPEC; section copy blocks still existed, so section-wise structure was displaced in emphasis, not deleted. Fix 0.0.45: section-by-section is the PRIMARY build structure stated in build rules, every BUILD SPEC and standing rules; layer-map block removed from prompt foreground, page totals survive as one small "Page size reference only (not a build instruction)" line per section, pageLayerOf/layerEntries kept as data helpers, tokens/layout translator/widget mapper/compensation kept. BUILD SPEC foreground per section: CAROUSEL line (card width px and percent of container, min-width hard floor, height, gap, fully visible count, peek, overflow-x, scroll-snap type/align, arrows, dots, track structure, ready flex 0 0/min-width CSS, never a grid), REVIEW CARD anatomy (badge bar height/background/per-corner radius/attachment, photo box/aspect/inset, stars count/size/colour, rating pill, name/date font sizes, text width/lines/line-clamp), ICON spec per icon pattern (type svg/icon-font/image, displayed box hard cap with Icon widget size setting and max-width/max-height, container box/padding, background, shape circle/square/pill with per-corner radius, fill, stroke, stroke-width, colour, alignment; Not Detected where not captured), ACCORDION/FAQ line (item count, open/closed count, title bar box/padding/background/radius/title font, toggle icon kind/size hard cap/position, open vs closed style, content panel box/padding/font, item gap, native Accordion/Toggle route, Custom CSS only at limitation). Card-grid tree suppressed for carousel/accordion sections. Mandatory steps repeat carousel min-width, icon hard cap, review anatomy and accordion structure; STEP 9 verify checks carousel width/min-width/gap/peek, review anatomy, every icon rendered size against its cap, and accordion open/closed. Frame scaling no longer treats carousel track overflow as content width. Token formatter per key (icons WxH px plus type/background/radius/fill/stroke, buttons padding/radius/background/text colour/font size, radius corners, widths kind+px, shadows), trigger formatter (label/selector/component), safe readableValue in str() and a finalizeGuide guard so [object Object] cannot appear. Capture: STYLE_PROPS adds fill, stroke, stroke-width, stroke-linecap, stroke-linejoin, fill-opacity, stroke-opacity; icon tokens carry type, background_color, per-corner radius, fill, stroke, stroke_width, colour. Card detail truncation raised 22 to 40 lines. Breakpoint knowledge and per-device values inside each section retained (tablet 1024, mobile 767, inactive defaults 880/1200/1366/2400). Tests tests/pf7-050.test.js (7 tests: no [object Object] with icon/button tokens and object trigger, carousel+review foreground without grid, icon hard cap, accordion foreground, section BUILD SPEC per section with layer reference-only, capture paint props, version/permissions). Permissions unchanged. Version 0.0.44 -> 0.0.45. Local only, Chrome proof pending. Not pushed.
+PF7-050 YouTube-knowledge audit (owner addition 2026-12-14 00:18): docs/youtube-knowledge.md techniques existed only as compact global craft bullets in decision-playbook.js, not tied to a section type or measured value in BUILD SPEC steps, so builders still missed them. Not applied before, now wired into section steps with measured values: carousel widget first with slides basic then Advanced Custom CSS for the design limitation (was generic playbook line plus deep behaviour text; BUILD SPEC even said grid), Icon Box sizing (icon size setting, container background/shape/padding, title spacing; was only "fewer widgets" bullet), container direction/justify/align/gap on the BUILD SPEC container line and STEP 2 (was playbook bullet only), absolute offset plus z-index lines for measured absolute decorations (was only offset-shape image case), overflow hidden clipping lines for measured clipped cards/containers with carousel-track exception (was only image clipping case), entrance duration and staggered delay from measured animation records in STEP 7 (was generic timing sentence), hide on tablet/mobile from measured responsive records via Advanced Responsive (was playbook bullet only), duplicate reuse of the finished first card/item in STEP 6 (was playbook bullet only), responsive inheritance downward stated in STEP 7. Tests in tests/pf7-050.test.js assert each instruction for the relevant section type.
+
+## PF7-051 Widget order: native, settings fully, CSS only at limitation (2026-12-14)
+
+Owner order: carousel order applies to EVERY widget the same way, step by step: (1) take the native widget first and place everything basic (carousel slides, image, text); (2) take it as far as that widget's Elementor settings go, size, margin, padding, gap between elements, alignment, typography, background, per-corner radius, responsive per device, using the settings properly same-to-same design is reachable; (3) only when settings cannot reach the design, at that named limitation, take Custom CSS help in that widget/container Advanced > Custom CSS, rewritten from source, selector-scoped. Image: place the image, then give the measured size through settings, CSS only for the remaining limitation (aspect lock / max-height stated as limitation). Audit found CSS-early wording: MANDATORY STEP 5 said build image box and paste ready CSS, image detail said place the image last, BUILD SPEC image line said paste into Advanced without settings first, Brain guide step 3 locked image by ready CSS and step 4 applied limitation CSS without stating settings exhausted, ready-CSS global rule said never skip a block because native settings look close. Fix 0.0.46 wording/order only, nothing deleted: universal WIDGET ORDER in STRICT RULE, mandatory steps header, standing rules, global limitation rule, decision playbook and Brain guide; STEP 3 carousel/accordion, STEP 4 heading/paragraph/button/icon, STEP 5 image and STEP 6 remaining elements each state native content basic first, settings fully with the full settings list, Custom CSS last at named limitation; BUILD SPEC carousel and image lines and image detail reframed the same; Brain limitation analysis and step 4 now after widgets placed and settings fully set. Section-wise primary and breakpoint knowledge (tablet 1024, mobile 767, inactive 880/1200/1366/2400, per-device values) retained, all features kept. Tests tests/pf7-051.test.js assert step order wording and ordering for carousel, image, heading/button/icon, plus strict/standing/playbook/brain wording and version/permissions. Permissions unchanged. Version 0.0.45 -> 0.0.46. Local only, Chrome proof pending. Not pushed.
+
+### PF7-051 extension: MTS prompt analysis defects + UX laws (2026-12-14, same 0.0.46)
+
+Evidence: owner MTS prompt file generated 2026-12-13T18:27Z, 7.3MB, 54577 lines. Findings: no [object Object]/null/undefined/NaN (guard kept); Not Detected 902 times (top overlapping categories colour 273, radius 262, margin 251, padding 247, background 228, width 224); icon/button/card radius 2.68435e+07px repeated (425 occurrences locally) while shape said square; auto-merge 21 detected to 9 with Why merged into Verified Google Review, Expert guide into FAQ, Notifications into Service against 12-section ground truth; sections 4 and 9 blocked 32% with no BUILD SPEC, most others VERIFY FIRST 54-62%; FAQ had no ACCORDION line despite 7 accordion components in interaction graph; hero BUILD SPEC had no heading line although H1 text existed in child spans, container 1193px against 1140 frame with columns 742+50+348=1140 inside it; font-size inherit in mapping with computed 75px gave builder no px to set. Root causes: radius parser rejected scientific notation so shape read 0; merge bound own-heading distinct-purpose sections and overlays; confidence scored boundary only, ignoring measurement completeness; accordion foreground ignored interaction graph and aria-expanded buttons in FAQ sections; heading spec read only direct text; frame line mixed total width with content width; mapping passed authored keyword inherit through. Fixes: radius normalized/capped 999px (percent 100), shape consistent circle/pill at half box; merge tightened, distinct heading plus distinct purpose/background stays separate, notifications/overlay excluded never merged, kept/excluded reasons recorded; confidence completeness bonus from measured root box, component count, text, root styles and boundary evidence, capped 0.89 so complete sections are buildable but never auto-verified, empty capture stays blocked; accordion wired from measured buttons and interaction graph into BUILD SPEC; heading spec uses descendant text; container line states content width 1140 with total incl. padding, column widths normalized so column1+gap+column2 equals content width exactly; mapping replaces inherit/initial/unset/revert/currentColor with concrete computed value and states set the computed value; Not Detected reduced only where capture data existed (transparent background wording, one radius Not Detected instead of four, absent background size/position/repeat omitted, asset file type from recorded URL/kind, no-max-width wording), never invented. UX laws: owner confirmed all 20 from his image implemented in 0.0.46. Gestalt detection laws (Proximity, Common Region, Similarity, Uniform Connectedness, Praegnanz, Von Restorff, Progressive Disclosure) wired as named evidence in merge/separation reasoning and decision playbook; all 20 recorded in docs/decision-playbook.md table with where each applies or does not apply; prompt carries only applicable laws per section in one BUILD SPEC line, non-applicable laws (Zeigarnik, Peak-End etc.) stay out of prompt. Regression tests in tests/pf7-051.test.js: radius cap/shape, merge separation with Gestalt evidence and notifications excluded, accordion spec from graph, hero heading from child spans and frame arithmetic, confidence completeness honest gate, font-size inherit to computed px, all-20 docs table and per-section applicable-only prompt line. Mapping baseline regenerated deliberately, widget choices and mapped output asserted unchanged. Honest limits: local tests only, Chrome reload and MTS rescan/rebuild is the real proof; icon fill/stroke and closed accordion panel values may need a new scan; Not Detected reduced only where data existed.
+
+## PF7-052 Two brains, Atomic included, 30 techniques, 8 prompt defects (2026-12-14)
+
+Owner order: Elementor v4 Atomic INCLUDED (reverses 2026-12-13
+exclusion); build TWO brains, Classic and Atomic, output TWO
+separate self-contained prompts with separate copy/download in
+popup and pill; implement 30 unique deduped video techniques
+(playlist plus owner videos, note
+pixelforge-playlist-knowledge-2026-12-14.md); fix 8 MTS prompt
+defects; include Muse visual working method. Prompt size
+doubling acceptable, detail never shrunk.
+
+Implemented 0.0.47: new pure extension/atomic-mixer.js (23
+atomic e- widgets from Brain Core facts, classic/atomic brain
+decision lines, 30 TECHNIQUES with source IDs and section
+signal applicability, visual method line), wired popup and
+pill injection before prompt-generator. generateCombinedPrompt
+returns classic_text/atomic_text and views.classic/atomic, each
+generated with own model so every section BUILD SPEC carries
+that brain decision, equivalents, global classes/variables/
+components/Interactions for Atomic, settings-first order both.
+Capability engine: atomic e- slugs decide native/customCSS via
+atomic style system, unknown atomic Not Detected, HTML still
+blacklisted. Popup and pill: Copy Classic, Download Classic
+.md, Copy Atomic, Download Atomic .md.
+
+Defect fixes: FAQ accordion fires for Frequently Asked
+Questions naming (regex missed it, root cause of missing
+ACCORDION line); logo/trust strip never merges into hero
+(isLogoStrip, distinct purpose, kept reason); radius capped at
+half smaller box side (999 only measured pill/circle, badge
+pill default half height); icon container chip-sized only,
+never the row; per-device tablet 1024/mobile 767 measured
+values line per section with honest Not Detected per value;
+container width labelled source px vs 1140 frame, column sum
+rule stated. Not Detected reduced only where capture data
+exists, never invented. Section-wise primary and breakpoint
+knowledge retained, permissions unchanged, nothing deleted.
+Tests tests/pf7-052.test.js. Version 0.0.46 -> 0.0.47. Local
+only, Chrome proof pending. Not pushed.
+
+## PF7-053 Classic prompt problems + Elementor page split (2026-12-14)
+
+Owner evidence: MTS Classic prompt (12 sections) hero
+background missing (Images none), form title as paragraph
+and date field as button, container 1140 vs total 1193
+incoherent, Not Detected 1130 (top padding authored 432,
+max-width 141 where computed/rendered data existed),
+999px radius 165 times, overflow hidden on 118x19 text
+box, half sections confidence 0.5, Atomic mentions 26 in
+Classic prompt. Global Transport Classic prompt detected
+only 2 sections: spurious Angie section (admin/AI overlay
+captured) and whole homepage merged into hero; auto-merge
+9 to 2 into Angie. MTS detected 12 correctly.
+
+Implemented 0.0.48: BUILD SPEC BACKGROUND IMAGE lines
+(layers/url/size/position/repeat/colour, container
+Background settings first, CSS only named limitation);
+Images none only when no img and no background layer.
+FORM lines with fields type/label/placeholder/box/required,
+layout arrangement/gaps/surface, submit text/box; form
+texts excluded from paragraph/button spec lines. Container
+one coherent math: content + padding L/R = total =
+max-width to set, source max-width evidence only. Not
+Detected wording reduced where computed/rendered values
+exist (authored declaration not captured, no CSS max-width
+captured), never invented. Radius callers pass element box,
+token radius capped by known dimensions, 999 only measured
+pill/circle else half smaller side. Overflow hidden only
+containers/cards >=200x80 with children and radius/role,
+never text boxes. Confidence completeness bonus richer
+(heading/media/styled/more components), cap 0.89, empty
+section no bonus, honest gate kept. Classic Brain lines,
+technique 30, target environment, Brain Core line and
+capability summary carry zero Atomic mentions in Classic
+prompt; Atomic prompt carries no classic-prompt confusion.
+Capture: Elementor top-level containers/sections
+(elementor-section, elementor-top-section, e-con e-parent)
+are boundaries, .elementor page wrapper descended, split
+even when signatures repeat; WordPress admin bar, Angie
+panel and Elementor editor chrome excluded as overlays in
+capture and section-map auto-merge (never merge target);
+Elementor top sections with heading/purpose/height kept
+separate. Two brains/two prompts, section-wise,
+settings-first, breakpoint knowledge retained, detail
+never shrunk, permissions unchanged. Tests
+tests/pf7-053.test.js (hero bg/form, container math,
+radius/overflow, classic zero Atomic, confidence,
+Elementor fixture splits 6 + Angie excluded, version).
+Mapping baseline prompt regenerated deliberately, mapped
+output unchanged. Version 0.0.47 -> 0.0.48. Local only,
+Chrome proof pending (reload, rescan MTS + Global
+Transport). Not pushed.
+
+## PF7-054 UI cleanup (0.0.49, 2026-12-14)
+
+Owner order: Copy Prompt stays, copies Classic prompt
+full detail, Classic focus primary. Copy Classic Prompt
+and Download Classic buttons removed. Copy Atomic Prompt
+takes the Report button place; Report button removed
+entirely popup and pill (scan-report engine retained
+internally, no UI). Download Atomic removed, one
+Download .md (Classic) stays. Atomic copy: loading
+state 'Optimizing Atomic...', prompt generated optimized
+for Atomic Builder with all Atomic widget settings on
+demand, then copied. Two brains, all v4/Atomic
+implementations and 0.0.48 fixes retained, section-wise,
+settings-first, permissions unchanged. Pill Diff Verify
+button creation fixed into bar build. Tests
+tests/pf7-054.test.js. Version 0.0.48 -> 0.0.49.
+Local only, Chrome proof pending. Not pushed.
+
+## PF7-055 strict validation ruler (0.0.50, 2026-12-14)
+
+Owner frustrated impossible values kept appearing
+(999px radius). Generated prompt now passes a strict
+validator in loops (max 5): fix, re-run, until clean;
+loop count and clean status in prompt footer. Rules:
+radius never above half smaller box side, pill/circle
+half-height px, literal 999px/9999px never output,
+exponential px normalized, gap/padding absurd values
+removed, no [object Object]/undefined/NaN/null, no
+Atomic wording in Classic prompt. Hero background url
+layers read from background records + pseudo layers,
+gradient plus url both, no-url wording only when
+truly none. Form submit associated nearest button
+after fields (capture fallback type=button/outside
+form + prompt-side association). Section names full
+heading incl span text. Confidence completeness
+strengthened (30+ comps, 12+ styled), cap 0.89,
+honest gate kept, build confidence shown in section
+title. Two brains, 0.0.49 UI buttons, section-wise,
+settings-first, detail never shrunk, permissions
+unchanged. Tests tests/pf7-055.test.js. Version
+0.0.49 -> 0.0.50. Local only, Chrome proof pending.
+Not pushed.
