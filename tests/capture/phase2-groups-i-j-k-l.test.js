@@ -948,8 +948,8 @@ test('full I-L pass: mappings, plan, refs, schema-valid, manifest unchanged', as
     'full I-L Blueprint is schema-valid');
   var manifest = JSON.parse(fs.readFileSync(path.join(ROOT,
     'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
   assert.deepEqual(manifest.permissions.slice().sort(),
     ['activeTab', 'debugger', 'scripting', 'storage']);
 });

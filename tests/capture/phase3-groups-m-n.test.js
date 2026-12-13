@@ -818,8 +818,8 @@ test('N4 README traces to built behaviour, LV honest', function () {
 test('N5 manifest permissions and version untouched', function () {
   var manifest = JSON.parse(fs.readFileSync(path.join(ROOT,
     'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
   assert.deepEqual(manifest.permissions.slice().sort(),
     ['activeTab', 'debugger', 'scripting', 'storage'],
     'no permission added; storage already granted covers ' +

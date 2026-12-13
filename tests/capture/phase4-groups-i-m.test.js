@@ -455,8 +455,8 @@ test('K1 popup and pill CSS summary parity; manifest ' +
   assert.ok(popup.cssTranslationSummaryLine(fresh)
     .indexOf('not recorded yet') !== -1);
   var manifest = JSON.parse(read('extension/manifest.json'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
   assert.deepEqual(manifest.permissions,
     ['activeTab', 'scripting', 'storage', 'debugger']);
   assert.deepEqual(manifest.host_permissions,

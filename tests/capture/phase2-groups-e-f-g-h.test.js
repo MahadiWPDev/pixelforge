@@ -1628,7 +1628,7 @@ test('full E-H pass validates, counts recomputable, honest labels', async functi
   }), 'stale A-D limitation replaced');
   var manifest = JSON.parse(fs.readFileSync(
     path.join(ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version_name, '0.0.50');
 });
 
 test('attach failure keeps authored Source, widths Not Detected', async function () {

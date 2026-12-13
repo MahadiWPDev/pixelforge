@@ -917,8 +917,8 @@ test('popup/pill/service-worker ladder integration is wired', function () {
     'worker validates responsive pass state on store');
   var manifest = JSON.parse(fs.readFileSync(
     path.join(ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
   assert.deepEqual(manifest.permissions,
     ['activeTab', 'scripting', 'storage', 'debugger']);
   assert.deepEqual(manifest.host_permissions,
