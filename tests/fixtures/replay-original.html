@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PixelForge fixture: replay original</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #ffffff; }
+  .hero { background: #101828; height: 420px; padding: 70px 80px 0 80px; }
+  h1 { margin: 0; width: 700px; height: 60px; color: #ffffff; font-size: 48px; line-height: 60px; font-weight: 700; }
+  .sub { margin: 20px 0 0 0; width: 560px; height: 48px; color: #d0d5dd; font-size: 18px; line-height: 24px; }
+  .cta { margin-top: 32px; width: 200px; height: 52px; background: #f79009; color: #101828; border-radius: 26px; text-align: center; font-size: 16px; line-height: 52px; font-weight: 700; }
+  .cards { display: flex; gap: 40px; padding: 40px 80px 0 80px; }
+  .card { width: 400px; height: 220px; background: #f2f4f7; border-radius: 16px; padding: 24px; }
+  .card h2 { margin: 0; height: 30px; color: #101828; font-size: 22px; line-height: 30px; }
+  .card p { margin: 16px 0 0 0; height: 72px; color: #475467; font-size: 16px; line-height: 24px; }
+  @media (max-width: 1024px) {
+    .hero { height: 400px; padding: 60px 32px 0 32px; }
+    h1 { width: 640px; font-size: 44px; }
+    .sub { width: 520px; }
+    .cards { gap: 24px; padding: 40px 32px 0 32px; }
+    .card { width: 304px; height: 210px; }
+  }
+  @media (max-width: 767px) {
+    .hero { height: 380px; padding: 48px 20px 0 20px; }
+    h1 { width: 350px; height: 96px; font-size: 36px; line-height: 48px; }
+    .sub { margin-top: 16px; width: 350px; height: 72px; }
+    .cta { margin-top: 20px; width: 350px; }
+    .cards { flex-direction: column; gap: 24px; padding: 40px 20px 0 20px; }
+    .card { width: 350px; height: 180px; }
+  }
+</style>
+</head>
+<body>
+  <section class="hero">
+    <h1>Move anywhere with care</h1>
+    <p class="sub">Licensed crews, clear pricing and tracking from door to door.</p>
+    <div class="cta">Get Your Moving Quote</div>
+  </section>
+  <section class="cards">
+    <div class="card"><h2>Packing</h2><p>Measured service copy that stays inside the card box at every width.</p></div>
+    <div class="card"><h2>Transport</h2><p>Measured service copy that stays inside the card box at every width.</p></div>
+    <div class="card"><h2>Storage</h2><p>Measured service copy that stays inside the card box at every width.</p></div>
+  </section>
+</body>
+</html>

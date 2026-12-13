@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PixelForge fixture: dark hero gradient</title>
+<style>
+  body { margin: 0; font-family: sans-serif; }
+  .hero {
+    background-color: rgb(5, 8, 18);
+    background-image:
+      radial-gradient(circle at 8% 12%, rgba(200, 30, 30, 0.55), rgba(200, 30, 30, 0) 42%),
+      radial-gradient(circle at 92% 88%, rgba(30, 80, 220, 0.5), rgba(30, 80, 220, 0) 45%);
+    background-size: 900px 700px, 900px 700px;
+    background-position: left top, right bottom;
+    background-repeat: no-repeat;
+    color: #fff; text-align: center; padding: 96px 40px;
+  }
+  .badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    border: 1px solid rgba(255,255,255,0.35);
+    background: rgba(255,255,255,0.08);
+    border-radius: 999px; padding: 6px 16px 6px 10px;
+  }
+  .badge img { width: 22px; height: 22px; }
+  h1 { font-size: 56px; margin: 24px 0 16px; }
+  h1 .accent { color: rgb(220, 40, 40); }
+  .lede { max-width: 640px; margin: 0 auto 32px; font-size: 18px; line-height: 28px; }
+  form { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; max-width: 720px; margin: 0 auto; }
+  form input { width: 300px; height: 54px; border-radius: 12px; border: 0; padding: 0 18px; }
+  form button { width: 220px; height: 54px; border-radius: 12px; border: 0; background: rgb(220,40,40); color: #fff; }
+  .note { font-size: 13px; color: rgba(255,255,255,0.65); margin-top: 20px; }
+</style>
+</head>
+<body>
+<section class="hero">
+  <span class="badge"><img src="logo.png" alt=""> TRACKING PORTAL</span>
+  <h1>Track Your <span class="accent">Move</span></h1>
+  <p class="lede">See every stage of your move as it happens, from your survey through to delivery, along with the paperwork for your shipment.</p>
+  <form>
+    <input type="text" name="quote" placeholder="Quote number">
+    <input type="email" name="email" placeholder="Email on your move">
+    <button type="submit">View my move</button>
+  </form>
+  <p class="note">Your quote number is on your estimate and in every email we have sent about your move.</p>
+</section>
+</body>
+</html>
