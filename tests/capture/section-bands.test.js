@@ -116,3 +116,162 @@ test('cards inside a band do not become sections', function () {
       'card leaked as section: ' + e.selector_evidence);
   });
 });
+
+
+/* PF7-009: card-group + unnamed fragment merge into the headed
+ * section above; Notifications toast excluded; genuine headed
+ * band with cards inside stays a section. */
+function mergePage() {
+  var header = h('header', { attrs: { 'class': 'topbar' },
+    rect: { x: 0, y: 0, top: 0, left: 0, width: 1280, height: 80,
+      right: 1280, bottom: 80 } },
+    [h('nav', { text: 'Home Reviews Services' })]);
+  var hero = band('hero', 80, 420, 'rgb(18, 58, 109)',
+    [heading('h1', 'Move anywhere', 140)]);
+  var reviewsHead = band('reviews-head', 500, 200,
+    'rgb(255, 255, 255)',
+    [heading('h2', 'Verified Google Review', 560)]);
+  var reviewsCards = h('div', {
+    attrs: { 'class': 'reviews-cards' },
+    styles: { 'background-color': 'rgb(255, 255, 255)' },
+    rect: { x: 0, y: 700, top: 700, left: 0, width: 1280,
+      height: 260, right: 1280, bottom: 960 } },
+    [h('div', { attrs: { 'class': 'cards' },
+      rect: { x: 100, y: 720, top: 720, left: 100, width: 1080,
+        height: 200, right: 1180, bottom: 920 } },
+      [card('Ana', 100, 720), card('Ben', 480, 720),
+       card('Cid', 860, 720)])]);
+  var fragment = h('div', {
+    attrs: { 'class': 'reviews-note' },
+    styles: { 'background-color': 'rgb(255, 255, 255)' },
+    rect: { x: 0, y: 960, top: 960, left: 0, width: 1280,
+      height: 80, right: 1280, bottom: 1040 } },
+    [h('p', { text: 'Reviews from verified customers.',
+      rect: { x: 100, y: 980, top: 980, left: 100, width: 600,
+        height: 24, right: 700, bottom: 1004 } })]);
+  var services = band('services', 1040, 480, 'rgb(238, 243, 249)', [
+    heading('h2', 'Our services', 1100),
+    h('div', { attrs: { 'class': 'cards' },
+      rect: { x: 100, y: 1180, top: 1180, left: 100, width: 1080,
+        height: 200, right: 1180, bottom: 1380 } },
+      [card('Local', 100, 1180), card('Storage', 480, 1180),
+       card('Packing', 860, 1180)])]);
+  var footer = h('footer', { attrs: { 'class': 'site-footer' },
+    rect: { x: 0, y: 1520, top: 1520, left: 0, width: 1280,
+      height: 240, right: 1280, bottom: 1760 } },
+    [h('p', { text: 'Copyright 2026 Fixture Movers' })]);
+  var toast = h('div', {
+    attrs: { 'id': 'notifications', 'class': 'toast',
+      'role': 'status', 'aria-live': 'polite' },
+    styles: { position: 'fixed' },
+    text: 'Saved',
+    rect: { x: 980, y: 700, top: 700, left: 980, width: 260,
+      height: 60, right: 1240, bottom: 760 } });
+  var doc = stub.makeDocument(
+    [header, hero, reviewsHead, reviewsCards, fragment, services,
+     footer, toast], { scrollHeight: 1760 });
+  return { document: doc, window: stub.makeWindow(doc) };
+}
+
+test('PF7-009 card-group and fragment merge, toast excluded',
+  async function () {
+    var loaded = loadCapture(mergePage());
+    var entries = loaded.helpers.sectionRootEntries();
+    assert.equal(entries.length, 5,
+      'header, hero, reviews, services, footer: ' +
+      entries.map(function (e) {
+        return e.selector_evidence;
+      }).join(' | '));
+    var reviews = entries[2];
+    assert.ok(/card-group/.test(
+      reviews.boundary.basis.join(' ')));
+    assert.equal(reviews.els.length, 3,
+      'heading band + card-group + fragment merged');
+    assert.equal(reviews.merged.length, 2);
+    assert.ok(/card-group/.test(reviews.merged[0].reason));
+    assert.ok(/fragment/.test(reviews.merged[1].reason));
+    assert.ok(entries.every(function (e) {
+      return !/notifications/.test(e.selector_evidence);
+    }), 'toast is not a section');
+    var bp = await loaded.capture.run('capture');
+    var names = bp.pages[0].sections.map(function (sec) {
+      return sec.suggested_name;
+    });
+    assert.ok(names.some(function (n) {
+      return /Verified Google Review/.test(n);
+    }), 'reviews section keeps its name: ' + names.join(', '));
+    assert.ok(!names.some(function (n) {
+      return /card group/i.test(n);
+    }), 'no card-group section: ' + names.join(', '));
+    var reviewsSection = bp.pages[0].sections.filter(
+      function (sec) {
+        return /Verified Google Review/.test(sec.suggested_name);
+      })[0];
+    var texts = [];
+    (function walk(comp) {
+      if (comp.text) texts.push(comp.text);
+      comp.children.forEach(walk);
+    })(reviewsSection.root);
+    assert.ok(texts.indexOf('Ana') !== -1,
+      'cards captured as components inside reviews section');
+    assert.ok(bp.limitations.some(function (line) {
+      return /Excluded overlay/.test(line) &&
+        /notifications/.test(line);
+    }), 'excluded overlay recorded in limitations');
+  });
+
+test('card carousel behaviour captured from styles and DOM',
+  async function () {
+    function reviewCard(title, left) {
+      return h('div', { attrs: { 'class': 'review-card' },
+        styles: { 'scroll-snap-align': 'start' },
+        rect: { x: left, y: 200, top: 200, left: left,
+          width: 360, height: 300, right: left + 360,
+          bottom: 500 } },
+        [heading('h3', title, 220)]);
+    }
+    var carousel = h('div', {
+      attrs: { 'class': 'reviews-carousel',
+        'data-autoplay': '4000', 'data-loop': 'true' },
+      styles: { 'overflow-x': 'auto',
+        'scroll-snap-type': 'x mandatory',
+        'scroll-behavior': 'smooth',
+        'touch-action': 'pan-x' },
+      rect: { x: 0, y: 160, top: 160, left: 0, width: 1280,
+        height: 420, right: 1280, bottom: 580 } },
+      [reviewCard('Ana', 80), reviewCard('Ben', 464),
+       reviewCard('Cid', 848), reviewCard('Dee', 1232),
+       h('button', { attrs: { 'aria-label': 'Previous reviews',
+         'class': 'carousel-prev' }, text: 'Prev' }),
+       h('button', { attrs: { 'aria-label': 'Next reviews',
+         'class': 'carousel-next' }, text: 'Next' }),
+       h('span', { attrs: { 'class': 'dot active' } }),
+       h('span', { attrs: { 'class': 'dot' } }),
+       h('span', { attrs: { 'class': 'dot' } })]);
+    var section = band('reviews', 80, 560, 'rgb(255, 255, 255)',
+      [heading('h2', 'Customer reviews', 100), carousel]);
+    var doc = stub.makeDocument([section],
+      { scrollHeight: 800 });
+    var loaded = loadCapture(
+      { document: doc, window: stub.makeWindow(doc) });
+    var bp = await loaded.capture.run('capture');
+    var item = bp.interactions.items.filter(function (i) {
+      return i.kind === 'carousel';
+    })[0];
+    assert.ok(item, 'carousel inventoried');
+    var b = item.behaviour;
+    assert.equal(b.mechanism,
+      'horizontal scroll with scroll-snap');
+    assert.equal(b.horizontal_scroll, true);
+    assert.equal(b.scroll_snap_type, 'x mandatory');
+    assert.equal(b.scroll_snap_align, 'start');
+    assert.equal(b.arrow_count, 2);
+    assert.equal(b.dot_count, 3);
+    assert.equal(b.active_dot_index, 0);
+    assert.ok(b.autoplay && /4000/.test(b.autoplay.hint));
+    assert.equal(b.drag_swipe, true);
+    assert.equal(b.cards_visible_fully, 3);
+    assert.equal(b.peek_px, 48);
+    assert.equal(b.gap_px, 24);
+    assert.ok(/data-loop/.test(b.loop));
+  });

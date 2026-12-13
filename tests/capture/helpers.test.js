@@ -190,8 +190,16 @@ test('captureForm records structure only: hidden/submit/button/reset excluded, n
       tag: 'input', type: 'text', name: 'name', label: 'Name',
       placeholder: 'Full name', required: true, disabled: false,
       readonly: false, focused: false, autocomplete: '',
-      width_percent: 50
+      width_percent: 50,
+      bbox: { x: 0, y: 0, width: 200, height: 40 }
     });
+    assert.ok(result.layout, 'form layout recorded');
+    assert.ok(['side-by-side', 'stacked', 'mixed-rows']
+      .includes(result.layout.arrangement),
+      'form arrangement measured: ' +
+      result.layout.arrangement);
+    assert.ok('submit_bbox' in result,
+      'submit geometry recorded');
     assert.equal(result.fields[1].label, 'Wrapped label');
     assert.equal(result.fields[2].label, 'Aria label');
     assert.equal(result.fields[3].tag, 'select');

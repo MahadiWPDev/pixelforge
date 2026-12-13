@@ -20,6 +20,8 @@ Group T protocol; nothing here is Chrome-verified (CV) yet. See
 | `index.html` | Link list of every fixture for the Chrome protocol | T |
 | `hero-card-grid.html` | Hero (h1, lede, CTA) + 3-card grid, media query at 760px, data-URI images with alt text | E, I, J |
 | `long-marketing-homepage.html` | Header + 10 alternating-background bands (hero form, logos, services cards, carousel, steps, stories, pricing, FAQ accordion, CTA) + footer, nested in generic divs; PF7-003 band detection, mirrored in tests/capture/section-bands.test.js | J |
+| `layout-discipline.html` | Section with side padding and max-width, 16:9 image, button/note gap, equal review cards with line-clamp truncation; PF7-005 layout discipline, mirrored in tests/layout-discipline.test.js | J |
+| `dark-hero-gradient.html` | Dark hero, static radial-gradient glows, pill badge with logo+text, two-line centred paragraph, side-by-side bare form, note below button; PF7-013 hero fidelity, mirrored in tests/hero-fidelity.test.js | PF7 |
 | `header-dropdown-nav.html` | Header landmark, logo link, nav with two hover/focus dropdowns (closed = `display:none`), header CTA | M, O, E4 |
 | `footer-columns.html` | Footer landmark, 4-column grid, link groups with headings, newsletter form structure, copyright bar | M, Q |
 | `form.html` | Labels (`for` + wrapping), placeholders, required, select, textarea, checkbox, hidden field, password field, pre-filled values that must never be captured | Q2, E |
@@ -64,6 +66,8 @@ Group T protocol; nothing here is Chrome-verified (CV) yet. See
 | `assets-font-face.html` | Phase 5 A2: declared @font-face families (self-hosted two weights, embedded data font, icon font); declarations recorded, no font file fetched | Phase 5 C3 |
 | `assets-tracking-hidden.html` | Phase 5 A2: 1x1 tracker, zero-size spacer, visibility-hidden image, material image inside a display:none menu, visible control image | Phase 5 C4 |
 | `assets-sprite.svg` | Phase 5 A2: external SVG sprite symbols referenced by the asset fixtures (not a page) | Phase 5 C2 |
+
+| `replay-original.html` | Hero + 3-card grid at Elementor breakpoints tablet 1024 / mobile 767, replay accuracy fixture with `replay-spec.json` | PF7-049 |
 
 Rules that apply to every fixture:
 
