@@ -1,0 +1,3 @@
+# PixelForge Extension Guide
+
+Chrome MV3 plain JS. Scan Section, Full Page (header/footer excluded), Header, Footer, Select Region. Capture DOM, computed and authored CSS, hover/focus, responsive ladder, screenshots, assets. Never reads input values or passwords; only click is identified mobile menu toggle. Brain Core: 130 classic widgets, 23 Atomic, breakpoints 1024/767 plus inactive 880/1200/1366/2400 never deleted. Output section-wise prompt, BUILD SPEC first, mandatory steps, full detail never shrunk. Copy Prompt = Classic full detail. Copy Atomic Prompt = load, optimize for Atomic Builder, copy. Download .md = Classic. Diff Verify compares screenshots same width.

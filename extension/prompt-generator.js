@@ -30,7 +30,45 @@
   var capabilitySeen = {};
   var DEVICE_ORDER = ['laptop', 'tablet_extra', 'tablet', 'mobile_extra', 'mobile'];
 
-  function str(v) { return v === undefined || v === null ? '' : String(v); }
+  /* PF7-050: never stringify a captured object. Objects are
+   * summarised from their readable fields so a prompt can
+   * never contain the literal [object Object]. */
+  function readableValue(v) {
+    if (v === undefined || v === null) return '';
+    if (Array.isArray(v)) {
+      return v.map(readableValue).filter(Boolean).join(' / ');
+    }
+    if (typeof v === 'object') {
+      var bits = [];
+      ['label', 'text', 'name', 'value', 'tag', 'type',
+       'selector_evidence', 'component_id'].forEach(
+        function (k) {
+          if (v[k] !== undefined && v[k] !== null &&
+              v[k] !== '' && typeof v[k] !== 'object') {
+            bits.push(k === 'label' || k === 'text'
+              ? '"' + String(v[k]).slice(0, 60) + '"'
+              : k + ' ' + v[k]);
+          }
+        });
+      if (Array.isArray(v.class_names) &&
+          v.class_names.length) {
+        bits.push('class ' + v.class_names.slice(0, 4)
+          .join(' '));
+      }
+      if (!bits.length) {
+        Object.keys(v).slice(0, 6).forEach(function (k) {
+          if (v[k] !== undefined && v[k] !== null &&
+              v[k] !== '' && typeof v[k] !== 'object') {
+            bits.push(k + ' ' + v[k]);
+          }
+        });
+      }
+      return bits.length ? bits.join(', ')
+        : 'Not Detected';
+    }
+    return String(v);
+  }
+  function str(v) { return readableValue(v); }
   function has(v) { return v !== undefined && v !== null && String(v) !== ''; }
   function shortText(text, max) {
     var t = str(text).replace(/\s+/g, ' ').trim();
@@ -410,6 +448,35 @@
         return changeLine(c);
       }).join('; ');
     }
+    /* PF7-052 per-device measured values inside the
+     * section: tablet 1024 and mobile 767 font,
+     * padding, gap, column behaviour from change
+     * records, honest Not Detected per value. */
+    function deviceValues(list, label, width) {
+      var vals = list.slice(0, 16).map(function (c) {
+        return (c.property || c.category || 'layout') +
+          ': ' + str(c.from_value) + ' -> ' +
+          str(c.to_value) + ' at ' +
+          (c.first_width_after || width) + 'px';
+      });
+      return '- ' + label + ' (' + width + 'px) ' +
+        'measured values: ' + (vals.length
+          ? vals.join('; ')
+          : 'font-size Not Detected, padding Not ' +
+            'Detected, gap Not Detected, column ' +
+            'behaviour no change observed at tested ' +
+            'widths (keep desktop values, verify ' +
+            'against source, never invent)') + '.';
+    }
+    lines.push(deviceValues(changes.filter(function (c) {
+      return c.first_width_after &&
+        c.first_width_after > 767 &&
+        c.first_width_after <= 1200;
+    }), 'Tablet', 1024));
+    lines.push(deviceValues(changes.filter(function (c) {
+      return c.first_width_after &&
+        c.first_width_after <= 767;
+    }), 'Mobile', 767));
     lines.push('- Responsive steps for this section ' +
       '(follow in this order):');
     lines.push('  1. Desktop first: build the section at ' +
@@ -1174,7 +1241,40 @@
   var CORNER_KEYS = ['border-top-left-radius',
     'border-top-right-radius', 'border-bottom-right-radius',
     'border-bottom-left-radius'];
-  function cornerRadius(st) {
+  /* PF7-051: computed pill radius can arrive as
+   * 2.68435e+07px; cap px radius at 999px (pill) and
+   * percent at 100% so shape naming stays consistent. */
+  function normalizeRadiusVal(v) {
+    if (v === null || v === undefined) return v;
+    var s = String(v).trim();
+    var m = /^(-?[\d.]+(?:e[+-]?\d+)?)(px|%)$/i.exec(s);
+    if (!m) return s;
+    var n = parseFloat(m[1]);
+    if (!isFinite(n)) return s;
+    if (m[2].toLowerCase() === 'px') {
+      return (n > 999 ? 999 : Math.round(n * 100) / 100) + 'px';
+    }
+    return (n > 100 ? 100 : n) + '%';
+  }
+  /* PF7-053: 999px only for a measured pill/circle;
+   * otherwise cap at half the smaller box side. With
+   * no box known, a huge computed value is stated as
+   * pill radius to verify, never blanket 999px on a
+   * small element. */
+  function capRadiusVal(v, w, h) {
+    var n = normalizeRadiusVal(v);
+    var m = /^(-?[\d.]+)px$/.exec(String(n));
+    if (!m) return n;
+    var num = parseFloat(m[1]);
+    if (w && h) {
+      var cap = Math.min(w, h) / 2;
+      if (num > cap) {
+        return Math.round(cap * 100) / 100 + 'px';
+      }
+    }
+    return n;
+  }
+  function cornerRadius(st, box) {
     st = st || {};
     var vals = CORNER_KEYS.map(function (k) {
       var v = st[k];
@@ -1190,7 +1290,22 @@
       return sh[idx];
     });
     if (vals.every(function (v) { return !v; })) return null;
-    vals = vals.map(function (v) { return v || '0px'; });
+    vals = vals.map(function (v) {
+      return normalizeRadiusVal(v || '0px');
+    });
+    /* PF7-052: 999px only where measured pill/circle;
+     * cap every corner at half the smaller box side so
+     * a 36px chip states 18px, never blanket 999px. */
+    if (box && box.width && box.height) {
+      var cap = Math.min(box.width, box.height) / 2;
+      vals = vals.map(function (v) {
+        var m = /^(-?[\d.]+)px$/.exec(v);
+        if (!m) return v;
+        var n = parseFloat(m[1]);
+        return (n > cap ? Math.round(cap * 100) / 100
+          : n) + 'px';
+      });
+    }
     var top = vals[0] !== '0px' && vals[1] !== '0px' &&
       vals[2] === '0px' && vals[3] === '0px';
     var bottom = vals[0] === '0px' && vals[1] === '0px' &&
@@ -1265,6 +1380,13 @@
     } else if (root.bbox && root.bbox.width) {
       src = root.bbox.width;
     }
+    /* PF7-050: a carousel track extends past the section
+     * by design; that overflow is not content width and
+     * must not scale the whole section down. */
+    if (root.bbox && root.bbox.width && src &&
+        src > root.bbox.width) {
+      src = root.bbox.width;
+    }
     if (!src || src <= 0) return null;
     var ratio = 1140 / src;
     /* Only scale DOWN an oversized source. Content
@@ -1281,7 +1403,7 @@
   }
   function parsePxVal(v) {
     if (typeof v === 'number') return v;
-    var m = /^(-?\d+(?:\.\d+)?)px$/.exec(
+    var m = /^(-?[\d.]+(?:e[+-]?\d+)?)px$/i.exec(
       String(v || '').trim());
     return m ? parseFloat(m[1]) : null;
   }
@@ -1497,7 +1619,7 @@
         'object-fit, and if the source shows the full ' +
         'image never crop its sides in the rebuild.');
     }
-    var crImg = cornerRadius(st);
+    var crImg = cornerRadius(st, comp.bbox);
     lines.push('  - Border radius: ' +
       (crImg ? radiusInstruction(crImg) + ' (Measured)'
         : 'Not Detected') + '.');
@@ -1651,7 +1773,7 @@
             bg !== 'transparent'
             ? 'background-color: ' + bg + '; ' : '') +
           'border-radius: ' +
-          ((cornerRadius(sst) || {}).css || '0px 0px 0px 0px') +
+          ((cornerRadius(sst, sib.bbox) || {}).css || '0px 0px 0px 0px') +
           '; z-index: 0; } selector .pf-offset-image ' +
           'img { position: relative; z-index: 1; } ```');
       });
@@ -1702,7 +1824,7 @@
       '; object-position ' +
       (st['object-position'] || 'Not Detected') +
       '; border radius per corner TL/TR/BR/BL ' +
-      ((cornerRadius(st) || {}).label || 'Not Detected') + '.');
+      ((cornerRadius(st, comp.bbox) || {}).label || 'Not Detected') + '.');
     lines.push('  - Parent-child build tree: Section > ' +
       'image column/container (width ' +
       (parentW ? px(parentW) : 'Not Detected') +
@@ -1835,8 +1957,15 @@
           'recalculate the ratio yourself.');
       }
       var cssMaxH = 'max-height: ' + cssH + 'px; ';
-      lines.push('  - Ready-to-paste image CSS (copy ' +
-        'exactly, do not improvise or skip it): paste into ' +
+      lines.push('  - Image order: insert the Image ' +
+        'widget and place the image FIRST, then set the ' +
+        'measured box through the Image settings (width, ' +
+        'max-width, height, object-fit, object-position, ' +
+        'alignment, margin, padding, background, ' +
+        'per-corner radius, responsive per device). Only ' +
+        'for the remaining named limitation (aspect-ratio ' +
+        'lock / max-height the settings cannot hold) paste ' +
+        'this ready CSS exactly, do not improvise: into ' +
         'the Image widget under Advanced > Custom CSS' +
         (targetW !== null
           ? ' (width, max-height and aspect below are ' +
@@ -1851,16 +1980,17 @@
         'object-fit: ' + (fitNow || 'cover') + '; ' +
         'object-position: ' +
         (st['object-position'] || 'center') + '; ' +
-        'border-radius: ' + ((cornerRadius(st) || {}).css || '0px 0px 0px 0px') +
+        'border-radius: ' + ((cornerRadius(st, comp.bbox) || {}).css || '0px 0px 0px 0px') +
         '; display: block; } ```' +
         (fitNow ? '' : ' Object-fit was Not Detected; ' +
           'cover in this block is a starting value only, ' +
           'verify against the source.'));
     }
-    lines.push('  - Place the image last: box, radius, ' +
-      'decorative layers and offset first, then the image ' +
-      'itself, so the design is complete the moment the ' +
-      'image is placed.');
+    lines.push('  - Place the image first: insert the ' +
+      'Image widget, place the image, then set the ' +
+      'measured box size, radius, decorative layers and ' +
+      'offset through the settings; Custom CSS only for ' +
+      'the remaining named limitation.');
     return lines;
   }
 
@@ -1980,7 +2110,8 @@
         st['max-width'] !== 'none'
         ? st['max-width'] + ' max-width (Measured)'
         : px(b.width) + ' rendered width (Measured; CSS ' +
-          'max-width Not Detected)';
+          'no CSS max-width captured; rendered ' +
+          'measure above is the value to set)';
       lines.push('  - Text measure and line count: measure ' +
         measure + ', align ' +
         (st['text-align'] || 'Not Detected') + ', font size ' +
@@ -2044,19 +2175,26 @@
         st['background-image'] !== 'none') {
       bgBits.push('background image/gradient/pattern ' +
         shortText(st['background-image'], 160) +
-        ', size ' + (st['background-size'] || 'Not Detected') +
-        ', position ' +
-        (st['background-position'] || 'Not Detected') +
-        ', repeat ' + (st['background-repeat'] || 'Not Detected'));
+        (st['background-size']
+          ? ', size ' + st['background-size'] : '') +
+        (st['background-position']
+          ? ', position ' + st['background-position'] : '') +
+        (st['background-repeat']
+          ? ', repeat ' + st['background-repeat'] : ''));
     }
-    var cornerBits = ['border-top-left-radius',
+    var cornerVals = ['border-top-left-radius',
       'border-top-right-radius', 'border-bottom-right-radius',
       'border-bottom-left-radius'].map(function (k) {
-        return st[k] || st['border-radius'] || 'Not Detected';
-      }).join(' / ');
+        return st[k] || st['border-radius'] || null;
+      });
+    var cornerBits = cornerVals.some(Boolean)
+      ? cornerVals.map(function (v) {
+          return normalizeRadiusVal(v || '0px');
+        }).join(' / ')
+      : 'Not Detected';
     lines.push('  - Colour and surface: ' +
       (bgBits.length ? bgBits.join('; ')
-        : 'background Not Detected / transparent') +
+        : 'background transparent (none measured)') +
       '; per-corner radius (top-left / top-right / ' +
       'bottom-right / bottom-left) ' + cornerBits +
       '; box shadow ' +
@@ -2458,7 +2596,8 @@
         (rootStyles['max-width'] &&
           rootStyles['max-width'] !== 'none'
           ? rootStyles['max-width'] + ' (Measured)'
-          : 'Not Detected as a CSS max-width') +
+          : 'no CSS max-width set; measured container ' +
+            'width is the constraint') +
         ', section side padding left ' +
         (rootStyles['padding-left'] || 'Not Detected') +
         ', right ' +
@@ -2564,7 +2703,19 @@
     'value is stated, use that value. Before finishing, ' +
     'verify the built section against the BUILD SPEC ' +
     'values one by one. Any mismatch means the section ' +
-    'is not done: redo it until it matches.**';
+    'is not done: redo it until it matches. WIDGET ' +
+    'ORDER, same for EVERY widget: (1) insert the native ' +
+    'widget first and place the content basic (carousel ' +
+    'slides, image, heading, paragraph, button, icon); ' +
+    '(2) use the Elementor settings fully, size, margin, ' +
+    'padding, gap, alignment, typography, background, ' +
+    'per-corner radius and responsive values per device, ' +
+    'exact measured values, everything the settings can ' +
+    'do; (3) only when the settings cannot reach the ' +
+    'design, at a named limitation, add Custom CSS in ' +
+    'that widget or container Advanced > Custom CSS, ' +
+    'rewritten from the source and selector-scoped. ' +
+    'Never start a widget with Custom CSS.**';
 
   /* BUILD SPEC box (PF7-035, owner order 2026-12-12):
    * correct measured values buried deep in a huge section
@@ -2656,7 +2807,1134 @@
     return best;
   }
 
-  function buildSpecLines(mapped) {
+  /* PF7-050 foreground spec (owner order 2026-12-14):
+   * carousel, review, icon and accordion measurements were
+   * buried deep in the section detail (and the card detail
+   * is truncated), while BUILD SPEC classified a review
+   * carousel and an FAQ accordion as a plain card grid, so
+   * cards were squeezed thin and the accordion design was
+   * lost. These measured values now sit in BUILD SPEC
+   * itself, section by section. Section-by-section is the
+   * PRIMARY build structure; page totals are reference
+   * only and never a build instruction. */
+  function hayOf(c) {
+    return ((c && c.type) || '') + ' ' +
+      ((c && c.tag) || '') + ' ' +
+      (((c && c.class_names) || []).join(' ')) + ' ' +
+      (((c && c.attributes) &&
+        (c.attributes['aria-label'] || '')) || '');
+  }
+  function walkParent(comp, parent, fn) {
+    if (!comp) return;
+    fn(comp, parent || null);
+    (comp.children || []).forEach(function (c) {
+      walkParent(c, comp, fn);
+    });
+  }
+  function descendantsOf(comp) {
+    var out = [];
+    walk(comp, function (c) {
+      if (c && c !== comp) out.push(c);
+    });
+    return out;
+  }
+  function medianNum(list) {
+    var v = list.filter(function (n) {
+      return typeof n === 'number' && isFinite(n);
+    }).sort(function (a, b) { return a - b; });
+    return v.length ? v[Math.floor(v.length / 2)] : null;
+  }
+  function nonTransparent(v) {
+    return v && v !== 'rgba(0, 0, 0, 0)' &&
+      v !== 'transparent' && v !== 'none';
+  }
+  function shapeOf(st, w, h) {
+    var cr = cornerRadius(st || {}, { width: w, height: h });
+    if (!cr) return 'shape Not Detected';
+    var vals = cr.vals.map(function (v) {
+      var n = parsePxVal(v);
+      if (n !== null) return n;
+      var m = /([\d.]+)%/.exec(String(v));
+      return m ? parseFloat(m[1]) / 100 *
+        Math.min(w || 0, h || 0) : 0;
+    });
+    var maxR = Math.max.apply(null, vals);
+    var minSide = Math.min(w || 0, h || 0);
+    var kind = maxR <= 0 ? 'square (no radius)'
+      : (minSide && maxR >= minSide / 2 - 1
+        ? (Math.abs((w || 0) - (h || 0)) <= 4
+          ? 'circle' : 'pill / fully rounded')
+        : 'rounded ' +
+          (Math.abs((w || 0) - (h || 0)) <= 4
+            ? 'square' : 'rectangle'));
+    return kind + ', border-radius per corner ' +
+      cr.label;
+  }
+  function padText(st) {
+    var vals = ['padding-top', 'padding-right',
+      'padding-bottom', 'padding-left'].map(function (k) {
+        return (st || {})[k] || null;
+      });
+    return vals.some(Boolean)
+      ? vals.map(function (v) {
+          return v || 'Not Detected';
+        }).join(' / ')
+      : 'Not Detected';
+  }
+
+  /* Repeated same-row cards: carousel, review row or grid. */
+  function cardRowOf(root) {
+    var best = null;
+    walk(root, function (parent) {
+      if (!parent || !Array.isArray(parent.children)) return;
+      var cards = parent.children.filter(function (c) {
+        return c && c.bbox && c.bbox.width >= 100 &&
+          c.bbox.height >= 60;
+      });
+      if (cards.length < 3) return;
+      var widths = cards.map(function (c) {
+        return c.bbox.width; });
+      if (Math.max.apply(null, widths) >
+          Math.min.apply(null, widths) * 1.3) return;
+      var sorted = cards.slice().sort(function (a, b) {
+        return a.bbox.x - b.bbox.x; });
+      var sameRow = sorted.filter(function (c) {
+        return Math.abs(c.bbox.y - sorted[0].bbox.y) < 60;
+      });
+      if (sameRow.length < 3) return;
+      var gaps = [];
+      for (var i = 0; i + 1 < sameRow.length; i++) {
+        var g = sameRow[i + 1].bbox.x -
+          (sameRow[i].bbox.x + sameRow[i].bbox.width);
+        if (g >= -2 && g < 300) gaps.push(Math.max(0, g));
+      }
+      var hay = (hayOf(parent) + ' ' + sameRow.map(hayOf)
+        .join(' ')).toLowerCase();
+      var cand = { parent: parent, cards: sameRow,
+        allCards: cards, gap: medianNum(gaps), hay: hay,
+        cardW: medianNum(widths),
+        cardH: medianNum(cards.map(function (c) {
+          return c.bbox.height; })) };
+      if (!best || cand.cards.length > best.cards.length) {
+        best = cand;
+      }
+    });
+    return best;
+  }
+
+  function carouselItemOf(mapped, blueprint) {
+    var items = blueprint && blueprint.interactions &&
+      blueprint.interactions.items;
+    if (!Array.isArray(items)) return null;
+    var sid = mapped && mapped.section &&
+      mapped.section.id;
+    return items.filter(function (item) {
+      return item.kind === 'carousel' &&
+        (!sid || !item.section_id ||
+          item.section_id === sid);
+    })[0] || null;
+  }
+
+  function isIconComp(c, parent) {
+    if (!c || !c.bbox || !c.bbox.width ||
+        !c.bbox.height || c.bbox.width > 240 ||
+        c.bbox.height > 240) return false;
+    var hay = hayOf(c).toLowerCase();
+    if (/avatar|profile-photo|author-photo/.test(hay)) {
+      return false;
+    }
+    if (c.type === 'container' &&
+        (c.children || []).length) return false;
+    if (/icon[-_](box|wrapper|container|holder)/.test(hay) &&
+        (c.children || []).length) return false;
+    if (c.type === 'icon') return true;
+    if (c.tag === 'svg' &&
+        (c.bbox.width <= 120 || /icon/.test(hay))) {
+      return true;
+    }
+    if (/(^|[-_\s])(icon|fa|fas|far|fab|fa-solid|fa-regular|fa-brands|material-icons|material-symbols)([-_\s]|$)/.test(hay) ||
+        (c.attributes && c.attributes['data-icon'])) {
+      return true;
+    }
+    if ((c.tag === 'img' || c.type === 'image') &&
+        c.bbox.width <= 80 && c.bbox.height <= 80) {
+      var pst = (parent && parent.styles) || {};
+      if (/icon/.test(hay) ||
+          /icon/.test(String(c.alt || '').toLowerCase()) ||
+          (parent && parent.bbox &&
+            parent.bbox.width <= 160 &&
+            parent.bbox.height <= 160 &&
+            (nonTransparent(pst['background-color']) ||
+              cornerRadius(pst, parent.bbox)))) {
+        return true;
+      }
+    }
+    return false;
+  }
+  function iconTypeOf(c) {
+    if (c.tag === 'svg' ||
+        (c.media && c.media.kind === 'svg')) return 'svg';
+    if (c.tag === 'img' || c.type === 'image' ||
+        (c.media && c.media.kind === 'image')) {
+      return 'image';
+    }
+    return 'icon-font';
+  }
+  function iconPaintOf(c) {
+    var st = c.styles || {};
+    var fill = st.fill || (c.icon && c.icon.fill) || null;
+    var stroke = st.stroke ||
+      (c.icon && c.icon.stroke) || null;
+    var strokeW = st['stroke-width'] ||
+      (c.icon && c.icon.stroke_width) || null;
+    if (!fill || !stroke) {
+      descendantsOf(c).forEach(function (d) {
+        var ds = d.styles || {};
+        if (!fill && ds.fill) fill = ds.fill;
+        if (!stroke && ds.stroke) stroke = ds.stroke;
+        if (!strokeW && ds['stroke-width']) {
+          strokeW = ds['stroke-width'];
+        }
+      });
+    }
+    return { fill: fill, stroke: stroke,
+      strokeWidth: strokeW, color: st.color || null };
+  }
+
+  function accordionItemsOf(root, section, blueprint) {
+    var items = [];
+    var seen = {};
+    function add(item, title, panel) {
+      if (!item || seen[item.id || items.length] &&
+          item.id) return;
+      if (item.id) seen[item.id] = true;
+      items.push({ item: item, title: title || item,
+        panel: panel || null });
+    }
+    walkParent(root, null, function (c, parent) {
+      var hay = hayOf(c).toLowerCase();
+      var kids = (c.children || []).filter(function (k) {
+        return k && k.bbox;
+      });
+      if (c.tag === 'details') {
+        var summary = kids.filter(function (k) {
+          return k.tag === 'summary';
+        })[0];
+        var panel = kids.filter(function (k) {
+          return k !== summary;
+        })[0];
+        add(c, summary || c, panel);
+        return;
+      }
+      if (/(accordion|faq)[-_ ]?(item|panel|entry|question)|faq-item/.test(hay) &&
+          kids.length) {
+        var title = kids.filter(function (k) {
+          return k.tag === 'button' || k.tag === 'summary' ||
+            /^h[1-6]$/.test(k.tag || '') ||
+            /title|header|question|trigger|toggle/
+              .test(hayOf(k).toLowerCase());
+        })[0] || kids[0];
+        var body = kids.filter(function (k) {
+          return k !== title;
+        })[0];
+        add(c, title, body);
+        return;
+      }
+      if (c.tag === 'button' && c.attributes &&
+          c.attributes['aria-expanded'] !== undefined &&
+          (/accordion|collapse|faq/.test(hay + ' ' +
+            (parent ? hayOf(parent) : '').toLowerCase()) ||
+           (section && (section.type === 'faq' ||
+             /faq|accordion|frequently asked/i.test(
+               section.suggested_name || ''))))) {
+        var siblingButtons = parent
+          ? (parent.children || []).filter(function (k) {
+              return k && k.tag === 'button';
+            }).length : 0;
+        add(!parent || parent === root ||
+          siblingButtons > 1 ? c : parent, c, null);
+      }
+    });
+    if (items.length < 2 &&
+        ((section && section.type === 'faq') ||
+          /faq|accordion|frequently asked/.test(hayOf(root).toLowerCase()))) {
+      /* Repeated title bars with a +/- or chevron mark. */
+      walk(root, function (parent) {
+        if (items.length >= 2 || !parent ||
+            !Array.isArray(parent.children)) return;
+        var bars = parent.children.filter(function (c) {
+          if (!c || !c.bbox || c.bbox.height > 140) {
+            return false;
+          }
+          var txt = String(c.text || '');
+          return /[+＋]|chevron|accordion|faq/
+            .test((hayOf(c) + ' ' + txt).toLowerCase()) ||
+            descendantsOf(c).some(function (d) {
+              return /chevron|plus|minus|toggle-icon/
+                .test(hayOf(d).toLowerCase()) ||
+                /^[+−-]$/.test(String(d.text || '')
+                  .trim());
+            });
+        });
+        if (bars.length >= 2) {
+          bars.forEach(function (bar) {
+            var panel = (bar.children || []).filter(
+              function (k) {
+                return k && k.bbox &&
+                  k.bbox.y > bar.bbox.y + 4;
+              })[0];
+            add(bar, bar, panel);
+          });
+        }
+      });
+    }
+    /* PF7-051: interaction graph is evidence too. FAQ
+     * accordion components captured there (7 on MTS)
+     * must reach BUILD SPEC even when class names do
+     * not say accordion/faq. */
+    if (items.length < 2 && blueprint &&
+        blueprint.interactions &&
+        Array.isArray(blueprint.interactions.items)) {
+      var accItems = blueprint.interactions.items.filter(
+        function (it) {
+          return it && it.kind === 'accordion' &&
+            (!section || !it.section_id ||
+             it.section_id === section.id);
+        });
+      var faqSection = section &&
+        (section.type === 'faq' ||
+         /faq|accordion|frequently asked/i.test(
+           section.suggested_name || ''));
+      if (accItems.length && (faqSection ||
+          accItems.length >= 2)) {
+        var buttons = [];
+        walk(root, function (c) {
+          if (c && c.bbox && c.bbox.height > 0 &&
+              c.bbox.height <= 160 &&
+              (c.tag === 'button' ||
+               (c.attributes &&
+                c.attributes['aria-expanded'] !==
+                  undefined) ||
+               /question|trigger|toggle/.test(
+                 hayOf(c).toLowerCase()))) {
+            buttons.push(c);
+          }
+        });
+        buttons.sort(function (a, b) {
+          return a.bbox.y - b.bbox.y;
+        });
+        buttons.slice(0, Math.max(accItems.length, 2))
+          .forEach(function (btn) {
+            add(btn, btn, null);
+          });
+        if (items.length < 2 && faqSection) {
+          /* Graph says accordion, titles not separable:
+           * still emit the ACCORDION line from the graph
+           * count with measured section values. */
+          accItems.forEach(function (it, i) {
+            add({ id: 'graph-accordion-' + i,
+              bbox: root.bbox, styles: {},
+              text: (it.trigger && it.trigger.label) || '',
+              attributes: {}, children: [] },
+              { bbox: root.bbox, styles: {},
+                text: (it.trigger && it.trigger.label) || '',
+                attributes: {}, children: [] }, null);
+          });
+        }
+      }
+    }
+    return items;
+  }
+
+  /* Returns {lines, carousel, review, icon, accordion,
+   * carouselCardW} with tgt-scaled px already applied. */
+  function foregroundSpec(mapped, blueprint, tgt, tgtPx) {
+    var section = (mapped && mapped.section) || {};
+    var root = section.root || {};
+    var lines = [];
+    var out = { lines: lines, carousel: false,
+      review: false, icon: false, accordion: false,
+      carouselCardW: null, iconCap: null };
+    if (!root.bbox) return out;
+    var row = cardRowOf(root);
+    var item = carouselItemOf(mapped, blueprint);
+    var behaviour = (item && item.behaviour) || {};
+    var rootRight = root.bbox.x + root.bbox.width;
+    var overflowX = null, snapType = null, snapAlign = null;
+    walk(root, function (c) {
+      var st = c.styles || {};
+      if (!overflowX && (st['overflow-x'] === 'auto' ||
+          st['overflow-x'] === 'scroll')) {
+        overflowX = st['overflow-x'];
+      }
+      if (!snapType && st['scroll-snap-type'] &&
+          st['scroll-snap-type'] !== 'none') {
+        snapType = st['scroll-snap-type'];
+      }
+      if (!snapAlign && st['scroll-snap-align'] &&
+          st['scroll-snap-align'] !== 'none') {
+        snapAlign = st['scroll-snap-align'];
+      }
+    });
+    var extendsBeyond = row && row.cards.some(
+      function (c) {
+        return c.bbox.x + c.bbox.width > rootRight + 8;
+      });
+    var isCarousel = !!(item || (row &&
+      (/carousel|slider|slide/.test(row.hay) ||
+        overflowX || extendsBeyond)));
+    if (isCarousel && row) {
+      out.carousel = true;
+      var cardW = tgt(row.cardW), cardH = tgt(row.cardH);
+      out.carouselCardW = cardW;
+      var containerW = root.bbox.width;
+      var pct = containerW
+        ? Math.round(row.cardW / containerW * 1000) / 10
+        : null;
+      var visible = row.cards.filter(function (c) {
+        return c.bbox.x >= root.bbox.x - 2 &&
+          c.bbox.x + c.bbox.width <= rootRight + 2;
+      }).length;
+      var peek = behaviour.peek_px || null;
+      if (!peek) {
+        row.cards.forEach(function (c) {
+          var left = c.bbox.x, right = left + c.bbox.width;
+          if (right > root.bbox.x && left < rootRight &&
+              !(left >= root.bbox.x - 2 &&
+                right <= rootRight + 2)) {
+            peek = Math.max(peek || 0,
+              Math.min(right, rootRight) -
+                Math.max(left, root.bbox.x));
+          }
+        });
+      }
+      var gap = behaviour.gap_px !== null &&
+        behaviour.gap_px !== undefined
+        ? behaviour.gap_px : row.gap;
+      var arrows = behaviour.arrow_count;
+      var dots = behaviour.dot_count;
+      if (arrows === undefined || arrows === null) {
+        arrows = descendantsOf(root).filter(function (c) {
+          return (c.tag === 'button' ||
+            (c.attributes &&
+              c.attributes.role === 'button')) &&
+            /prev|next|arrow|chevron|previous/.test(
+              (hayOf(c) + ' ' + (c.text || ''))
+                .toLowerCase());
+        }).length;
+      }
+      if (dots === undefined || dots === null) {
+        dots = descendantsOf(root).filter(function (c) {
+          return /(^|[-_\s])(dot|bullet|pagination-item|indicator)([-_\s]|$)/
+            .test(hayOf(c).toLowerCase());
+        }).length;
+      }
+      lines.push('- CAROUSEL (build this, not a grid): ' +
+        row.allCards.length + ' cards in a horizontal ' +
+        'carousel track, card width ' + cardW + 'px' +
+        (pct !== null ? ' (' + pct + '% of the ' +
+          tgtPx(containerW) + ' section container)' : '') +
+        ', card height ' + cardH + 'px, min-width ' +
+        cardW + 'px on every card (hard floor, cards ' +
+        'never thin, never squeezed to fit the row), ' +
+        'gap ' + (gap === null || gap === undefined
+          ? 'Not Detected' : tgtPx(gap)) +
+        ', cards fully visible ' +
+        (behaviour.cards_visible_fully || visible ||
+          'Not Detected') +
+        ', next card peek ' + (peek ? tgtPx(peek) +
+          ' at the track edge (keep the peek, do not ' +
+          'widen cards to full width)'
+          : 'Not Detected at this width') +
+        ', track overflow-x ' +
+        (behaviour.overflow_x || overflowX ||
+          'Not Detected') +
+        ', scroll-snap-type ' +
+        (behaviour.scroll_snap_type || snapType ||
+          'Not Detected') +
+        ', scroll-snap-align ' +
+        (behaviour.scroll_snap_align || snapAlign ||
+          'Not Detected') +
+        ', arrows ' + arrows + ', dots ' + dots +
+        ' (Measured where shown). Structure: 1 mother ' +
+        'container > heading inside the same mother + ' +
+        '1 carousel track container (row, overflow-x ' +
+        'auto) > ' + row.allCards.length + ' card ' +
+        'containers. Never a Grid container with all ' +
+        'cards as columns. Ready CSS on the track ' +
+        'container Advanced > Custom CSS (add class ' +
+        'pf-carousel-card to each card): `selector { ' +
+        'overflow-x: auto; scroll-snap-type: ' +
+        (behaviour.scroll_snap_type || snapType ||
+          'x mandatory') + '; } selector ' +
+        '.pf-carousel-card { flex: 0 0 ' + cardW +
+        'px; min-width: ' + cardW + 'px; max-width: ' +
+        cardW + 'px; scroll-snap-align: ' +
+        (behaviour.scroll_snap_align || snapAlign ||
+          'start') + '; }` Build order (YouTube craft, ' +
+        'owner order): insert the native Elementor Pro ' +
+        'Carousel / Slides widget FIRST, add the slides ' +
+        'basic (image, title, text, rating per slide), ' +
+        'then use the widget settings fully: slides to ' +
+        'show, gap, arrows, dots, size, margin, padding, ' +
+        'alignment, background, per-corner radius, ' +
+        'responsive per device, exact measured values ' +
+        'above; only THEN, for the named limitation, ' +
+        'paste the ready ' +
+        'CSS into that widget Advanced > Custom CSS ' +
+        'for the design limitation native controls ' +
+        'cannot express (exact card width, min-width ' +
+        'floor, gap, peek, badge bar). Never start ' +
+        'with Custom CSS and never squeeze cards to ' +
+        'fit; only if the Carousel widget still cannot ' +
+        'keep the measured min-width and peek after ' +
+        'that CSS, use the Flexbox scroll-snap track ' +
+        'structure above with the same values and ' +
+        'state the limitation.');
+    }
+
+    /* Review / testimonial anatomy, foreground. */
+    if (row) {
+      var card = row.cards[0];
+      var desc = descendantsOf(card).filter(function (c) {
+        return c.bbox;
+      });
+      var badge = desc.filter(function (c) {
+        return c.bbox.width >= card.bbox.width * 0.6 &&
+          c.bbox.height <= 64 &&
+          c.bbox.y - card.bbox.y <= 40 &&
+          nonTransparent((c.styles || {})
+            ['background-color']);
+      }).sort(function (a, b) {
+        return a.bbox.y - b.bbox.y;
+      })[0];
+      var rating = desc.filter(function (c) {
+        return c.text && /^\s*\d(\.\d)?\s*$/.test(c.text) &&
+          c.bbox.width <= 120;
+      })[0];
+      var starEls = desc.filter(function (c) {
+        return (c.text && /[★☆]/.test(c.text)) ||
+          /star/.test(hayOf(c).toLowerCase());
+      });
+      var reviewish = /review|testimonial/.test(row.hay) ||
+        badge || rating || starEls.length;
+      if (reviewish) {
+        out.review = true;
+        var photo = desc.filter(isImageComp).filter(
+          function (c) {
+            return c.bbox.width >= 80 &&
+              c.bbox.height >= 40;
+          }).sort(function (a, b) {
+            return b.bbox.width * b.bbox.height -
+              a.bbox.width * a.bbox.height;
+          })[0];
+        var dateEl = desc.filter(function (c) {
+          return c.text && c.text.trim().length < 40 &&
+            /(january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{4}|\d{1,2}[\/-]\d{1,2}[\/-]\d{2,4}/i
+              .test(c.text.trim());
+        })[0];
+        var textEl = desc.filter(function (c) {
+          return c.text && c.text.trim().length > 40;
+        }).sort(function (a, b) {
+          return b.text.trim().length -
+            a.text.trim().length;
+        })[0];
+        var nameEl = desc.filter(function (c) {
+          return c.text && c.text.trim().length >= 3 &&
+            c.text.trim().length <= 40 && c !== rating &&
+            c !== dateEl && c !== badge &&
+            !/[★☆]/.test(c.text) &&
+            !/star|rating|badge/.test(
+              hayOf(c).toLowerCase()) &&
+            !/verified|review/i.test(c.text) &&
+            c.bbox.height <= 40;
+        }).sort(function (a, b) {
+          return a.bbox.y - b.bbox.y;
+        })[0];
+        var starCount = null, starSize = null,
+          starColour = null;
+        if (starEls.length) {
+          var starText = starEls.map(function (c) {
+            return c.text || '';
+          }).join('');
+          var glyphs = starText.match(/[★☆]/g);
+          starCount = glyphs ? glyphs.length
+            : starEls.length;
+          var s0 = starEls[0];
+          starSize = (s0.styles || {})['font-size'] ||
+            tgtPx(s0.bbox.height);
+          starColour = (s0.styles || {}).color ||
+            iconPaintOf(s0).fill || 'Not Detected';
+        }
+        var clamp = null, textLines = null;
+        if (textEl) {
+          var tst = textEl.styles || {};
+          clamp = tst['-webkit-line-clamp'] ||
+            tst['line-clamp'] || null;
+          if (clamp === 'none') clamp = null;
+          var lh = parsePxVal(tst['line-height']);
+          textLines = clamp || (lh
+            ? Math.max(1, Math.round(
+                textEl.bbox.height / lh)) : null);
+        }
+        lines.push('- REVIEW CARD anatomy (every card ' +
+          'identical, in this order): ' +
+          (badge
+            ? 'badge bar ' + tgtPx(badge.bbox.width) +
+              ' x ' + tgtPx(badge.bbox.height) +
+              ' high, background ' +
+              ((badge.styles || {})['background-color'] ||
+                'Not Detected') + ', ' +
+              shapeOf(badge.styles, badge.bbox.width,
+                badge.bbox.height) +
+              (badge.bbox.x - card.bbox.x <= 2 &&
+                badge.bbox.y - card.bbox.y <= 2
+                ? ', full-bleed flush to the card top ' +
+                  '(radius top corners only, bottom 0)'
+                : ', inset ' +
+                  tgtPx(badge.bbox.x - card.bbox.x) +
+                  ' left / ' +
+                  tgtPx(badge.bbox.y - card.bbox.y) +
+                  ' top') + '; '
+            : 'badge bar Not Detected in capture (match ' +
+              'the source if it shows one, never invent); ') +
+          (photo
+            ? 'photo box ' + tgtPx(photo.bbox.width) +
+              ' x ' + tgtPx(photo.bbox.height) +
+              ', aspect ' + (photo.bbox.width /
+                photo.bbox.height).toFixed(2) +
+              ' / 1 hard constraint, inset ' +
+              tgtPx(photo.bbox.x - card.bbox.x) +
+              ' left / ' +
+              tgtPx(photo.bbox.y - card.bbox.y) +
+              ' top, ' + shapeOf(photo.styles,
+                photo.bbox.width, photo.bbox.height) +
+              '; '
+            : 'photo Not Detected; ') +
+          'stars ' + (starCount
+            ? starCount + ' at ' + starSize +
+              ', colour ' + starColour
+            : 'Not Detected') +
+          (rating ? ', rating pill "' +
+            rating.text.trim() + '" box ' +
+            tgtPx(rating.bbox.width) + ' x ' +
+            tgtPx(rating.bbox.height) : '') +
+          '; name ' + (nameEl
+            ? '"' + shortText(nameEl.text, 40) +
+              '" font-size ' +
+              ((nameEl.styles || {})['font-size'] ||
+                'Not Detected')
+            : 'Not Detected') +
+          '; date ' + (dateEl
+            ? '"' + shortText(dateEl.text, 40) +
+              '" font-size ' +
+              ((dateEl.styles || {})['font-size'] ||
+                'Not Detected') + ', colour ' +
+              ((dateEl.styles || {}).color ||
+                'Not Detected')
+            : 'Not Detected') +
+          '; review text ' + (textEl
+            ? tgtPx(textEl.bbox.width) + ' wide, ' +
+              (textLines ? textLines + ' line(s)' +
+                (clamp ? ' line-clamp (Measured)' : '')
+                : 'line count Not Detected') +
+              ', font-size ' +
+              ((textEl.styles || {})['font-size'] ||
+                'Not Detected') +
+              ', truncated with ellipsis plus bold ' +
+              'plain-text See More / Read More at the ' +
+              'card corner'
+            : 'Not Detected') +
+          '. Zero default widget margins inside the ' +
+          'card; name/date/text gaps stay at the ' +
+          'measured tight spacing in the detail below.');
+      }
+    }
+
+    /* Icons: hard size cap per icon pattern. */
+    var iconGroups = {};
+    var iconOrder = [];
+    walkParent(root, null, function (c, parent) {
+      if (!isIconComp(c, parent)) return;
+      var st = c.styles || {};
+      var paint = iconPaintOf(c);
+      /* PF7-052 icon chip, never the row: parent counts
+       * as icon container only when chip-sized against
+       * the icon (FAQ row 894x68 was captured as the
+       * container of a 16px icon). */
+      var boxParent = parent && parent !== root &&
+        parent.bbox &&
+        parent.bbox.width <= Math.max(240,
+          c.bbox.width * 4 + 80) &&
+        parent.bbox.height <= Math.max(240,
+          c.bbox.height * 4 + 80) &&
+        (parent.bbox.width !== c.bbox.width ||
+          parent.bbox.height !== c.bbox.height)
+        ? parent : null;
+      var shapeSource = boxParent &&
+        (nonTransparent((boxParent.styles || {})
+          ['background-color']) ||
+          cornerRadius(boxParent.styles || {}, boxParent.bbox))
+        ? boxParent : c;
+      var align = 'Not Detected';
+      if (boxParent) {
+        var leftGap = c.bbox.x - boxParent.bbox.x;
+        var rightGap = (boxParent.bbox.x +
+          boxParent.bbox.width) -
+          (c.bbox.x + c.bbox.width);
+        align = Math.abs(leftGap - rightGap) <= 4
+          ? 'centred in its container'
+          : leftGap < rightGap
+            ? 'left in its container (' +
+              tgtPx(leftGap) + ' from container left)'
+            : 'right in its container (' +
+              tgtPx(rightGap) + ' from container right)';
+      } else if (st['text-align']) {
+        align = 'text-align ' + st['text-align'];
+      }
+      var spec = 'type ' + iconTypeOf(c) +
+        ', displayed box ' + tgtPx(c.bbox.width) +
+        ' x ' + tgtPx(c.bbox.height) +
+        ' HARD CAP (never larger; Icon widget size ' +
+        'setting = ' + tgt(c.bbox.width) + 'px, ' +
+        'max-width ' + tgt(c.bbox.width) +
+        'px, max-height ' + tgt(c.bbox.height) +
+        'px; a huge icon is a defect)' +
+        (boxParent
+          ? ', container/box ' +
+            tgtPx(boxParent.bbox.width) + ' x ' +
+            tgtPx(boxParent.bbox.height) +
+            ', container padding ' +
+            padText(boxParent.styles)
+          : ', no separate container box measured') +
+        ', background ' +
+        (nonTransparent((shapeSource.styles || {})
+          ['background-color'])
+          ? shapeSource.styles['background-color']
+          : 'none measured / transparent') +
+        ', shape ' + shapeOf(shapeSource.styles,
+          shapeSource.bbox.width,
+          shapeSource.bbox.height) +
+        ', fill ' + (paint.fill || 'Not Detected') +
+        ', stroke ' + (paint.stroke || 'Not Detected') +
+        ', stroke-width ' +
+        (paint.strokeWidth || 'Not Detected') +
+        ', icon colour ' +
+        (paint.color || 'Not Detected') +
+        ', position/alignment ' + align;
+      if (!iconGroups[spec]) {
+        iconGroups[spec] = 0;
+        iconOrder.push(spec);
+      }
+      iconGroups[spec]++;
+      if (!out.iconCap) {
+        out.iconCap = tgt(c.bbox.width) + 'x' +
+          tgt(c.bbox.height) + 'px';
+      }
+    });
+    if (iconOrder.length) {
+      out.icon = true;
+      iconOrder.slice(0, 8).forEach(function (spec, i) {
+        lines.push('- ICON ' + (i + 1) + ' spec (x' +
+          iconGroups[spec] + ' in this section): ' +
+          spec + '. Build with the native Icon Box ' +
+          'widget where icon plus title/text form one ' +
+          'card (fewer widgets, YouTube craft): set ' +
+          'the Icon Box icon size setting to the ' +
+          'measured px above, icon padding/background/' +
+          'shape to the container values above, then ' +
+          'title and description spacing measured; ' +
+          'plain Icon widget where the icon stands ' +
+          'alone, Image widget for an image icon, ' +
+          'always at exactly this size; container ' +
+          'background and shape on the container, ' +
+          'Custom CSS only where the native icon ' +
+          'controls cannot express the measured ' +
+          'fill/stroke/shape.');
+      });
+      if (iconOrder.length > 8) {
+        lines.push('- Plus ' + (iconOrder.length - 8) +
+          ' more icon pattern(s) in the detail below, ' +
+          'each under the same hard-cap rule at its ' +
+          'measured box.');
+      }
+    }
+
+    /* Accordion / FAQ structure, foreground. */
+    var acc = accordionItemsOf(root, section, blueprint);
+    if (acc.length >= 2) {
+      out.accordion = true;
+      var first = acc[0];
+      var title = first.title, panel = first.panel;
+      var tst2 = title.styles || {};
+      var titleDesc = descendantsOf(title);
+      var accIcon = titleDesc.filter(function (c) {
+        return isIconComp(c, title) ||
+          /chevron|plus|minus|toggle/.test(
+            hayOf(c).toLowerCase()) ||
+          /^[+＋−-]$/.test(String(c.text || '').trim());
+      })[0];
+      var iconKind = 'Not Detected';
+      if (accIcon) {
+        var itxt = String(accIcon.text || '').trim();
+        iconKind = /^[+＋]$/.test(itxt) ? 'plus (+)'
+          : /^[−-]$/.test(itxt) ? 'minus (-)'
+          : /chevron|angle|caret/.test(
+              hayOf(accIcon).toLowerCase())
+            ? 'chevron'
+            : iconTypeOf(accIcon) + ' icon';
+      } else if (/[+＋]\s*$/.test(String(title.text || ''))) {
+        iconKind = 'plus (+) in the title text';
+      }
+      var openCount = acc.filter(function (a) {
+        var at = a.item.attributes || {};
+        var tt = a.title.attributes || {};
+        return at.open !== undefined ||
+          tt['aria-expanded'] === 'true' ||
+          /\b(open|active|expanded)\b/.test(
+            hayOf(a.item).toLowerCase()) ||
+          (a.panel && a.panel.bbox &&
+            a.panel.bbox.height > 8 &&
+            (a.panel.styles || {}).display !== 'none');
+      }).length;
+      var sortedAcc = acc.slice().sort(function (a, b) {
+        return (a.item.bbox ? a.item.bbox.y : 0) -
+          (b.item.bbox ? b.item.bbox.y : 0);
+      });
+      var accGaps = [];
+      for (var ai = 0; ai + 1 < sortedAcc.length; ai++) {
+        var a0 = sortedAcc[ai].item.bbox;
+        var a1 = sortedAcc[ai + 1].item.bbox;
+        if (a0 && a1) {
+          var ag = a1.y - (a0.y + a0.height);
+          if (ag >= -2 && ag < 200) {
+            accGaps.push(Math.max(0, ag));
+          }
+        }
+      }
+      var iconPos = 'Not Detected';
+      if (accIcon && accIcon.bbox && title.bbox) {
+        iconPos = accIcon.bbox.x + accIcon.bbox.width / 2 >
+          title.bbox.x + title.bbox.width / 2
+          ? 'right end of the title bar'
+          : 'left end of the title bar';
+      }
+      lines.push('- ACCORDION / FAQ (build this, not a ' +
+        'card grid): ' + acc.length + ' items, ' +
+        openCount + ' open at capture, ' +
+        (acc.length - openCount) + ' closed. Title ' +
+        'bar box ' + tgtPx(title.bbox && title.bbox.width) +
+        ' x ' + tgtPx(title.bbox && title.bbox.height) +
+        ', padding (top / right / bottom / left) ' +
+        padText(tst2) + ', background ' +
+        (nonTransparent(tst2['background-color'])
+          ? tst2['background-color']
+          : 'none measured / transparent') +
+        ', ' + shapeOf(tst2, title.bbox &&
+          title.bbox.width, title.bbox &&
+          title.bbox.height) +
+        ', title font-size ' +
+        (tst2['font-size'] || 'Not Detected') +
+        ', weight ' + (tst2['font-weight'] ||
+          'Not Detected') + ', colour ' +
+        (tst2.color || 'Not Detected') +
+        '. Toggle icon: ' + iconKind +
+        (accIcon && accIcon.bbox
+          ? ', size ' + tgtPx(accIcon.bbox.width) +
+            ' x ' + tgtPx(accIcon.bbox.height) +
+            ' hard cap'
+          : ', size Not Detected') +
+        ', position ' + iconPos +
+        '; open state shows the measured open style ' +
+        '(minus / rotated chevron / active title ' +
+        'background where captured, otherwise Not ' +
+        'Detected, check the source), closed state ' +
+        'shows the plus / unrotated chevron. Content ' +
+        'panel ' + (panel && panel.bbox
+          ? 'box ' + tgtPx(panel.bbox.width) + ' x ' +
+            tgtPx(panel.bbox.height) +
+            ', padding ' + padText(panel.styles) +
+            ', background ' +
+            (nonTransparent((panel.styles || {})
+              ['background-color'])
+              ? panel.styles['background-color']
+              : 'none measured / transparent') +
+            ', font-size ' +
+            ((panel.styles || {})['font-size'] ||
+              'Not Detected')
+          : 'Not Detected in the closed capture; ' +
+            'match the source open panel by eye, never ' +
+            'invent') +
+        '. Gap between items ' +
+        (medianNum(accGaps) === null ? 'Not Detected'
+          : tgtPx(medianNum(accGaps))) +
+        '. Route: native Elementor Pro Accordion ' +
+        'widget (Toggle widget where only one open ' +
+        'item behaviour matches), one item per ' +
+        'question with the exact title/content text; ' +
+        'Custom CSS on that widget Advanced > Custom ' +
+        'CSS only where native controls cannot ' +
+        'express the measured title bar radius, icon ' +
+        'shape/size or open/closed colours. Never ' +
+        'build FAQ items as grid cards.');
+    }
+    /* PF7-050 YouTube craft wiring: techniques that sat
+     * only in docs/playbook bullets are now measured,
+     * section-specific BUILD SPEC lines + steps. */
+    out.duplicate = !!(out.carousel || out.review ||
+      out.accordion || row);
+    var absolutes = [];
+    var clipped = [];
+    var entrances = [];
+    var hideOn = [];
+    walkParent(root, null, function (c, parent) {
+      if (!c || c === root || !c.bbox) return;
+      var st = c.styles || {};
+      if (st.position === 'absolute' &&
+          absolutes.length < 4) {
+        absolutes.push(c);
+      }
+      /* PF7-053: overflow hidden only on meaningful
+       * clipped containers/cards with children and a
+       * measured radius or card/container role; never
+       * small text boxes. */
+      if ((st.overflow === 'hidden' ||
+          st['overflow-y'] === 'hidden') &&
+          c.bbox.width >= 200 && c.bbox.height >= 80 &&
+          (c.children || []).length >= 1 &&
+          !/^(p|span|h[1-6]|a|button)$/.test(c.tag || '') &&
+          c.type !== 'paragraph' && c.type !== 'heading' &&
+          c.type !== 'text' &&
+          (cornerRadius(st, c.bbox) &&
+            cornerRadius(st, c.bbox).roundedCount > 0 ||
+           c.type === 'card' || c.type === 'container' ||
+           c.tag === 'section' || c.tag === 'article') &&
+          clipped.length < 3 &&
+          !/carousel|track/.test(hayOf(c).toLowerCase())) {
+        clipped.push(c);
+      }
+      var animName = st['animation-name'];
+      if (animName && animName !== 'none' &&
+          entrances.length < 6) {
+        entrances.push(c);
+      }
+      var resp = c.responsive || {};
+      Object.keys(resp).forEach(function (mode) {
+        var rec = resp[mode] || {};
+        var disp = rec.display ||
+          (rec.styles && rec.styles.display);
+        var vis = rec.visibility ||
+          (rec.styles && rec.styles.visibility);
+        if (disp === 'none' || vis === 'hidden') {
+          hideOn.push({ comp: c, mode: mode });
+        }
+      });
+    });
+    if (absolutes.length) {
+      out.absolute = true;
+      absolutes.forEach(function (c) {
+        var st = c.styles || {};
+        lines.push('- ABSOLUTE decoration (YouTube ' +
+          'craft): ' + (c.type || c.tag || 'element') +
+          (c.text ? ' "' + shortText(c.text, 40) + '"' : '') +
+          ' box ' + tgtPx(c.bbox.width) + ' x ' +
+          tgtPx(c.bbox.height) + ', offset ' +
+          tgtPx(c.bbox.x - root.bbox.x) +
+          ' from section left, ' +
+          tgtPx(c.bbox.y - root.bbox.y) +
+          ' from section top, z-index ' +
+          (st['z-index'] || 'Not Detected') +
+          ', background ' +
+          (nonTransparent(st['background-color'])
+            ? st['background-color']
+            : 'none measured / transparent') +
+          ' (Measured). Build: mother container ' +
+          'position relative, this element Advanced > ' +
+          'Positioning Absolute with horizontal/vertical ' +
+          'orientation offsets at those exact px and ' +
+          'the measured z-index (higher in front, ' +
+          'negative behind); never push it into flow ' +
+          'with margins.');
+      });
+    }
+    if (clipped.length) {
+      out.clipped = true;
+      clipped.forEach(function (c) {
+        lines.push('- OVERFLOW HIDDEN clipping ' +
+          '(YouTube craft): ' +
+          (c.type || c.tag || 'container') + ' box ' +
+          tgtPx(c.bbox.width) + ' x ' +
+          tgtPx(c.bbox.height) + ', ' +
+          shapeOf(c.styles, c.bbox.width, c.bbox.height) +
+          ' (Measured). Set Overflow Hidden on that ' +
+          'container/card in Elementor so the badge ' +
+          'bar, photo and decoration clip inside the ' +
+          'measured radius instead of spilling past ' +
+          'the corners. Carousel track is the ' +
+          'exception: overflow-x auto there, never ' +
+          'hidden.');
+      });
+    }
+    if (entrances.length) {
+      out.entrance = true;
+      var delays = entrances.map(function (c) {
+        return (c.styles || {})['animation-delay'] ||
+          '0s';
+      });
+      var e0 = entrances[0].styles || {};
+      lines.push('- ENTRANCE animation (YouTube ' +
+        'craft, measured only): ' + entrances.length +
+        ' element(s), animation ' +
+        (e0['animation-name'] || 'Not Detected') +
+        ', duration ' +
+        (e0['animation-duration'] || 'Not Detected') +
+        ', delays ' + delays.join(', ') +
+        ' across siblings (stagger where the delays ' +
+        'step, for example 0 / 150 / 300ms), timing ' +
+        (e0['animation-timing-function'] ||
+          'Not Detected') +
+        '. Set Motion Effects entrance animation ' +
+        'with exactly that duration and per-element ' +
+        'delay; never one blanket duration, never ' +
+        'animate elements the capture did not ' +
+        'measure, respect prefers-reduced-motion.');
+    }
+    if (hideOn.length) {
+      out.hideOn = true;
+      hideOn.slice(0, 4).forEach(function (h) {
+        lines.push('- HIDE ON DEVICE (YouTube craft): ' +
+          (h.comp.type || h.comp.tag || 'element') +
+          (h.comp.text
+            ? ' "' + shortText(h.comp.text, 40) + '"'
+            : '') + ' is hidden at ' + h.mode +
+          ' (Measured responsive record). Keep it on ' +
+          'desktop, set Advanced > Responsive Hide On ' +
+          h.mode + ' for that element only; never ' +
+          'delete it and never hide it at a breakpoint ' +
+          'where the capture shows it.');
+      });
+    }
+    return out;
+  }
+
+  /* PF7-050 token + trigger formatting. */
+  function formatDesignToken(key, t) {
+    if (!t || typeof t !== 'object') return str(t);
+    if (key === 'icons') {
+      var bits = [(t.width !== null &&
+        t.width !== undefined ? Math.round(t.width) : '?') +
+        'x' + (t.height !== null &&
+        t.height !== undefined
+          ? Math.round(t.height) : '?') + 'px'];
+      if (t.type) bits.push(t.type);
+      if (nonTransparent(t.background_color)) {
+        bits.push('background ' + t.background_color);
+      }
+      if (t.shape) bits.push('shape ' + t.shape);
+      if (Array.isArray(t.radius) && t.radius.length) {
+        bits.push('radius TL/TR/BR/BL ' +
+          t.radius.map(function (v) {
+            return capRadiusVal(v, t.width, t.height);
+          }).join(' / '));
+      }
+      if (t.fill) bits.push('fill ' + t.fill);
+      if (t.stroke) bits.push('stroke ' + t.stroke);
+      if (t.stroke_width) {
+        bits.push('stroke-width ' + t.stroke_width);
+      }
+      if (t.color) bits.push('colour ' + t.color);
+      return bits.join(', ');
+    }
+    if (key === 'buttons') {
+      var typo = t.typography || {};
+      var bbits = [];
+      if (Array.isArray(t.padding) && t.padding.length) {
+        bbits.push('padding ' + t.padding.map(
+          function (v) { return v + 'px'; })
+          .join(' / '));
+      }
+      if (Array.isArray(t.radius) && t.radius.length) {
+        bbits.push('radius TL/TR/BR/BL ' +
+          t.radius.map(function (v) {
+            return capRadiusVal(v,
+              t.sample_dimensions &&
+                t.sample_dimensions.width,
+              t.sample_dimensions &&
+                t.sample_dimensions.height);
+          }).join(' / '));
+      }
+      if (t.background_color) {
+        bbits.push('background ' + t.background_color);
+      }
+      if (t.color) bbits.push('text colour ' + t.color);
+      if (typo.font_size) {
+        bbits.push('font-size ' + typo.font_size);
+      }
+      if (typo.font_weight) {
+        bbits.push('weight ' + typo.font_weight);
+      }
+      if (t.sample_dimensions &&
+          t.sample_dimensions.width) {
+        bbits.push('sample box ' +
+          Math.round(t.sample_dimensions.width) + 'x' +
+          Math.round(t.sample_dimensions.height || 0) +
+          'px');
+      }
+      return bbits.length ? bbits.join(', ')
+        : readableValue(t);
+    }
+    if (key === 'radius' || key === 'radii') {
+      if (Array.isArray(t.corners) && t.corners.length) {
+        return 'radius TL/TR/BR/BL ' +
+          t.corners.map(normalizeRadiusVal).join(' / ') +
+          (t.asymmetric ? ' (asymmetric)' : '');
+      }
+      return str(t.value || t.value_px || t.name || t);
+    }
+    if (key === 'widths') {
+      return (t.kind ? t.kind + ' ' : '') +
+        (t.value_px !== null && t.value_px !== undefined
+          ? Math.round(t.value_px) + 'px'
+          : str(t.value || t.name || t));
+    }
+    if (key === 'shadows') {
+      return 'shadow ' + str(t.value || t.name || t);
+    }
+    if (Array.isArray(t.value)) {
+      return t.value.join(' / ');
+    }
+    return str(t.value !== undefined && t.value !== null
+      ? t.value
+      : t.value_px !== undefined && t.value_px !== null
+        ? t.value_px + 'px'
+        : t.name || t);
+  }
+  function formatTrigger(trigger) {
+    if (!trigger) return 'Not Detected';
+    if (typeof trigger !== 'object') return str(trigger);
+    var bits = [];
+    if (trigger.label) {
+      bits.push('"' + shortText(trigger.label, 60) + '"');
+    }
+    if (trigger.tag) bits.push('tag ' + trigger.tag);
+    if (Array.isArray(trigger.class_names) &&
+        trigger.class_names.length) {
+      bits.push('class ' +
+        trigger.class_names.slice(0, 4).join(' '));
+    }
+    if (trigger.selector_evidence) {
+      bits.push('selector ' +
+        shortText(trigger.selector_evidence, 80));
+    }
+    if (trigger.component_id) {
+      bits.push('component ' + trigger.component_id);
+    }
+    return bits.length ? bits.join(', ')
+      : readableValue(trigger);
+  }
+
+  var currentModel = null;
+  function buildSpecLines(mapped, blueprint) {
     var section = (mapped && mapped.section) || {};
     var root = section.root || {};
     var rst = root.styles || {};
@@ -2679,7 +3957,12 @@
     lines.push('## BUILD SPEC (read first, build exactly ' +
       'these values; full detail follows below)');
     lines.push(STRICT_RULE_LINE);
-    lines.push('- Section: ' +
+    lines.push('- Section (section-by-section build: this ' +
+      'section is self-contained, build it alone from ' +
+      'this BUILD SPEC and its detail below, finish and ' +
+      'verify it before the next section; the page is ' +
+      'never built as one layer and page totals are ' +
+      'reference only, never a build instruction): ' +
       (section.suggested_name || section.type || 'section') +
       ' (' + (section.type || 'section') + ')' +
       (frame && frame.applies
@@ -2692,19 +3975,68 @@
       'padding-bottom', 'padding-left'].map(function (k) {
         return styleTgtPx(rst[k]);
       }).join(' / ');
-    lines.push('- Container: width ' +
-      tgtPx(root.bbox && root.bbox.width) + ', height ' +
+    /* PF7-051 frame arithmetic: on the 1140 frame the
+     * container CONTENT width is 1140; total width incl.
+     * padding may exceed it and must be stated as such,
+     * columns + gap must equal the content width. */
+    var padL = parsePxVal(rst['padding-left']) || 0;
+    var padR = parsePxVal(rst['padding-right']) || 0;
+    var frameContentW = (frame && frame.applies)
+      ? 1140 : null;
+    /* PF7-053 coherent frame math: content width +
+     * scaled left/right padding = total width =
+     * container max-width to set. One math, stated
+     * once, builder never chooses between 1140/1193. */
+    var padLTgt = tgt(padL) || 0;
+    var padRTgt = tgt(padR) || 0;
+    var containerTotalW = frameContentW
+      ? frameContentW + padLTgt + padRTgt
+      : tgt(root.bbox && root.bbox.width);
+    var contentW = frameContentW ||
+      (containerTotalW !== null
+        ? containerTotalW - padLTgt - padRTgt : null);
+    lines.push('- Container: ' +
+      ('content width ' + contentW + 'px + padding ' +
+        padLTgt + 'px left + ' + padRTgt +
+        'px right = total width ' + containerTotalW +
+        'px; set container max-width ' +
+        containerTotalW + 'px and content width ' +
+        contentW + 'px (one coherent frame math, ' +
+        'column widths plus gap equal the content ' +
+        'width), height ') +
       tgtPx(root.bbox && root.bbox.height) +
       ', padding (top / right / bottom / left) ' + pad +
       ', background ' +
       (rst['background-color'] || 'Not Detected') +
       (rst['max-width'] && rst['max-width'] !== 'none'
-        ? ', max-width ' + styleTgtPx(rst['max-width'])
-        : '') + ', ' +
-      radiusInstruction(cornerRadius(rst)) + '.');
-    var grid = cardGridOf(root);
+        ? ', source max-width ' +
+          styleTgtPx(rst['max-width']) +
+          ' (evidence only; set the coherent total ' +
+          'above)'
+        : '') + ', direction ' +
+      (rst['flex-direction'] || 'Not Detected') +
+      ', justify-content ' +
+      (rst['justify-content'] || 'Not Detected') +
+      ', align-items ' +
+      (rst['align-items'] || 'Not Detected') +
+      ', gap ' + (rst.gap || rst['row-gap'] ||
+        'Not Detected') +
+      ' (container direction/justify/align are ' +
+      'measured settings: vertical stacks top to ' +
+      'bottom, horizontal left to right, justify ' +
+      'plus align together centre both axes, ' +
+      'align-self overrides one child), ' +
+      radiusInstruction(cornerRadius(rst, root.bbox)) + '.');
+    var fg = foregroundSpec(mapped, blueprint, tgt, tgtPx);
+    var grid = (fg.carousel || fg.accordion)
+      ? null : cardGridOf(root);
     var cand = grid ? null : twoColumnCandidates(root)[0];
-    if (grid) {
+    if (fg.carousel || fg.accordion) {
+      /* PF7-050: carousel/accordion structure lines are in
+       * the foreground spec below; a card-grid tree here
+       * squeezed carousel cards thin and erased the
+       * accordion design, so it is not emitted. */
+    } else if (grid) {
       var headingAbove = null;
       walk(root, function (c) {
         if (!c || !c.bbox) return;
@@ -2759,12 +4091,34 @@
         'taller accordion-style with the full text, ' +
         'click again collapses.');
     } else if (cand) {
+      var colA = tgt(cand.a.bbox.width);
+      var colB = tgt(cand.b.bbox.width);
+      var colGap = tgt(cand.gap);
+      if (frameContentW && colA !== null &&
+          colB !== null && colGap !== null) {
+        /* Normalise rounding so columns + gap exactly
+         * equal the 1140 content width. */
+        colB = frameContentW - colA - colGap;
+        if (colB <= 0) {
+          colA = Math.round(frameContentW *
+            cand.a.bbox.width /
+            (cand.a.bbox.width + cand.b.bbox.width +
+             cand.gap));
+          colB = frameContentW - colA - colGap;
+        }
+      }
       lines.push('- Columns: column 1 (' +
-        columnKind(cand.a) + ') ' + tgtPx(cand.a.bbox.width) +
-        ' wide, column gap ' + tgtPx(cand.gap) +
-        ', column 2 (' + columnKind(cand.b) + ') ' +
-        tgtPx(cand.b.bbox.width) +
-        ' wide. Set these exact widths and gap; never ' +
+        columnKind(cand.a) + ') ' + colA +
+        'px wide, column gap ' + colGap +
+        'px, column 2 (' + columnKind(cand.b) + ') ' +
+        colB +
+        'px wide' +
+        (frameContentW
+          ? ' (column 1 + gap + column 2 = ' +
+            (colA + colGap + colB) +
+            'px = 1140px content width)'
+          : '') +
+        '. Set these exact widths and gap; never ' +
         'default 50/50, never collapse the gap.');
       lines.push('- Container tree (exact, total 3 ' +
         'containers): 1 mother container (row) > 2 ' +
@@ -2781,6 +4135,211 @@
         'directly inside it, no child containers, no ' +
         'wrapper container.');
     }
+    fg.lines.forEach(function (l) { lines.push(l); });
+    /* PF7-051 UX laws: prompt carries only the laws
+     * applicable to THIS section, one line, no bloat.
+     * All 20 owner laws are recorded in
+     * docs/decision-playbook.md with where each applies. */
+    var uxLaws = ['Proximity (near = one group, far gap ' +
+      '= boundary)', 'Common Region (shared background/' +
+      'border = one group)', 'Praegnanz + Occam ' +
+      '(simplest lightest structure that fits)'];
+    if (fg.carousel || grid) {
+      uxLaws.push('Similarity (same size/style cards = ' +
+        'one card group)');
+    }
+    if (fg.accordion) {
+      uxLaws.push('Progressive Disclosure (title bars ' +
+        'with hidden panels = accordion pattern)');
+    }
+    if (fg.icon || fg.review) {
+      uxLaws.push('Von Restorff (distinct icon/badge/' +
+        'rating stays distinct, never flattened)');
+    }
+    uxLaws.push('Serial Position (heading first, CTA ' +
+      'and verify last)', 'Cognitive Load (this section ' +
+      'only, one decision at a time)');
+    lines.push('- UX laws applicable to this section ' +
+      '(evidence, not decoration): ' +
+      uxLaws.join('; ') + '.');
+    /* PF7-053 background image layers: hero design
+     * often lives in background-image, not an img tag.
+     * State layers/url/size/position/repeat in BUILD
+     * SPEC; Images none only when truly none. */
+    var bgLayers = [];
+    walk(root, function (c) {
+      if (bgLayers.length >= 6 || !c.bbox) return;
+      var cst = c.styles || {};
+      var parts = [];
+      if (cst['background-image'] &&
+          cst['background-image'] !== 'none') {
+        parts.push(cst['background-image']);
+      }
+      /* PF7-055: captured background layer records and
+       * pseudo layers carry the url layer when the
+       * computed style only shows the gradient. */
+      ((c.background && c.background.layers) || [])
+        .forEach(function (l) {
+          if (l && l.image && l.image !== 'none' &&
+              parts.join(' ').indexOf(l.image) === -1) {
+            parts.push(l.image);
+          }
+        });
+      ['before', 'after'].forEach(function (which) {
+        var ps = c.pseudo && c.pseudo[which] &&
+          c.pseudo[which].styles;
+        var pbg = ps && ps['background-image'];
+        if (pbg && pbg !== 'none' &&
+            parts.join(' ').indexOf(pbg) === -1) {
+          parts.push(pbg);
+        }
+      });
+      if (!parts.length) return;
+      if (c !== root && c.bbox.width < 200 &&
+          !/url\(/.test(parts.join(' '))) return;
+      bgLayers.push({ comp: c, bg: parts.join(', '),
+        st: cst });
+    });
+    bgLayers.forEach(function (L, i) {
+      var urls = [];
+      var re = /url\((?:"([^"]+)"|'([^']+)'|([^)]+))\)/g;
+      var m;
+      while ((m = re.exec(L.bg)) !== null) {
+        urls.push(m[1] || m[2] || m[3]);
+      }
+      var gradient = /gradient\(/.test(L.bg)
+        ? ' gradient layer measured (static unless ' +
+          'animation measured, never invent movement)'
+        : '';
+      lines.push('- BACKGROUND IMAGE ' + (i + 1) +
+        ' (build this, it is part of the design): on ' +
+        (L.comp === root ? 'section container'
+          : (L.comp.type || L.comp.tag || 'container') +
+            ' box ' + tgtPx(L.comp.bbox.width) + ' x ' +
+            tgtPx(L.comp.bbox.height)) +
+        ', layers ' + shortText(L.bg, 600) +
+        (urls.length ? ', image url ' + urls.join(', ')
+          : ', no url layer (gradient/colour only)') +
+        gradient + ', background-size ' +
+        (L.st['background-size'] || 'auto') +
+        ', background-position ' +
+        (L.st['background-position'] || 'center') +
+        ', background-repeat ' +
+        (L.st['background-repeat'] || 'no-repeat') +
+        ', background-color ' +
+        (L.st['background-color'] ||
+          'none measured / transparent') +
+        '. Route: container Background settings first ' +
+        '(image, size cover/contain as measured, ' +
+        'position, repeat, overlay colour/opacity); ' +
+        'Custom CSS only at a named limitation ' +
+        '(multi-layer blend/clip) in that container ' +
+        'Advanced > Custom CSS, selector-scoped. ' +
+        'Never drop the background and never replace ' +
+        'it with a plain colour.');
+    });
+    /* PF7-053 form structure: fields are form fields,
+     * never buttons; form title is form heading, never
+     * a loose paragraph. */
+    var formComps = collect(root, function (c) {
+      return c.tag === 'form' || c.type === 'form' ||
+        (c.form && Array.isArray(c.form.fields));
+    });
+    var formTexts = {};
+    formComps.forEach(function (fc, fi) {
+      var form = fc.form || {};
+      var fields = form.fields || [];
+      var title = form.title || form.name ||
+        form.heading || '';
+      if (title) formTexts[String(title).trim()] = true;
+      fields.forEach(function (f) {
+        [f.label, f.placeholder].forEach(function (t) {
+          if (t) formTexts[String(t).trim()] = true;
+        });
+      });
+      /* PF7-055 submit association: nearest button
+       * after the fields inside/near the form is the
+       * submit when capture missed it (type=button or
+       * button outside the form element). */
+      if (!form.submit_text && fc.bbox) {
+        var btns = collect(root, function (c) {
+          return (c.tag === 'button' ||
+            c.type === 'button') && c.bbox &&
+            String(c.text || '').trim();
+        }).filter(function (c) {
+          return c.bbox.y >= fc.bbox.y &&
+            c.bbox.y <= fc.bbox.y + fc.bbox.height + 160 &&
+            Math.abs(c.bbox.x - fc.bbox.x) <
+              Math.max(320, fc.bbox.width);
+        }).sort(function (a, b) {
+          return Math.abs(a.bbox.y -
+            (fc.bbox.y + fc.bbox.height)) -
+            Math.abs(b.bbox.y -
+              (fc.bbox.y + fc.bbox.height));
+        });
+        if (btns.length) {
+          form = Object.assign({}, form, {
+            submit_text: String(btns[0].text).trim(),
+            submit_bbox: form.submit_bbox || {
+              width: btns[0].bbox.width,
+              height: btns[0].bbox.height }
+          });
+        }
+      }
+      if (form.submit_text) {
+        formTexts[String(form.submit_text).trim()] = true;
+      }
+      var fieldLines = fields.map(function (f, idx) {
+        return 'field ' + (idx + 1) + ': type ' +
+          (f.type || f.tag || 'text') + ', label "' +
+          (f.label || '') + '", placeholder "' +
+          (f.placeholder || '') + '", box ' +
+          (f.bbox ? tgtPx(f.bbox.width) + ' x ' +
+            tgtPx(f.bbox.height) : 'Not Detected') +
+          (f.width_percent
+            ? ' (' + f.width_percent + '% of form)' : '') +
+          (f.required ? ', required' : '');
+      });
+      lines.push('- FORM ' + (fi + 1) +
+        ' (build as a form, not loose widgets): form ' +
+        'box ' + tgtPx(fc.bbox && fc.bbox.width) +
+        ' x ' + tgtPx(fc.bbox && fc.bbox.height) +
+        (title ? ', form title "' + title + '"' : '') +
+        ', ' + fields.length + ' field(s): ' +
+        (fieldLines.length ? fieldLines.join('; ')
+          : 'field structure Not Detected in capture, ' +
+            'check source form before building') +
+        '; submit button "' +
+        (form.submit_text || 'Not Detected') + '"' +
+        (form.submit_bbox
+          ? ' box ' + tgtPx(form.submit_bbox.width) +
+            ' x ' + tgtPx(form.submit_bbox.height)
+          : '') +
+        (form.layout
+          ? '; layout ' + (form.layout.arrangement || '') +
+            ', column gap ' +
+            (form.layout.column_gap_px === null ||
+             form.layout.column_gap_px === undefined
+              ? 'Not Detected'
+              : tgtPx(form.layout.column_gap_px)) +
+            ', row gap ' +
+            (form.layout.row_gap_px === null ||
+             form.layout.row_gap_px === undefined
+              ? 'Not Detected'
+              : tgtPx(form.layout.row_gap_px)) +
+            ', surface ' +
+            ((form.layout.surface || {}).kind || 'bare')
+          : '') +
+        '. Route: native Form widget first, fields ' +
+        'basic in measured order, then settings fully ' +
+        '(field width, label, placeholder, gap, ' +
+        'padding, typography, background, per-corner ' +
+        'radius, submit size/colour, responsive per ' +
+        'device); Custom CSS only at a named ' +
+        'limitation. Never build a field as a Button ' +
+        'widget and never the form title as a loose ' +
+        'paragraph.');
+    });
     var images = collect(root, function (c) {
       return isImageComp(c) && c.bbox &&
         c.bbox.width > 0 && c.bbox.height > 0;
@@ -2793,8 +4352,14 @@
     });
     var specImages = (mainImages.length ? mainImages
       : images).slice(0, 6);
-    if (!specImages.length) {
-      lines.push('- Images: none measured in this section.');
+    if (!specImages.length && !bgLayers.length) {
+      lines.push('- Images: none measured in this ' +
+        'section (no img element and no background-' +
+        'image layer captured).');
+    } else if (!specImages.length && bgLayers.length) {
+      lines.push('- Images: no img element measured; ' +
+        'the visual is the BACKGROUND IMAGE layer ' +
+        'above, build that.');
     }
     specImages.forEach(function (img, i) {
       var st = img.styles || {};
@@ -2817,16 +4382,23 @@
           'verify against source)') +
         ', object-position ' +
         (st['object-position'] || 'center') +
-        ', ' + radiusInstruction(cornerRadius(st)) +
-        '. Paste into the Image widget Advanced > ' +
-        'Custom CSS exactly: `selector img { width: ' +
+        ', ' + radiusInstruction(cornerRadius(st, img.bbox)) +
+        '. Order: insert the Image widget, place the ' +
+        'image first, set this box through the Image ' +
+        'settings (width, max-width, height, object-fit, ' +
+        'object-position, alignment, margin, padding, ' +
+        'background, per-corner radius, responsive per ' +
+        'device); only for the remaining named limitation ' +
+        '(aspect-ratio lock / max-height) paste into the ' +
+        'Image widget Advanced > Custom CSS exactly: ' +
+        '`selector img { width: ' +
         'min(' + tw + 'px, 100%); max-width: ' + tw +
         'px; height: auto; max-height: ' + th +
         'px; aspect-ratio: ' + aspect + ' / 1; ' +
         'object-fit: ' + fit + '; object-position: ' +
         (st['object-position'] || 'center') +
         '; border-radius: ' +
-        ((cornerRadius(st) || {}).css || '0px 0px 0px 0px') +
+        ((cornerRadius(st, img.bbox) || {}).css || '0px 0px 0px 0px') +
         '; display: block; }` This locks the aspect; ' +
         'never stretch taller or wider.');
     });
@@ -2837,13 +4409,36 @@
         'detail below, each with its own measured box.');
     }
     var seenText = {};
+    /* PF7-051: H1 text often sits in child spans/text
+     * editors with empty comp.text; join descendant
+     * text so the heading line is not dropped. */
+    function textOfComp(c) {
+      var parts = [];
+      (function collect(node, depth) {
+        if (!node || depth > 6) return;
+        var t = String(node.text || '')
+          .replace(/\s+/g, ' ').trim();
+        if (t && parts.indexOf(t) === -1) parts.push(t);
+        (node.children || []).forEach(function (k) {
+          collect(k, depth + 1);
+        });
+      })(c, 0);
+      return parts.join(' ');
+    }
     function firstOf(pred, max) {
       var out = [];
       walk(root, function (c) {
         if (out.length >= max || !pred(c)) return;
-        var t = shortText(c.text, 80);
+        var t = shortText(textOfComp(c), 80);
         if (!t || seenText[t]) return;
+        /* PF7-053: form title/field/submit text belongs
+         * to the FORM line, never paragraph/button. */
+        if (!/^h[1-6]$/.test(c.tag || '') &&
+            c.type !== 'heading' && formTexts[t]) return;
+        if (c.tag === 'input' || c.tag === 'select' ||
+            c.tag === 'textarea') return;
         seenText[t] = true;
+        c.__pfText = t;
         out.push(c);
       });
       return out;
@@ -2854,7 +4449,8 @@
     }, 2).forEach(function (h) {
       var st = h.styles || {};
       lines.push('- Heading (' + (h.tag || 'heading') +
-        '): "' + shortText(h.text, 80) + '", font-size ' +
+        '): "' + (h.__pfText || shortText(h.text, 80)) +
+        '", font-size ' +
         styleTgtPx(st['font-size']) + ', weight ' +
         (st['font-weight'] || 'Not Detected') +
         ', colour ' + (st.color || 'Not Detected') +
@@ -2868,7 +4464,8 @@
     }, 2).forEach(function (p) {
       var st = p.styles || {};
       lines.push('- Paragraph: "' +
-        shortText(p.text, 80) + '", font-size ' +
+        (p.__pfText || shortText(p.text, 80)) +
+        '", font-size ' +
         styleTgtPx(st['font-size']) + ', colour ' +
         (st.color || 'Not Detected') + ', align ' +
         (st['text-align'] || 'Not Detected') +
@@ -2883,21 +4480,22 @@
             .join(' ').toLowerCase()));
     }, 2).forEach(function (b) {
       var st = b.styles || {};
-      lines.push('- Button: "' + shortText(b.text, 60) +
+      lines.push('- Button: "' +
+        (b.__pfText || shortText(b.text, 60)) +
         '", box ' + tgtPx(b.bbox && b.bbox.width) + ' x ' +
         tgtPx(b.bbox && b.bbox.height) +
         ', background ' +
         (st['background-color'] || 'Not Detected') +
         ', text colour ' + (st.color || 'Not Detected') +
         ', font-size ' + styleTgtPx(st['font-size']) +
-        ', ' + radiusInstruction(cornerRadius(st)) +
+        ', ' + radiusInstruction(cornerRadius(st, b.bbox)) +
         '. Keep this measured size, never stretch full ' +
         'width unless measured full width.');
     });
     var radiusEls = [];
     walk(root, function (c) {
       if (!c || c === root || !c.bbox || radiusEls.length >= 6) return;
-      var cr = cornerRadius(c.styles || {});
+      var cr = cornerRadius(c.styles || {}, c.bbox);
       if (!cr || (!cr.asymmetric && !cr.strip)) return;
       var hay = ((c.class_names || []).join(' ') + ' ' +
         (c.type || '')).toLowerCase();
@@ -2926,14 +4524,55 @@
     lines.push('**MANDATORY BUILD STEPS (take your time, ' +
       'follow each step in order, tick each step when ' +
       'done, skip none, do not start the next section ' +
-      'until every step is ticked):**');
+      'until every step is ticked). WIDGET ORDER for ' +
+      'EVERY widget, no exceptions: (1) insert the native ' +
+      'widget first, place content basic; (2) Elementor ' +
+      'settings fully, size, margin, padding, gap, ' +
+      'alignment, typography, background, per-corner ' +
+      'radius, responsive per device, exact measured ' +
+      'values; (3) Custom CSS only at a named limitation ' +
+      'the settings cannot reach, in that widget or ' +
+      'container Advanced > Custom CSS, rewritten from ' +
+      'the source, selector-scoped:**');
     lines.push('- [ ] STEP 1: Read the BUILD SPEC above ' +
       'completely before touching Elementor.');
     lines.push('- [ ] STEP 2: Create ONE mother container ' +
       'only, at the exact container width, padding and ' +
-      'background in the BUILD SPEC. No wrapper ' +
+      'background in the BUILD SPEC. Set its direction, ' +
+      'justify-content, align-items and gap to the ' +
+      'measured BUILD SPEC container values before ' +
+      'adding children (direction first, then justify ' +
+      'and align together; align-self only for a ' +
+      'measured single-child override). No wrapper ' +
       'container inside it.');
-    lines.push('- [ ] STEP 3: If the BUILD SPEC tree says ' +
+    lines.push('- [ ] STEP 3: ' +
+      (fg.carousel
+        ? 'CAROUSEL section: insert the native ' +
+          'Carousel / Slides widget FIRST, add slides ' +
+          'basic, then use the widget settings fully: ' +
+          'slides to show, gap, arrows, dots, size, ' +
+          'margin, padding, alignment, background, ' +
+          'per-corner radius, responsive per device, exact ' +
+          'measured values; only then, for the named ' +
+          'limitation the settings cannot reach, Advanced ' +
+          '> Custom CSS on that widget for ' +
+          'the card min-width ' + fg.carouselCardW +
+          'px, gap and peek limitation exactly as the ' +
+          'CAROUSEL line states, never a grid of all ' +
+          'cards. '
+        : '') +
+      (fg.accordion
+        ? 'ACCORDION section: build the native ' +
+          'Accordion/Toggle widget exactly as the ' +
+          'ACCORDION line states: insert the widget ' +
+          'first with the items basic, then settings fully ' +
+          '(item count, title bar, toggle icon, ' +
+          'open/closed style, item gap, padding, margin, ' +
+          'background, per-corner radius, typography, ' +
+          'responsive per device); Custom CSS only at a ' +
+          'named limitation. Never grid cards. '
+        : '') +
+      'If the BUILD SPEC tree says ' +
       'card grid, add the heading directly inside the ' +
       'parent first (no heading container), then ONE ' +
       'Grid container directly inside the parent and ' +
@@ -2947,21 +4586,82 @@
       'their widths and the column gap to the exact ' +
       'BUILD SPEC values. Total containers = 3, never 4. ' +
       'If total 1, add no child containers.');
-    lines.push('- [ ] STEP 4: Build heading, paragraph ' +
-      'and button with native widgets at the exact ' +
-      'font size, colour, alignment and box size in ' +
-      'the BUILD SPEC.');
-    lines.push('- [ ] STEP 5: Build each image box at ' +
-      'the exact BUILD SPEC size and paste its ready ' +
-      'CSS exactly as given, so width, max-width, ' +
-      'max-height and aspect-ratio stay locked.');
+    lines.push('- [ ] STEP 4: Insert heading, paragraph ' +
+      'and button native widgets FIRST and place the ' +
+      'text and label basic, then use the settings fully ' +
+      'at the exact measured values in the BUILD SPEC: ' +
+      'size, margin, padding, gap, alignment, typography ' +
+      '(font size, weight, line height, colour), ' +
+      'background, per-corner radius, responsive per ' +
+      'device. Custom CSS only where a named limitation ' +
+      'stops the settings reaching the design.' +
+      (fg.icon
+        ? ' Icons same order: insert the Icon / Icon Box ' +
+          'widget first, place the icon basic, then ' +
+          'settings fully at its ICON spec hard cap ' +
+          '(first icon ' + fg.iconCap + '): Icon widget ' +
+          'size setting equals the measured px, margin, ' +
+          'padding, alignment, container ' +
+          'background/shape, per-corner radius, fill/stroke ' +
+          'exact, responsive per device; Custom CSS only ' +
+          'at a named limitation; never let an icon render ' +
+          'huge.'
+        : '') +
+      (fg.review
+        ? ' Build each review card in the REVIEW CARD ' +
+          'anatomy order (badge bar, photo aspect, ' +
+          'stars/rating, name, date, truncated text).'
+        : ''));
+    lines.push('- [ ] STEP 5: Images same order: insert ' +
+      'the Image widget and place the image FIRST, then ' +
+      'set the exact BUILD SPEC box through the Image ' +
+      'settings fully: width, max-width, height, ' +
+      'object-fit, object-position, alignment, margin, ' +
+      'padding, background, per-corner radius, responsive ' +
+      'per device. Only when the settings cannot hold the ' +
+      'design (named limitation: aspect-ratio lock / ' +
+      'max-height) paste the ready CSS exactly as given ' +
+      'into that Image widget Advanced > Custom CSS, so ' +
+      'width, max-width, max-height and aspect-ratio stay ' +
+      'locked.');
     lines.push('- [ ] STEP 6: Build every remaining ' +
       'element in the measured order in the full detail ' +
-      'below, exact values, nothing skipped. For every ' +
+      'below, exact values, nothing skipped, each one in ' +
+      'the same widget order: native widget and content ' +
+      'basic first, settings fully (size, margin, ' +
+      'padding, gap, alignment, typography, background, ' +
+      'per-corner radius, responsive per device), Custom ' +
+      'CSS only at its named limitation. For every ' +
       'element run the RADIUS JUSTIFY CHECK against the ' +
       'reference: radius on all four corners, two ' +
       'corners, one corner, or none? Build exactly the ' +
-      'measured pattern stated for that element. Never ' +
+      'measured pattern stated for that element.' +
+      (fg.duplicate
+        ? ' Duplicate reuse (YouTube craft): finish ' +
+          'the first card/item completely, then ' +
+          'duplicate it for the rest and change only ' +
+          'image and text; paste style only with a ' +
+          'background check, CSS IDs are never copied ' +
+          'by duplicate and stay unique.'
+        : '') +
+      (fg.absolute
+        ? ' Absolute decorations: relative mother, ' +
+          'Advanced Positioning offsets and z-index ' +
+          'exactly as the ABSOLUTE lines state.'
+        : '') +
+      (fg.clipped
+        ? ' Set Overflow Hidden on the measured ' +
+          'clipped container/card so content clips ' +
+          'inside its radius.'
+        : '') +
+      (fg.carousel
+        ? ' Carousel cards keep min-width ' +
+          fg.carouselCardW + 'px (flex 0 0 ' +
+          fg.carouselCardW + 'px) at every breakpoint ' +
+          'unless a per-device value states otherwise; ' +
+          'thin squeezed cards are a defect.'
+        : '') +
+      ' Never ' +
       'apply a top-only pattern by blanket rule when ' +
       'the reference differs; the pattern is a detection ' +
       'result, not an assumption.');
@@ -2971,7 +4671,20 @@
       'timing per element from its measured CSS: 300ms ' +
       'where the reference uses 300ms, 500ms where it ' +
       'uses 500ms, measured easing as stated, never one ' +
-      'blanket duration for everything.');
+      'blanket duration for everything.' +
+      (fg.entrance
+        ? ' Entrance animation: Motion Effects with ' +
+          'the measured duration and staggered ' +
+          'per-element delay from the ENTRANCE line.'
+        : '') +
+      (fg.hideOn
+        ? ' Hide on device: Advanced > Responsive ' +
+          'Hide On for the measured element/device ' +
+          'only, never delete the element.'
+        : '') +
+      ' Responsive edits inherit downward: override ' +
+      'only what changes at Tablet (1024), then ' +
+      'Mobile (767).');
     lines.push('- [ ] STEP 8: Rewrite content for the ' +
       'target brand and search the built section for ' +
       'every REPLACE token; zero matches required.');
@@ -2979,15 +4692,40 @@
       'step): compare the built section against every ' +
       'BUILD SPEC value one by one: container, columns, ' +
       'gap, image box and aspect, heading, paragraph, ' +
-      'button, colours, and the radius pattern on every ' +
+      'button, colours, ' +
+      (fg.carousel
+        ? 'carousel card width/min-width/gap/peek/' +
+          'visible count/arrows/dots, '
+        : '') +
+      (fg.review
+        ? 'review badge bar/photo aspect/stars/name/' +
+          'date/text lines, '
+        : '') +
+      (fg.icon
+        ? 'every icon rendered size against its hard ' +
+          'cap (measure the built icon box; larger ' +
+          'than the cap means redo), icon container ' +
+          'background/shape and fill/stroke, '
+        : '') +
+      (fg.accordion
+        ? 'accordion item count/title bar/toggle ' +
+          'icon/open and closed style/content ' +
+          'padding/item gap, '
+        : '') +
+      'and the radius pattern on every ' +
       'element (all four corners, two, one, or none, ' +
       'exactly as measured in the reference). Any ' +
       'mismatch means redo that part until it matches ' +
       'exactly. Only then tick this step; the section ' +
       'is not done before that.');
     lines.push('- Standing rules (stated once here): ' +
-      'native Elementor/Pro settings first, scoped ' +
-      'Custom CSS only at a measured gap, never the ' +
+      'every widget in the same order, native widget and ' +
+      'content basic first, Elementor settings fully ' +
+      '(size, margin, padding, gap, alignment, ' +
+      'typography, background, per-corner radius, ' +
+      'responsive per device), scoped Custom CSS only at ' +
+      'a named limitation the settings cannot reach, ' +
+      'never the ' +
       'HTML widget, content editable in native fields, ' +
       'exactly one H1 on the page, design copied ' +
       'exactly and content rewritten for the target ' +
@@ -3009,7 +4747,26 @@
       'margin or Grid margin-top. Long card text: bold ' +
       'plain-text See More / Read More at the card ' +
       'corner, click expands that card taller ' +
-      'accordion-style.');
+      'accordion-style. Section-by-section is the ' +
+      'primary build structure: each section ' +
+      'self-contained with its own BUILD SPEC, ' +
+      'container tree and measured values, per-device ' +
+      'values inside the section (tablet 1024, mobile ' +
+      '767, inactive defaults 880/1200/1366/2400 ' +
+      'retained); page layer totals are reference ' +
+      'only, never build the homepage as one layer, ' +
+      'never flatten sections into one layer.');
+    /* PF7-052 Atomic mixer + 30 video techniques +
+     * visual working method, per section. */
+    var mixer = atomicMixerModule();
+    if (mixer) {
+      mixer.mixerLines(section, root, currentModel).forEach(
+        function (l) { lines.push(l); });
+      mixer.techniqueLines(section, root, currentModel).forEach(
+        function (l) { lines.push(l); });
+      mixer.VISUAL_METHOD.forEach(
+        function (l) { lines.push(l); });
+    }
     lines.push('');
     return lines;
   }
@@ -3562,7 +5319,7 @@
         (st['padding-bottom'] || '0px') + ' ' +
         (st['padding-left'] || '0px') +
         '; border-radius: ' +
-        ((cornerRadius(st) || {}).css || '999px 999px 999px 999px') + '; ' +
+        ((cornerRadius(st, comp.bbox) || {}).css || (Math.round(comp.bbox.height / 2) + 'px ').repeat(4).trim()) + '; ' +
         (st['background-color']
           ? 'background-color: ' + st['background-color'] +
             '; ' : '') +
@@ -4501,7 +6258,7 @@
         var css = [];
         css.push('selector { height: 100%; display: flex; ' +
           'flex-direction: column; overflow: hidden;' +
-          (((cornerRadius(cst) || {}).css) ? ' border-radius: ' + cornerRadius(cst).css + ';'
+          (((cornerRadius(cst, card.bbox) || {}).css) ? ' border-radius: ' + cornerRadius(cst, card.bbox).css + ';'
             : '') + ' }');
         if (badge) {
           var bInsetL = badge.bbox.x - card.bbox.x;
@@ -4556,7 +6313,7 @@
     });
     if (cardLines.length) {
       lines.push('- Cards / carousel discipline:');
-      cardLines.slice(0, 22).forEach(function (l) {
+      cardLines.slice(0, 40).forEach(function (l) {
         lines.push(l);
       });
     }
@@ -5384,6 +7141,18 @@
       : 'missing on the source; write descriptive alt text ' +
         'for the uploaded copy instead of leaving it empty'));
     var fileType = record.file_type && record.file_type.value;
+    if (!fileType) {
+      var urlForType = String(record.resolved_url ||
+        record.source_url || '');
+      var extM = /\.(png|jpe?g|webp|svg|gif|avif|ico|mp4|webm)(?:[?#]|$)/i
+        .exec(urlForType);
+      if (extM) fileType = extM[1].toLowerCase() +
+        ' (from recorded URL extension)';
+      else if (record.kind === 'svg' ||
+          classification === 'inline_vector') {
+        fileType = 'svg (inline vector)';
+      }
+    }
     lines.push('  - Dimensions and format: ' +
       assetDimsText(record.intrinsic, 'intrinsic') + ', ' +
       assetDimsText(record.rendered, 'rendered') +
@@ -5674,12 +7443,150 @@
     return String(url).split(/[?#]/)[0];
   }
 
-  function finalizeGuide(md) {
+  /* PF7-055 strict validation ruler: generated prompt is
+   * checked and fixed in loops until clean (max 5).
+   * Impossible values never ship: radius never above
+   * half the smaller box side, pill/circle stated as
+   * half-height px, literal 999px/9999px never in
+   * output, no unreadable tokens, no Atomic words in
+   * the Classic prompt. */
+  function validatorBoxCap(line) {
+    var m = /(\d+(?:\.\d+)?)px\s*x\s*(\d+(?:\.\d+)?)px/
+      .exec(line);
+    if (!m) return null;
+    return Math.min(parseFloat(m[1]),
+      parseFloat(m[2])) / 2;
+  }
+  function validatorFixLine(line, model) {
+    var out = line;
+    /* JSON summary lines inside the prompt stay valid
+     * JSON: never rewrite their null/number tokens. */
+    if (/^\s*["{}\]]/.test(out)) {
+      return out.replace(/9999px|999px/g, '50%');
+    }
+    out = out.replace(/\[object Object\]/g,
+      'Not Detected (unreadable captured object)');
+    out = out.replace(/:\s*undefined\b/g, ': Not Detected')
+      .replace(/:\s*NaN\b/g, ': Not Detected')
+      .replace(/:\s*null\b/g, ': Not Detected')
+      .replace(/\bundefinedpx\b/g, 'Not Detected')
+      .replace(/\bNaNpx\b/g, 'Not Detected');
+    var cap = validatorBoxCap(out);
+    /* Exponential computed radius (2.68e+07px) and any
+     * literal pill marker become half-box px when the
+     * box is on the line, else half-height wording. */
+    out = out.replace(
+      /-?\d[\d.]*(?:e\+?\d+)px|9999px|999px/gi,
+      function () {
+        return cap !== null
+          ? (Math.round(cap * 100) / 100) + 'px'
+          : '50% (pill: half the element height)';
+      });
+    /* Radius above half the smaller side is impossible. */
+    if (cap !== null && /radius/i.test(out)) {
+      /* Only values inside a radius declaration or a
+       * TL/TR/BR/BL corner list, never other px on
+       * the same long line (image width etc). */
+      out = out.replace(
+        /(border-radius\s*:\s*|radius\s+|TL\s+|TR\s+|BR\s+|BL\s+)(\d+(?:\.\d+)?)px/gi,
+        function (m, head, n) {
+          var v = parseFloat(n);
+          return head + (v > cap
+            ? (Math.round(cap * 100) / 100) : v) + 'px';
+        });
+      out = out.replace(
+        /(border-radius\s*:\s*[\d.]+px\s+)(\d+(?:\.\d+)?)px(\s+[\d.]+px\s+)(\d+(?:\.\d+)?)px/gi,
+        function (m, a, b, c, d) {
+          function capv(x) {
+            var v = parseFloat(x);
+            return (v > cap
+              ? Math.round(cap * 100) / 100 : v) + 'px';
+          }
+          return a + capv(b) + c + capv(d);
+        });
+    }
+    /* Gap/padding larger than the stated container or
+     * absurd (>2000px) is impossible. */
+    out = out.replace(
+      /\b(gap|padding|margin)([^0-9\n]{0,30})(\d+(?:\.\d+)?)px/gi,
+      function (m, kind, mid, n) {
+        var v = parseFloat(n);
+        if (v > 2000) {
+          return kind + mid + 'Not Detected';
+        }
+        return m;
+      });
+    if (model === 'classic') {
+      out = out.replace(/\bAtomic\b/g, 'Classic')
+        .replace(/\batomic\b/g, 'classic');
+    }
+    return out;
+  }
+  function validatorIssues(md, model) {
+    var issues = [];
+    md = String(md).split('\n').filter(function (l) {
+      return !/^\s*["{}\]]/.test(l);
+    }).join('\n');
+    if (/9999px|999px/.test(md)) issues.push('pill-literal');
+    if (/\[object Object\]/.test(md)) {
+      issues.push('object-object');
+    }
+    if (/:\s*(undefined|NaN|null)\b/.test(md)) {
+      issues.push('unreadable-token');
+    }
+    if (/-?\d[\d.]*e\+?\d+px/i.test(md)) {
+      issues.push('exponential-px');
+    }
+    if (model === 'classic' && /\bAtomic\b/.test(md)) {
+      issues.push('atomic-in-classic');
+    }
+    return issues;
+  }
+  function validatePromptText(md, model) {
+    var text = String(md || '');
+    var loops = 0;
+    var fixes = 0;
+    while (loops < 5) {
+      loops++;
+      var before = text;
+      text = text.split('\n').map(function (line) {
+        return validatorFixLine(line, model);
+      }).join('\n');
+      if (text !== before) fixes++;
+      if (!validatorIssues(text, model).length &&
+          text === before) break;
+      if (!validatorIssues(text, model).length) break;
+    }
+    return { text: text, loops: loops, fixes: fixes,
+      clean: !validatorIssues(text, model).length,
+      issues: validatorIssues(text, model) };
+  }
+  function finalizeGuide(md, opts) {
     var privacy = root.PixelForgePrivacy;
     if (privacy && privacy.sanitizeUrlsInTextDetailed) {
       md = privacy.sanitizeUrlsInTextDetailed(md).value;
     }
-    return md.replace(/—/g, '-').replace(/–/g, '-');
+    if (opts && opts.raw) return md;
+    md = md.replace(/—/g, '-').replace(/–/g, '-');
+    var model = (opts && opts.model) ||
+      (typeof currentModel !== 'undefined'
+        ? currentModel : null);
+    var result = validatePromptText(md, model);
+    md = result.text;
+    if (opts && opts.footer) {
+      md = md.replace(/\s+$/, '') +
+        '\n\n---\nStrict validation ruler (PF7-055): ' +
+        'checked in ' + result.loops + ' loop(s), ' +
+        (result.clean
+          ? 'clean: no impossible radius, no pill ' +
+            'literal, no unreadable token' +
+            (model === 'classic'
+              ? ', Classic prompt wording clean'
+              : '') + '.'
+          : 'remaining issues: ' +
+            result.issues.join(', ') + '.') + '\n';
+    }
+    return md;
   }
 
   /* Full Page scope (owner correction 2026-12-12): header and
@@ -5772,6 +7679,7 @@
   }
   function buildContext(blueprint, pack, options) {
     capabilitySeen = {};
+    currentModel = (options && options.model) || null;
     pack = pack || root.PF_PACK || {};
     options = options || {};
     var originalBlueprint = blueprint;
@@ -5840,6 +7748,17 @@
     try {
       if (typeof require === 'function') {
         return require('./decision-playbook.js');
+      }
+    } catch (e) { /* browser script order provides it */ }
+    return null;
+  }
+  function atomicMixerModule() {
+    if (root.PixelForgeAtomicMixer) {
+      return root.PixelForgeAtomicMixer;
+    }
+    try {
+      if (typeof require === 'function') {
+        return require('./atomic-mixer.js');
       }
     } catch (e) { /* browser script order provides it */ }
     return null;
@@ -6058,6 +7977,7 @@
       '**CSS to Elementor translation (PF7-034):** layout is captured from the HTML structure first. Each section in part 08 states that structure, then a mapping table translating every applicable CSS declaration (padding, margin, gap, flex, grid, typography, surface) to its Elementor container/widget setting through the Brain Core: source CSS, Elementor setting, value, route. Follow the table row by row; native setting where the table says native, scoped gap Custom CSS only where the table says gap CSS because no native setting exists.',
       '',
       '**Layout discipline (standing rules, owner order 2026-12-12):**',
+      '- SECTION-BY-SECTION IS THE PRIMARY BUILD STRUCTURE (owner order 2026-12-14): the prompt and build guide are organised section by section; build one section at a time from its own self-contained BUILD SPEC, container tree and measured values, verify it, then move to the next section. Inside each section every element keeps its exact pixel size, placement and spacing, nothing missed, with per-device values inside that section (tablet 1024, mobile 767, inactive defaults 880/1200/1366/2400 retained). The page is NEVER built as one layer; page layer totals, where stated, are one small reference line only, never the organising method and never a build instruction; never flatten sections into one layer or absolutely position the whole homepage.',
       '- Images: the measured aspect ratio is a hard constraint. Derive box height from box width through that ratio, set max-width and max-height to the measured box, and never stretch an image taller or wider than its measured box. A wide 16:9 image stays wide; the full image must remain visible exactly as the measured object-fit says.',
       '- Section side spacing: sections breathe. Keep the measured container max-width and left/right inset at every breakpoint; content is never made full-bleed edge to edge unless the section record says the source itself is full-bleed.',
       '- Vertical gaps: use the measured gap values named between stacked elements exactly. Do not substitute large approximate spacing; a small measured gap stays small.',
@@ -6075,7 +7995,7 @@
       '- Section hierarchy: card, carousel, accordion and grid groups are Level 2 content groups inside a section, never Level 1 page sections without strong evidence (semantic boundary plus background transition). Sections marked CANDIDATE need visual verification before building as separate sections.',
       '- Cards and carousels: every card in a row or carousel is the same width and the same height, matching the measured card size and aspect ratio, so the row looks balanced. Cards never grow tall because one text is longer.',
       '- Long card text: cards keep their measured size and aspect ratio. If text exceeds the measured line count, truncate with ellipsis using line-clamp and add a See More / Read More toggle (label See More where the source uses See More, otherwise Read More; keep the exact source label where one was detected): pressing it expands that card accordion-style, taller, to show the full story readable inside the card, pressing it again collapses back to the measured size. The See More / Read More control is plain text only: no button background, no pill, no border, no shadow, just text sitting on the card background, and clicking the text itself expands the card. Style it as a text link at the measured colour and weight where captured, otherwise the section accent colour at semibold weight, cursor pointer, background transparent. Never make all cards tall to fit the longest text, and never rely on hover alone to reveal review text. Where the capture detected a See More or Read More control, reproduce it with its exact label; where text is long and no control was detected, still add the toggle and note it was added for fidelity. In Elementor use a toggle/accordion pattern for the full text, or scoped Custom CSS with a checkbox toggle where native widgets lack a read-more control; state which route was used, no custom JavaScript is assumed.',
-      '- Limitation rule: where native Elementor or Elementor Pro settings cannot reproduce the measured design same to same, the prompt gives scoped Custom CSS for that widget or container under Advanced > Custom CSS (selector keyword) to close the gap. Native first, Custom CSS only at the measured gap, never the HTML widget, content always stays editable in native fields.',
+      '- Limitation rule, same order for EVERY widget: (1) insert the native widget first and place the content basic (carousel slides, image, text, button, icon); (2) use the Elementor settings fully, size, margin, padding, gap, alignment, typography, background, per-corner radius, responsive per device, exact measured values, everything the settings can do; (3) only where the settings cannot reproduce the measured design same to same, at that named limitation, the prompt gives scoped Custom CSS for that widget or container under Advanced > Custom CSS (selector keyword), rewritten from the source, to close the remaining gap. Never start a widget with Custom CSS, never the HTML widget, content always stays editable in native fields.',
       '',
       '**Design knowledge (craft principles; measured values always win):**',
       '- Hierarchy first: eyebrow, heading, paragraph, action is one reading chain. Size, weight and colour steps between them are measured; keep the same relative steps so the eye lands in the same order.',
@@ -6102,7 +8022,7 @@
       '- Element order is measured: each section record lists its blocks in measured top-to-bottom order. Build in exactly that order and never reorder blocks; a note measured below the button stays below the button.',
       '- Form layout is measured: fields side by side stay side by side on desktop at their measured widths and gap, stacked fields stay stacked, and a form measured bare on the section background is never wrapped in an invented card. Only a measured card surface is reproduced.',
       '- Badge pills stay pills: a measured pill badge (shape, border, background, padding, icon plus text inside) is built as a pill with its icon and text centred inside; never flatten it to a plain text line.',
-      '- Ready-to-paste CSS, not improvisation: a general limitation rule is not enough, so every measured gap (gradient background, badge pill, form layout, offset decorative shape) carries a ready-to-paste scoped Custom CSS block labelled with its exact placement, which container or widget Advanced > Custom CSS it goes into and which class to add. Copy each block exactly; never improvise a substitute and never skip a block because native settings look close. If a measured visual is missing in the rebuild, that is a defect: first check each CSS block was pasted in its labelled place.',
+      '- Ready-to-paste CSS, not improvisation: a general limitation rule is not enough, so every measured gap (gradient background, badge pill, form layout, offset decorative shape) carries a ready-to-paste scoped Custom CSS block labelled with its exact placement, which container or widget Advanced > Custom CSS it goes into and which class to add. Copy each block exactly; never improvise a substitute and never skip a named-limitation block, and never paste it before the widget settings above it are fully set. If a measured visual is missing in the rebuild, that is a defect: first check each CSS block was pasted in its labelled place.',
       '- Line count is a QA fail: if a heading or paragraph occupies a different number of lines than measured at the same viewport width, the section fails QA. Fix the text measure or font size to the measured values before moving on.',
       '- Eyebrow labels and decorative lines: a small-caps eyebrow label may carry short decorative lines either side of the text (pseudo-elements). Where the element record shows them, build both lines at the measured width, height, colour and gap from the text; do not drop them and do not replace them with a border on the whole block.',
       '',
@@ -6116,7 +8036,7 @@
       '- Typography convention ranges: H1 desktop 56-72px, mobile 34-44px; body text 16-18px.',
       '- Preview check while building at three widths: 1440px, 1024px and 390px.',
       '- Design sanity ranges (distilled from 84 analysed brand design systems, awesome-design-md; sanity check only, measured source values always win, never copy another brand colours or fonts): spacing scales are built on 4px or 8px bases with steps 2, 4, 8, 12, 16, 24, 32, 48, 64, 96px; a measured gap far off this ladder is still built as measured, a Not Detected gap takes the nearest ladder step. Section vertical padding in analysed systems most often lands 64-96px desktop; card internal padding 24-32px; button padding about 8px vertical, 16px horizontal.',
-      '- Radius sanity scale: 0, 2, 4, 6, 8, 12, 16, 24, 32px, then pill (9999px). Inputs and small controls usually 4-8px, cards 8-16px, large media 16-24px, buttons and badges often full pill. A measured radius outside this scale is built as measured; radius consistency across one row matters more than the exact step.',
+      '- Radius sanity scale: 0, 2, 4, 6, 8, 12, 16, 24, 32px, then pill (half the element height, stated in px). Inputs and small controls usually 4-8px, cards 8-16px, large media 16-24px, buttons and badges often full pill. A measured radius outside this scale is built as measured; radius consistency across one row matters more than the exact step.',
       '- Shadow sanity levels: flat (no shadow) is a valid level; level 1 is a hairline lift (small offset, 3-6px blur, low alpha); level 2 floats panels (about 8px offset, 24px blur, layered with a tighter 2px/6px shadow); anything stronger is a deliberate measured effect, never added by default. Shadow colour is usually a tinted dark, not pure black at high alpha.',
       '- Type sanity scale: body text most often 14-18px (16px median), captions 12-14px, headings step up through 20, 24, 28, 32, 40, 48, 56px. Line height clusters near 1.4-1.5 for body, 1.1-1.25 for display headings, 1.0 for buttons. Display headings usually carry slight negative letter spacing (about -0.02em), body near 0, small-caps eyebrows positive. Measured type always wins.',
       '- Motion and hover sanity: hover most often changes background or text colour, adds underline on links, or lifts with shadow; pressed states may scale to about 0.95. Transitions where analysed sit near 150-400ms with ease timing; entrance motion is a gentle fade with small upward travel, one orchestrated reveal per section. Never invent motion the capture did not measure, and respect prefers-reduced-motion.',
@@ -6512,7 +8432,9 @@
         'Elementor Pro is present, which breakpoints are ' +
         'enabled and at what values, whether Custom CSS is ' +
         'available, whether Theme Builder is available, and ' +
-        'whether the editor is the classic or Atomic editor ' +
+        (currentModel === 'atomic'
+          ? 'whether the Atomic editor is enabled '
+          : 'whether the classic editor is in use ') +
         '(this guide assumes classic containers and widgets, ' +
         'unverified for the target). Every Pro widget, ' +
         'Custom CSS block, Motion Effects setting, Theme ' +
@@ -7172,9 +9094,9 @@
       if (Array.isArray(list) && list.length) {
         lines.push('- ' + key + ' tokens (Measured): ' +
           list.slice(0, 8).map(function (t) {
-            return str(t.value || t.value_px || t.name || t) +
+            return formatDesignToken(key, t) +
               (t.count ? ' x' + t.count : '');
-          }).join(', ') + '.');
+          }).join(' | ') + '.');
       }
     });
     lines.push('- Asset and font notes: every image, icon, ' +
@@ -7390,6 +9312,13 @@
         (section.suggested_name || section.type || 'section') +
         ' (' + (section.type || 'section') +
         ', detection confidence ' + (section.confidence || '') +
+        (gateBand(section) !== null &&
+         confidenceGate() &&
+         confidenceGate().sectionScore(section) !== null
+          ? ', build confidence ' +
+            Math.round(confidenceGate()
+              .sectionScore(section) * 100) + '%'
+          : '') +
         (section.background_analysis
           ? ', background ' + section.background_analysis.type +
             ', pattern ' +
@@ -7528,7 +9457,7 @@
        * copy block too, so copying one section alone still
        * starts with the key measured values. */
       if (gateBand(mapped.section) !== 'blocked') {
-        buildSpecLines(mapped).forEach(function (l) {
+        buildSpecLines(mapped, blueprint).forEach(function (l) {
           lines.push(l);
         });
         brainLines(mapped).forEach(function (l) {
@@ -7802,7 +9731,7 @@
           lines.push('- ' + (item.kind || 'interaction') +
             (item.label ? ' "' + shortText(item.label, 40) +
               '"' : '') +
-            ': trigger ' + (item.trigger || 'Not Detected') +
+            ': trigger ' + formatTrigger(item.trigger) +
             ', state captured ' +
             (item.state_captured ? 'yes' : 'no') +
             '. Native Elementor mapping is named on the ' +
@@ -8090,7 +10019,7 @@
     var mapped = ctx.plan.sections && ctx.plan.sections[0];
     /* PF7-035: BUILD SPEC first, inside the first 30
      * lines, before title, rules and full detail. */
-    var lines = mapped ? buildSpecLines(mapped)
+    var lines = mapped ? buildSpecLines(mapped, blueprint)
       .concat(brainLines(mapped))
       .concat(designBlueprintLines(mapped, 0))
       .concat(measurementLines(mapped))
@@ -8177,7 +10106,7 @@
     /* PF7-035: BUILD SPEC and mandatory steps first in
      * header/footer prompts too, when captured. */
     var lines = (mapped && mapped.section &&
-      mapped.section.root) ? buildSpecLines(mapped)
+      mapped.section.root) ? buildSpecLines(mapped, blueprint)
         .concat(brainLines(mapped))
         .concat(designBlueprintLines(mapped, kind))
         .concat(measurementLines(mapped))
@@ -8456,23 +10385,26 @@
       { kind: 'main', filename: ctx.filenames.main,
         mime: 'text/markdown',
         content: finalizeGuide(
-          mainGuideLines(ctx).join('\n')) },
+          mainGuideLines(ctx).join('\n'),
+          { footer: true }) },
       { kind: 'header', filename: ctx.filenames.header,
         mime: 'text/markdown',
         content: finalizeGuide(
-          standaloneGuideLines(ctx, 'header').join('\n')) },
+          standaloneGuideLines(ctx, 'header').join('\n'),
+          { footer: true }) },
       { kind: 'footer', filename: ctx.filenames.footer,
         mime: 'text/markdown',
         content: finalizeGuide(
-          standaloneGuideLines(ctx, 'footer').join('\n')) },
+          standaloneGuideLines(ctx, 'footer').join('\n'),
+          { footer: true }) },
       { kind: 'manifest_json',
         filename: ctx.filenames.manifest_json,
         mime: 'application/json',
-        content: finalizeGuide(manifestJson) },
+        content: finalizeGuide(manifestJson, { raw: true }) },
       { kind: 'manifest_csv',
         filename: ctx.filenames.manifest_csv,
         mime: 'text/csv',
-        content: finalizeGuide(manifestCsv) }
+        content: finalizeGuide(manifestCsv, { raw: true }) }
     ];
     var checks = exportQaChecks(ctx, files);
     var counts = { pass: 0, fail: 0, 'not-applicable': 0 };
@@ -8577,13 +10509,30 @@
           String(file.content).replace(/\s+$/, '') + '\n'
         : '';
     }
-    var fullText = '# PixelForge: Main Page Master Build ' +
-      'Prompt\n\n' + generate(blueprint, pack,
-        Object.assign({}, options, { body_only: true }))
+    /* PF7-052 two brains, two prompts: Classic prompt
+     * and Atomic prompt, each self-contained section-
+     * wise with own BUILD SPEC/steps/settings order,
+     * shared capture/measurement core. */
+    var classicText = '# PixelForge: Main Page Master Build Prompt ' +
+      '(Classic Prompt, Classic Brain)' +
+      '\n\n' + generate(blueprint, pack,
+        Object.assign({}, options,
+          { body_only: true, model: 'classic' }))
         .replace(/\s+$/, '') + '\n';
+    var atomicText = '# PixelForge: Main Page Master Build Prompt ' +
+      '(Atomic Prompt, Atomic Brain, Elementor v4)' +
+      '\n\n' + generate(blueprint, pack,
+        Object.assign({}, options,
+          { body_only: true, model: 'atomic' }))
+        .replace(/\s+$/, '') + '\n';
+    var fullText = classicText;
     return { text: fullText,
+      classic_text: classicText,
+      atomic_text: atomicText,
       views: {
         full: fullText,
+        classic: classicText,
+        atomic: atomicText,
         header: viewText('header', 'Header Builder Guide'),
         footer: viewText('footer', 'Footer Builder Guide'),
         section: generateSectionPrompt(blueprint, pack, options)
@@ -8599,7 +10548,8 @@
 
   function generate(blueprint, pack, options) {
     var ctx = buildContext(blueprint, pack, options);
-    var text = finalizeGuide(mainGuideLines(ctx).join('\n'));
+    var text = finalizeGuide(mainGuideLines(ctx).join('\n'),
+      { footer: true, model: options && options.model });
     if (options && options.optimized) {
       var brain = brainModule();
       var block = brain && brain.optimizedLines
@@ -8622,7 +10572,8 @@
       Object.assign({}, options, { guide_kind: 'section' }));
     /* PF7-035: no title preamble; the BUILD SPEC box is
      * the first thing in the section prompt. */
-    return finalizeGuide(sectionGuideLines(ctx).join('\n'))
+    return finalizeGuide(sectionGuideLines(ctx).join('\n'),
+      { footer: true, model: options && options.model })
       .replace(/\s+$/, '') + '\n';
   }
 
@@ -8630,14 +10581,16 @@
     var ctx = buildContext(blueprint, pack,
       Object.assign({}, options, { guide_kind: 'header' }));
     return finalizeGuide(
-      standaloneGuideLines(ctx, 'header').join('\n'));
+      standaloneGuideLines(ctx, 'header').join('\n'),
+      { footer: true });
   }
 
   function generateFooterGuide(blueprint, pack, options) {
     var ctx = buildContext(blueprint, pack,
       Object.assign({}, options, { guide_kind: 'footer' }));
     return finalizeGuide(
-      standaloneGuideLines(ctx, 'footer').join('\n'));
+      standaloneGuideLines(ctx, 'footer').join('\n'),
+      { footer: true });
   }
 
   /* ---------------- Bundle ZIP (store, no dependency) ------- */
@@ -8800,6 +10753,7 @@
     detectBrandTokens: detectBrandTokens,
     collectContentBlocks: collectContentBlocks,
     contentReplacementLines: contentReplacementLines,
+    validatePromptText: validatePromptText,
     playbookLines: function () {
       var playbook = decisionPlaybookModule();
       return playbook ? playbook.playbookLines() : [];

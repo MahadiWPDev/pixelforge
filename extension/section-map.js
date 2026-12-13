@@ -316,29 +316,150 @@
     return { origin: originOf(blueprint), merges: merges,
       kept: kept, saved_at: new Date().toISOString() };
   }
+  /* PF7-051 merge tightening: distinct heading +
+   * distinct purpose stays separate. MTS ground truth
+   * 12 body sections; Why merged into Verified Google
+   * Review, Expert guide into FAQ, Notifications into
+   * Service were wrong. */
+  function purposeOf(name) {
+    var n = String(name || '').toLowerCase();
+    if (/notification|toast|overlay/.test(n)) return 'overlay';
+    if (/faq|frequently asked|accordion/.test(n)) return 'faq';
+    if (/expert|guide/.test(n)) return 'expert-guide';
+    if (/why|different|choose/.test(n)) return 'why';
+    if (/review|testimonial|rated/.test(n)) return 'reviews';
+    if (/service/.test(n)) return 'services';
+    if (/technology|tech/.test(n)) return 'technology';
+    if (/how it works|our process/.test(n)) return 'steps';
+    if (/area|location|serving/.test(n)) return 'areas';
+    if (/long-distance|long distance/.test(n)) return 'long-distance';
+    if (/video/.test(n)) return 'video';
+    if (/logo|trust|partner|as seen/.test(n)) {
+      return 'logo-strip';
+    }
+    if (/hero|moving quote/.test(n)) return 'hero';
+    return null;
+  }
+  function hasOwnHeading(section, name) {
+    if (!name || isUnnamed(name) ||
+        /card group/i.test(name) ||
+        /notification|toast/i.test(name)) return false;
+    if (isHeadingBand(section, name)) return true;
+    var found = false;
+    (function walk(c, depth) {
+      if (!c || found || depth > 5) return;
+      if ((c.type === 'heading' ||
+           /^h[1-6]$/.test(c.tag || '')) &&
+          String(c.text || '').trim().length >= 3) {
+        found = true; return;
+      }
+      (c.children || []).forEach(function (k) {
+        walk(k, depth + 1);
+      });
+    })(section && section.root, 0);
+    return found;
+  }
+  function distinctPurpose(aName, bName) {
+    var a = purposeOf(aName), b = purposeOf(bName);
+    return !!(a && b && a !== b);
+  }
+  /* PF7-052 hero/logo: a row of small logo images with
+   * little text is its own trust/logo strip section,
+   * never merged into the hero above it (Gestalt
+   * Common Region + Proximity: distinct purpose). */
+  function isLogoStrip(section, name) {
+    if (/logo|trust|partner|as seen/i.test(name || '')) {
+      return true;
+    }
+    var images = 0, smallImages = 0, textLen = 0,
+      headings = 0;
+    (function walk(c, depth) {
+      if (!c || depth > 6) return;
+      if (c.tag === 'img' || c.type === 'image') {
+        images++;
+        if (c.bbox && c.bbox.height <= 100) smallImages++;
+      }
+      if (/^h[1-6]$/.test(c.tag || '') ||
+          c.type === 'heading') headings++;
+      textLen += String(c.text || '').trim().length;
+      (c.children || []).forEach(function (k) {
+        walk(k, depth + 1);
+      });
+    })(section && section.root, 0);
+    return images >= 3 && smallImages >= 3 &&
+      headings === 0 && textLen < 120;
+  }
+  /* PF7-053: admin/Angie/editor overlay sections are
+   * excluded, never merged into and never a merge
+   * target. Elementor top-level container sections
+   * with own heading or large height stay separate. */
+  function isAdminOverlay(section, name) {
+    if (/^(angie|wordpress admin|admin bar)$/i
+        .test(String(name || '').trim())) return true;
+    var root = (section && section.root) || {};
+    var hay = ((root.class_names || []).join(' ') + ' ' +
+      (root.id || '') + ' ' + (name || '')).toLowerCase();
+    return /(wpadminbar|wp-toolbar|admin-bar|angie|elementor-editor|elementor-panel)/.test(hay);
+  }
+  function isElementorTopSection(section) {
+    var root = (section && section.root) || {};
+    var t = (root.class_names || []).map(function (c) {
+      return String(c).toLowerCase();
+    });
+    return t.indexOf('elementor-top-section') !== -1 ||
+      t.indexOf('elementor-section') !== -1 ||
+      (t.indexOf('e-con') !== -1 &&
+        t.indexOf('e-parent') !== -1) ||
+      t.indexOf('e-con-full') !== -1;
+  }
   function autoMergePlan(blueprint, storedPattern) {
     var sections = bodySections(blueprint);
     var names = sections.map(function (sec, i) {
       return sectionName(sec, i);
     });
     var reasons = {};
+    var keptReasons = {};
+    var excludedIndexes = [];
+    var excludedReasons = {};
     function mark(i, reason) {
       if (i > 0 && !reasons[i]) reasons[i] = reason;
+    }
+    function gestaltFor(i) {
+      var sec = sections[i];
+      if (isCardGroup(sec, names[i])) {
+        return 'Gestalt Similarity + Common Region: ' +
+          'same size/style cards on a shared background ' +
+          'are one card group inside the section above';
+      }
+      if (isUnnamed(names[i])) {
+        return 'Gestalt Proximity + Common Region: ' +
+          'unnamed fragment sits near and inside the ' +
+          'previous region with no boundary gap';
+      }
+      return 'Gestalt Proximity + Common Region: ' +
+        'continuous background and no far gap boundary';
     }
     /* Pass 1: heading-content binding. */
     var boundHeads = {};
     sections.forEach(function (section, i) {
+      if (isAdminOverlay(section, names[i])) return;
       if (!isHeadingBand(section, names[i])) return;
       for (var j = i + 1; j < sections.length; j++) {
         var next = sections[j];
         if (isHeadingBand(next, names[j])) break;
         var score = scoreOf(next);
-        var contentGroup = isUnnamed(names[j]) ||
-          /notification|toast/i.test(names[j]) ||
-          (score !== null && score < 0.6) ||
-          (score !== null && score < 0.85 &&
-           bgContinuous(sections[j - 1], next) &&
-           !isHeadingBand(next, names[j]));
+        var contentGroup = !isAdminOverlay(next, names[j]) &&
+          !isElementorTopSection(next) &&
+          !/notification|toast|overlay/i
+            .test(names[j]) &&
+          !isLogoStrip(next, names[j]) &&
+          !hasOwnHeading(next, names[j]) &&
+          !distinctPurpose(names[i], names[j]) &&
+          (isUnnamed(names[j]) ||
+           isCardGroup(next, names[j]) ||
+           (score !== null && score < 0.6) ||
+           (score !== null && score < 0.85 &&
+            bgContinuous(sections[j - 1], next)));
         if (!contentGroup) break;
         /* PF7-021: a measured background transition inside
          * one visual section (heading band, then card band)
@@ -347,35 +468,86 @@
          * stops the bind. */
         mark(j, 'heading-content binding: content group ' +
           'under heading "' + names[i] + '" with ' +
-          'continuous background, no visual separator');
+          'continuous background, no visual separator; ' +
+          gestaltFor(j));
         boundHeads[i] = true;
       }
     });
     /* Pass 2: candidate / fragment auto-merge. */
     sections.forEach(function (section, i) {
+      if (isAdminOverlay(section, names[i])) {
+        if (excludedIndexes.indexOf(i) === -1) {
+          excludedIndexes.push(i);
+          excludedReasons[i] = 'admin/AI editor overlay ' +
+            'excluded (Angie/admin bar/editor chrome), ' +
+            'never a section and never a merge target';
+        }
+        return;
+      }
       if (i === 0 || reasons[i]) return;
+      if (isElementorTopSection(section) &&
+          (hasOwnHeading(section, names[i]) ||
+           purposeOf(names[i]) ||
+           ((section.root || {}).bbox &&
+             section.root.bbox.height >= 200))) {
+        keptReasons[i] = 'kept separate: Elementor ' +
+          'top-level container/section boundary with ' +
+          'its own heading/purpose';
+        return;
+      }
       var score = scoreOf(section);
       var candidate = !!(section.boundary &&
         section.boundary.candidate) ||
         (score !== null && score < 0.6);
       var continuous = bgContinuous(sections[i - 1],
         section);
-      if (/notification|toast/i.test(names[i])) {
-        mark(i, 'notification/toast band is not a page ' +
-          'section');
+      if (/notification|toast|overlay/i.test(names[i])) {
+        /* Never merge notifications/overlays into a
+         * section; excluded as overlay, not content. */
+        excludedIndexes.push(i);
+        excludedReasons[i] = 'notification/toast overlay ' +
+          'excluded, never merged into a section ' +
+          '(Gestalt Von Restorff: visually distinct ' +
+          'overlay, not page content)';
+        return;
+      }
+      if (isLogoStrip(section, names[i])) {
+        keptReasons[i] = 'kept separate: logo/trust ' +
+          'strip is its own section, never merged into ' +
+          'the hero above (Gestalt Common Region + ' +
+          'Proximity, distinct purpose)';
+        return;
+      }
+      var duplicateName = names.slice(0, i).some(
+        function (n) {
+          return normName(n) === normName(names[i]) &&
+            normName(names[i]).length > 3;
+        });
+      if (!duplicateName && !isUnnamed(names[i]) &&
+          !isCardGroup(section, names[i]) &&
+          distinctPurpose(names[i - 1], names[i]) &&
+          (hasOwnHeading(section, names[i]) ||
+           purposeOf(names[i]))) {
+        keptReasons[i] = 'kept separate: distinct heading ' +
+          'and distinct purpose from "' + names[i - 1] +
+          '" (Gestalt Common Region + Proximity boundary; ' +
+          'Praegnanz simplest structure is two sections)';
         return;
       }
       if (isHeadingBand(section, names[i])) {
-        if (!boundHeads[i] && candidate && continuous) {
+        if (!boundHeads[i] && candidate && continuous &&
+            score !== null && score < 0.4 &&
+            !hasOwnHeading(section, names[i])) {
           mark(i, 'heading band sharing the previous ' +
             'background with no visual separator ' +
             '(background continuity across the boundary)');
         }
         return;
       }
-      if (candidate || isUnnamed(names[i]) ||
-          (isCardGroup(section, names[i]) &&
-           (score === null || score < 0.6))) {
+      if (!hasOwnHeading(section, names[i]) &&
+          (candidate || isUnnamed(names[i]) ||
+           (isCardGroup(section, names[i]) &&
+            (score === null || score < 0.6)))) {
         mark(i, (isCardGroup(section, names[i])
           ? 'card-group content group'
           : isUnnamed(names[i])
@@ -387,7 +559,7 @@
           'even when an inner band background differs; ' +
           'only strong evidence keeps it a section); ' +
           'Level 2 content group inside the previous ' +
-          'section');
+          'section; ' + gestaltFor(i));
       }
     });
     /* Stored owner corrections override the rules. */
@@ -420,10 +592,14 @@
     return {
       merge_indexes: mergeIndexes,
       reasons: reasons,
+      kept_reasons: keptReasons,
+      excluded_indexes: excludedIndexes,
+      excluded_reasons: excludedReasons,
       auto_count: mergeIndexes.length,
       stored_applied: storedApplied,
       detected_count: sections.length,
-      result_count: sections.length - mergeIndexes.length
+      result_count: sections.length -
+        mergeIndexes.length - excludedIndexes.length
     };
   }
 
@@ -475,6 +651,13 @@
     detected.forEach(function (section, i) {
       var box = boxOf(section);
       var name = sectionName(section, i);
+      if (/notification|toast|overlay/i.test(name)) {
+        dropSet[i] = true;
+        dropped.push({ index: i, name: name,
+          reason: 'notification/toast overlay excluded, ' +
+            'never merged into a section' });
+        return;
+      }
       if ((!box.height || box.height <= 0) &&
           isUnnamed(name)) {
         dropSet[i] = true;
