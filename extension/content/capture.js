@@ -45,8 +45,8 @@
   var SCHEMA_VERSION = '1.0';
   /* Keep in sync with manifest.json version_name; read from the manifest
    * at capture time when chrome.runtime is available (see
-   * captureEnvironment). The version stays 0.0.02 in Phase 1. */
-  var EXTENSION_VERSION = '0.0.02';
+   * captureEnvironment). Version bumps every update (owner order 2026-12-12). */
+  var EXTENSION_VERSION = '0.0.44';
   var EVIDENCE_LABELS = ['Source', 'Measured', 'Inferred', 'Not Detected'];
   var CONFIDENCE_LEVELS = ['High', 'Medium', 'Low', 'Not Detected'];
   /* Full reason lives once in the aggregate authored-css Not Detected
@@ -96,7 +96,8 @@
     'order', 'justify-content', 'align-items', 'align-self',
     'justify-self', 'justify-items', 'align-content',
     'grid-template-columns', 'grid-template-rows', 'grid-template-areas',
-    'grid-auto-flow',
+    'grid-auto-flow', 'grid-auto-columns', 'grid-auto-rows',
+    'flex', 'inset', 'transform-origin',
     'background-color', 'background-image', 'background-size',
     'background-position', 'background-repeat', 'background-attachment',
     'background-blend-mode', 'background-clip', 'background-origin',
@@ -112,9 +113,16 @@
     'border-top-left-radius', 'border-top-right-radius',
     'border-bottom-right-radius', 'border-bottom-left-radius',
     'box-shadow', 'box-sizing',
-    'object-fit', 'object-position',
+    'object-fit', 'object-position', 'aspect-ratio',
+    '-webkit-line-clamp', 'line-clamp', 'text-overflow',
     'z-index', 'overflow', 'overflow-x', 'overflow-y', 'visibility',
-    'transform', 'filter', 'clip-path', 'mask-image', 'cursor',
+    'scroll-snap-type', 'scroll-snap-align', 'scroll-behavior',
+    'touch-action', 'overscroll-behavior-x',
+    'transform', 'filter', 'backdrop-filter', 'clip-path', 'mask-image',
+    'mix-blend-mode', 'outline-width', 'outline-style',
+    'outline-color', 'outline-offset', 'border-image-source',
+    'border-image-slice', 'font-feature-settings', 'text-wrap',
+    'cursor',
     'transition-property', 'transition-duration',
     'transition-timing-function', 'transition-delay',
     'animation-name', 'animation-duration', 'animation-timing-function',
@@ -158,7 +166,9 @@
     'data-parallax', 'data-speed', 'data-scroll', 'data-reveal',
     'data-hover', 'data-icon', 'data-color', 'data-theme', 'data-layout',
     'data-columns', 'data-align', 'data-bg', 'data-background',
-    'data-src', 'data-lazy-src', 'data-srcset', 'data-sizes'
+    'data-src', 'data-lazy-src', 'data-srcset', 'data-sizes',
+    'data-autoplay', 'data-interval', 'data-autoplay-delay',
+    'data-autoplay-timeout', 'data-loop', 'data-draggable'
   ];
   var MAX_HIDDEN_INVENTORY = 200;
 
@@ -606,6 +616,7 @@
   }
 
   function cancelActiveCapture() {
+    if (pickerCancelFn) return pickerCancelFn('Section capture cancelled.');
     if (!activeCapture) return { cancelled: false, reason: 'no capture running' };
     activeCapture.cancelled = true;
     return { cancelled: true, phase: activeCapture.phase || null };
@@ -1265,6 +1276,86 @@
     return true;
   }
 
+  /* Ancestor clipping chain (PF7-017): an image often looks
+   * cropped not because of its own styles but because an
+   * ancestor has overflow hidden, a max-height, or an
+   * aspect-ratio frame. Walk parents and record every such
+   * ancestor plus the visible intersection box, so the
+   * prompt can lock the visible dimensions, not the raw
+   * img box. Measured from rendered boxes and computed
+   * styles; no class names are needed as evidence. */
+  function clippingChainOf(el, imgBox) {
+    var chain = [];
+    var visible = { x: imgBox.x, y: imgBox.y,
+      width: imgBox.width, height: imgBox.height };
+    var node = el.parentNode;
+    var depth = 0;
+    while (node && node.tagName && depth < 12) {
+      depth++;
+      var cs = null;
+      try { cs = window.getComputedStyle(node); }
+      catch (e) { cs = null; }
+      if (cs) {
+        var overflow = cs.overflow || '';
+        var overflowX = cs.overflowX ||
+          (cs.getPropertyValue
+            ? cs.getPropertyValue('overflow-x') : '');
+        var overflowY = cs.overflowY ||
+          (cs.getPropertyValue
+            ? cs.getPropertyValue('overflow-y') : '');
+        var maxHeight = cs.maxHeight ||
+          (cs.getPropertyValue
+            ? cs.getPropertyValue('max-height') : '');
+        var aspect = cs.aspectRatio ||
+          (cs.getPropertyValue
+            ? cs.getPropertyValue('aspect-ratio') : '');
+        var clips = /hidden|clip/.test(
+          overflow + ' ' + overflowX + ' ' + overflowY);
+        var hasMaxHeight = !!maxHeight &&
+          maxHeight !== 'none';
+        var hasAspect = !!aspect && aspect !== 'auto' &&
+          aspect !== 'auto / auto';
+        if (clips || hasMaxHeight || hasAspect) {
+          var box = bboxOf(node);
+          chain.push({
+            tag: node.tagName.toLowerCase(),
+            depth: depth,
+            overflow: overflow || null,
+            overflow_x: overflowX || null,
+            overflow_y: overflowY || null,
+            max_height: hasMaxHeight ? maxHeight : null,
+            aspect_ratio: hasAspect ? aspect : null,
+            bbox: box,
+            clips: clips
+          });
+          if (clips) {
+            var x = Math.max(visible.x, box.x);
+            var y = Math.max(visible.y, box.y);
+            var right = Math.min(
+              visible.x + visible.width, box.x + box.width);
+            var bottom = Math.min(
+              visible.y + visible.height,
+              box.y + box.height);
+            visible = { x: round(x), y: round(y),
+              width: round(Math.max(0, right - x)),
+              height: round(Math.max(0, bottom - y)) };
+          }
+        }
+      }
+      if (node.tagName === 'BODY') break;
+      node = node.parentNode;
+    }
+    return {
+      chain: chain,
+      img_box: { x: imgBox.x, y: imgBox.y,
+        width: imgBox.width, height: imgBox.height },
+      visible_box: visible,
+      clipped: visible.width < imgBox.width - 0.5 ||
+        visible.height < imgBox.height - 0.5,
+      evidence: 'Measured'
+    };
+  }
+
   function bboxOf(el) {
     var rect = el.getBoundingClientRect();
     return {
@@ -1383,6 +1474,74 @@
     return '';
   }
 
+  /* Authored @keyframes body for a measured animation name
+   * (PF7-013). Same-origin sheets only; cross-origin sheets that
+   * refuse access are skipped and the body stays Not Detected.
+   * Only safe visual declarations are kept; anything carrying a
+   * URL, expression or binding is dropped, never stored. */
+  var KEYFRAME_SAFE_PROPS = {
+    'background-position': 1, 'background-size': 1,
+    'background-color': 1, 'transform': 1, 'opacity': 1,
+    'filter': 1, 'color': 1, 'left': 1, 'top': 1, 'right': 1,
+    'bottom': 1, 'width': 1, 'height': 1
+  };
+  function keyframesFor(name) {
+    if (!name || name === 'none' ||
+        typeof document === 'undefined' || !document.styleSheets) {
+      return null;
+    }
+    var found = null;
+    function scanRules(rules, depth) {
+      if (found || !rules || depth > 3) return;
+      for (var i = 0; i < rules.length && !found; i++) {
+        var rule = rules[i];
+        var type = rule.type;
+        var isKeyframes = type === 7 ||
+          (typeof CSSRule !== 'undefined' &&
+            type === CSSRule.KEYFRAMES_RULE) ||
+          /keyframes/i.test(rule.constructor &&
+            rule.constructor.name || '');
+        if (isKeyframes && rule.name === name && rule.cssRules) {
+          var frames = [];
+          for (var j = 0; j < rule.cssRules.length; j++) {
+            var frame = rule.cssRules[j];
+            var decls = {};
+            var style = frame.style;
+            if (style) {
+              for (var k = 0; k < style.length; k++) {
+                var prop = style[k];
+                if (!KEYFRAME_SAFE_PROPS[prop]) continue;
+                var value = style.getPropertyValue(prop);
+                if (!value || /url\(|expression|javascript:/i
+                    .test(value)) continue;
+                decls[prop] = value.trim();
+              }
+            }
+            if (Object.keys(decls).length) {
+              frames.push({ key: frame.keyText ||
+                frame.selectorText || '', declarations: decls });
+            }
+          }
+          if (frames.length) {
+            found = { name: name, frames: frames,
+              evidence: 'Source' };
+          }
+        } else if (rule.cssRules) {
+          scanRules(rule.cssRules, depth + 1);
+        }
+      }
+    }
+    try {
+      for (var i = 0; i < document.styleSheets.length && !found;
+          i++) {
+        try {
+          scanRules(document.styleSheets[i].cssRules, 0);
+        } catch (e) { /* cross-origin sheet: Not Detected */ }
+      }
+    } catch (e) { /* no sheets readable */ }
+    return found;
+  }
+
   function captureForm(formEl) {
     var formRect = formEl.getBoundingClientRect();
     var fields = [];
@@ -1410,7 +1569,16 @@
         focused: typeof document !== 'undefined' &&
           document.activeElement === field,
         autocomplete: field.getAttribute('autocomplete') || '',
-        width_percent: formRect.width > 0 ? round((rect.width / formRect.width) * 100) : 0
+        width_percent: formRect.width > 0 ? round((rect.width / formRect.width) * 100) : 0,
+        /* PF7-013: measured field geometry so side-by-side vs
+         * stacked layout, widths and gaps survive into the
+         * prompt. Position is relative to the form box. */
+        bbox: {
+          x: round(rect.left - formRect.left),
+          y: round(rect.top - formRect.top),
+          width: round(rect.width),
+          height: round(rect.height)
+        }
       });
     }
     var submitText = '';
@@ -1425,11 +1593,113 @@
         submitText = cleanText(submitBtn.textContent || '');
       }
     }
+    /* PF7-013 form layout: arrangement from measured field
+     * boxes (same row = side by side), gaps from positions,
+     * and whether the form sits bare on the section
+     * background or inside its own card surface. */
+    var rows = [];
+    fields.forEach(function (field, index) {
+      var row = null;
+      rows.forEach(function (r) {
+        var first = fields[r[0]];
+        if (!row && first && first.bbox && field.bbox &&
+            Math.abs(first.bbox.y - field.bbox.y) <
+              Math.max(8, Math.min(first.bbox.height,
+                field.bbox.height) / 2)) {
+          row = r;
+        }
+      });
+      if (row) row.push(index);
+      else rows.push([index]);
+    });
+    var colGaps = [], rowGaps = [];
+    rows.forEach(function (r) {
+      var sorted = r.slice().sort(function (a, b) {
+        return fields[a].bbox.x - fields[b].bbox.x;
+      });
+      for (var i = 0; i + 1 < sorted.length; i++) {
+        colGaps.push(fields[sorted[i + 1]].bbox.x -
+          (fields[sorted[i]].bbox.x +
+            fields[sorted[i]].bbox.width));
+      }
+    });
+    var sortedRows = rows.slice().sort(function (a, b) {
+      return fields[a[0]].bbox.y - fields[b[0]].bbox.y;
+    });
+    for (var ri = 0; ri + 1 < sortedRows.length; ri++) {
+      var above = sortedRows[ri].map(function (i) {
+        return fields[i].bbox.y + fields[i].bbox.height;
+      });
+      rowGaps.push(fields[sortedRows[ri + 1][0]].bbox.y -
+        Math.max.apply(null, above));
+    }
+    function medianOf(list) {
+      if (!list.length) return null;
+      var v = list.slice().sort(function (a, b) { return a - b; });
+      return round(v[Math.floor(v.length / 2)]);
+    }
+    var arrangement = !fields.length ? 'no-fields'
+      : rows.length === 1 && fields.length > 1 ? 'side-by-side'
+      : rows.every(function (r) { return r.length === 1; })
+        ? 'stacked' : 'mixed-rows';
+    var surface = null;
+    try {
+      var fcs = window.getComputedStyle(formEl);
+      var fbg = fcs.getPropertyValue('background-color') || '';
+      var fbgImg = fcs.getPropertyValue('background-image') || '';
+      var borderW = ['top', 'right', 'bottom', 'left'].map(
+        function (side) {
+          return parseFloat(fcs.getPropertyValue(
+            'border-' + side + '-width')) || 0;
+        });
+      var shadow = fcs.getPropertyValue('box-shadow') || '';
+      var hasSurface = (!isTransparentColor(fbg)) ||
+        (fbgImg && fbgImg !== 'none') ||
+        borderW.some(function (w) { return w > 0; }) ||
+        (shadow && shadow !== 'none');
+      surface = {
+        kind: hasSurface ? 'card' : 'bare',
+        background_color: fbg || null,
+        background_image: fbgImg && fbgImg !== 'none'
+          ? fbgImg : null,
+        border_width: borderW,
+        border_radius: fcs.getPropertyValue(
+          'border-radius') || null,
+        padding: ['top', 'right', 'bottom', 'left'].map(
+          function (side) {
+            return fcs.getPropertyValue('padding-' + side) ||
+              null;
+          }),
+        box_shadow: shadow && shadow !== 'none' ? shadow : null,
+        evidence: 'Measured'
+      };
+    } catch (e) { surface = null; }
+    var submitBox = null;
+    if (submitBtn) {
+      var sRect = submitBtn.getBoundingClientRect();
+      submitBox = {
+        x: round(sRect.left - formRect.left),
+        y: round(sRect.top - formRect.top),
+        width: round(sRect.width),
+        height: round(sRect.height),
+        width_percent: formRect.width > 0
+          ? round((sRect.width / formRect.width) * 100) : 0
+      };
+    }
     return {
       action: trackedUrl(formEl.getAttribute('action') || ''),
       method: (formEl.getAttribute('method') || 'get').toLowerCase(),
       fields: fields,
-      submit_text: submitText
+      submit_text: submitText,
+      submit_bbox: submitBox,
+      layout: {
+        arrangement: arrangement,
+        rows: rows,
+        column_gap_px: medianOf(colGaps),
+        row_gap_px: medianOf(rowGaps),
+        surface: surface,
+        evidence: 'Measured'
+      }
     };
   }
 
@@ -1458,7 +1728,18 @@
     var tag = el.tagName.toLowerCase();
     if (/^h[1-6]$/.test(tag)) return { type: 'heading', confidence: 0.98 };
     if (tag === 'p') return { type: 'text', confidence: 0.95 };
-    if (tag === 'img' || tag === 'picture' || tag === 'svg') return { type: 'image', confidence: 0.95 };
+    if (tag === 'i' && /(^|[-_\s])(icon|fa|fas|far|fab|material-icons)([-_\s]|$)/.test(
+        ((el.getAttribute('class') || '')).toLowerCase())) {
+      return { type: 'icon', confidence: 0.85 };
+    }
+    if (tag === 'svg') {
+      var svgRect = el.getBoundingClientRect();
+      if (svgRect.width <= 64 && svgRect.height <= 64) {
+        return { type: 'icon', confidence: 0.85 };
+      }
+      return { type: 'image', confidence: 0.95 };
+    }
+    if (tag === 'img' || tag === 'picture') return { type: 'image', confidence: 0.95 };
     if (tag === 'video') return { type: 'video', confidence: 0.95 };
     if (tag === 'form') return { type: 'form', confidence: 0.98 };
     if (tag === 'nav') return { type: 'nav', confidence: 0.95 };
@@ -1727,11 +2008,12 @@
           width: imgEl && typeof imgEl.naturalWidth === 'number' ? imgEl.naturalWidth : null,
           height: imgEl && typeof imgEl.naturalHeight === 'number' ? imgEl.naturalHeight : null
         },
-        rendered: { width: comp.bbox.width, height: comp.bbox.height }
+        rendered: { width: comp.bbox.width, height: comp.bbox.height },
+        clipping: clippingChainOf(el, comp.bbox)
       };
       comp.evidence.media = {
         label: 'Source',
-        note: 'Candidates/sizes/loading from DOM attributes (Source); current_src, intrinsic and rendered dimensions are Measured.'
+        note: 'Candidates/sizes/loading from DOM attributes (Source); current_src, intrinsic, rendered dimensions and ancestor clipping chain are Measured.'
       };
       var altPresent = !!(imgEl &&
         imgEl.getAttribute('alt') !== null);
@@ -2223,6 +2505,27 @@
       : { label: 'Not Detected',
           reason: 'Pseudo-element styles could not be read for this element.' };
 
+    /* PF7-013: measured animation on this component carries
+     * its authored keyframes body where readable, so the
+     * prompt can translate movement only when it exists. */
+    var animName = comp.styles &&
+      comp.styles['animation-name'];
+    if (animName && animName !== 'none') {
+      var kf = keyframesFor(animName.split(',')[0].trim());
+      comp.animation = {
+        name: animName,
+        duration: comp.styles['animation-duration'] || null,
+        timing_function:
+          comp.styles['animation-timing-function'] || null,
+        delay: comp.styles['animation-delay'] || null,
+        iteration_count:
+          comp.styles['animation-iteration-count'] || null,
+        keyframes: kf,
+        keyframes_status: kf ? 'captured' : 'Not Detected',
+        evidence: 'Measured'
+      };
+    }
+
     if (tag === 'FORM') {
       comp.form = captureForm(el);
       comp.evidence.form = {
@@ -2364,6 +2667,7 @@
     for (var i = 0; i < el.children.length; i++) {
       var kid = el.children[i];
       if (SKIP_TAGS[kid.tagName] || isPixelForgeUI(kid)) continue;
+      if (overlayExclusion(kid)) continue;
       var rect = bandRect(kid);
       if (rect.height === 0 && rect.width === 0 &&
           !hasHeadingDescendant(kid)) continue;
@@ -2479,6 +2783,195 @@
     return changed ? expandBandRoots(out, depth + 1) : out;
   }
 
+
+  /* PF7-009 merge + overlay rules. A real scan found 29 sections:
+   * main bands named correctly, but 7 card-groups split out as
+   * their own sections, 6 unnamed fragments, and a Notifications
+   * toast counted as a section. Rules: a band that is only a
+   * card-group/row of similar cards with no own h1/h2 heading and
+   * the same effective background as the previous section merges
+   * into it as components; an unnamed small fragment (no heading,
+   * no pattern signal, small height, same background) merges into
+   * its neighbour; heading-led or background-change bands stay
+   * sections even when they contain cards. Overlay/toast/
+   * notification elements are never sections. */
+  function overlayExclusion(el) {
+    if (!el || !el.getAttribute || !el.tagName) return null;
+    if (['HEADER', 'FOOTER', 'NAV', 'MAIN', 'BODY', 'HTML']
+        .indexOf(el.tagName) !== -1) return null;
+    var role = (el.getAttribute('role') || '').toLowerCase();
+    if (['banner', 'contentinfo', 'navigation', 'main']
+        .indexOf(role) !== -1) return null;
+    var hay = ((el.getAttribute('class') || '') + ' ' +
+      (el.getAttribute('id') || '')).toLowerCase();
+    var pattern = /notification|toast|snackbar|notify/.test(hay);
+    var exactContainer =
+      /(^|[-_\s])notifications?($|[-_\s])/.test(hay);
+    var ariaLive = el.getAttribute('aria-live');
+    var toastRole = ['alert', 'status', 'log'].indexOf(role) !== -1;
+    var position = '';
+    try {
+      position = window.getComputedStyle(el).position || '';
+    } catch (e) { position = ''; }
+    var fixed = position === 'fixed';
+    if (exactContainer) {
+      return 'notification container is an overlay, not page content';
+    }
+    if (pattern && (fixed || ariaLive || toastRole)) {
+      return 'toast/notification overlay (' +
+        (fixed ? 'fixed position' : ariaLive ? 'aria-live region'
+          : 'role ' + role) + '), not page content';
+    }
+    if (toastRole && fixed) {
+      return 'fixed role=' + role + ' overlay, not page content';
+    }
+    if (ariaLive && fixed) {
+      return 'fixed aria-live overlay, not page content';
+    }
+    return null;
+  }
+
+  function excludedOverlayRoots() {
+    var out = [];
+    var body = document.body;
+    if (!body) return out;
+    function scan(parent) {
+      for (var i = 0; i < parent.children.length; i++) {
+        var child = parent.children[i];
+        if (SKIP_TAGS[child.tagName] || isPixelForgeUI(child)) {
+          continue;
+        }
+        if (child.tagName === 'MAIN' ||
+            child.getAttribute('role') === 'main') {
+          scan(child);
+          continue;
+        }
+        var reason = overlayExclusion(child);
+        if (reason) {
+          out.push({ selector_evidence: selectorPath(child),
+            reason: reason, evidence: 'Inferred' });
+        }
+      }
+    }
+    scan(body);
+    return out;
+  }
+
+  function hasOwnHeading(el) {
+    return !!(el.querySelector && el.querySelector('h1,h2'));
+  }
+
+  function effectiveBackground(el) {
+    var node = el;
+    while (node && node.tagName && node.tagName !== 'BODY') {
+      var bg = bandBackground(node);
+      if (bg) return bg;
+      node = node.parentNode;
+    }
+    return '';
+  }
+
+  function isCardGroupOnly(el) {
+    if (hasOwnHeading(el)) return false;
+    var cardCount = 0;
+    (function walk(node, depth) {
+      if (depth > 3 || cardCount >= 3) return;
+      for (var i = 0; i < node.children.length; i++) {
+        var kid = node.children[i];
+        var tokens = (kid.getAttribute('class') || '')
+          .toLowerCase().split(/\s+/).filter(Boolean);
+        if (tokens.some(function (t) {
+              return t === 'card' || /-card$/.test(t);
+            })) cardCount++;
+        walk(kid, depth + 1);
+      }
+    })(el, 0);
+    if (cardCount >= 3) return true;
+    var repeated = false;
+    [el].concat(bandKids(el)).forEach(function (node) {
+      if (repeated) return;
+      var counts = {};
+      bandKids(node).forEach(function (kid) {
+        if (bandRect(kid).height < 60) return;
+        var sig = rootSignature(kid);
+        counts[sig] = (counts[sig] || 0) + 1;
+        if (counts[sig] >= 3) repeated = true;
+      });
+    });
+    return repeated;
+  }
+
+  function mergeReasonFor(el, prevGroup) {
+    if (!prevGroup) return null;
+    if (['HEADER', 'FOOTER', 'NAV', 'ASIDE', 'MAIN']
+        .indexOf(el.tagName) !== -1) return null;
+    var prevEl = prevGroup.els[prevGroup.els.length - 1];
+    if (['HEADER', 'FOOTER', 'NAV'].indexOf(prevEl.tagName) !== -1) {
+      return null;
+    }
+    if (hasOwnHeading(el)) return null;
+    if (effectiveBackground(el) !==
+        effectiveBackground(prevGroup.el)) return null;
+    var rect = bandRect(el);
+    var prevRect = bandRect(prevEl);
+    if (rect.height > 0 && prevRect.height > 0) {
+      var gap = rect.top - (prevRect.top + prevRect.height);
+      if (gap > 200 || gap < -50) return null;
+    }
+    if (isCardGroupOnly(el)) {
+      return 'card-group with no own heading and the same ' +
+        'background as the section above: merged into it as ' +
+        'components, not a separate section';
+    }
+    var hay = ((el.getAttribute('class') || '') + ' ' +
+      (el.getAttribute('id') || '')).toLowerCase();
+    if (rect.height > 0 && rect.height <= 140 &&
+        ['SECTION', 'ARTICLE'].indexOf(el.tagName) === -1 &&
+        !/carousel|slider|accordion|faq|cta|hero|banner|map|form|quote/.test(hay) &&
+        !(el.querySelector && el.querySelector('form,details'))) {
+      return 'unnamed small fragment with no heading and the ' +
+        'same background as its neighbour: merged into the ' +
+        'section above';
+    }
+    return null;
+  }
+
+  function mergeSectionEntries(entries) {
+    var groups = [];
+    entries.forEach(function (entry) {
+      var prev = groups.length ? groups[groups.length - 1] : null;
+      var reason = mergeReasonFor(entry.el, prev);
+      if (reason && prev) {
+        prev.els.push(entry.el);
+        prev.merged.push({ selector_evidence: selectorPath(entry.el),
+          reason: reason });
+        return;
+      }
+      groups.push({ el: entry.el, els: [entry.el],
+        splitBasis: entry.splitBasis || null, merged: [] });
+    });
+    return groups;
+  }
+
+  function entryUnionRect(entry) {
+    var els = (entry && entry.els) || [entry && entry.el];
+    var left = Infinity, top = Infinity;
+    var right = -Infinity, bottom = -Infinity;
+    els.forEach(function (el) {
+      if (!el) return;
+      var r = el.getBoundingClientRect();
+      left = Math.min(left, r.left || 0);
+      top = Math.min(top, r.top || 0);
+      right = Math.max(right, (r.left || 0) + (r.width || 0));
+      bottom = Math.max(bottom, (r.top || 0) + (r.height || 0));
+    });
+    if (!isFinite(left)) {
+      return { left: 0, top: 0, width: 0, height: 0 };
+    }
+    return { left: left, top: top, width: right - left,
+      height: bottom - top };
+  }
+
   function sectionRootEntries() {
     var roots = [];
     var body = document.body;
@@ -2490,15 +2983,16 @@
       if (child.tagName === 'MAIN' || child.getAttribute('role') === 'main') {
         for (var j = 0; j < child.children.length; j++) {
           if (!SKIP_TAGS[child.children[j].tagName] &&
-              !isPixelForgeUI(child.children[j])) {
+              !isPixelForgeUI(child.children[j]) &&
+              !overlayExclusion(child.children[j])) {
             roots.push({ el: child.children[j], splitBasis: null });
           }
         }
-      } else {
+      } else if (!overlayExclusion(child)) {
         roots.push({ el: child, splitBasis: null });
       }
     }
-    roots = expandBandRoots(roots, 0);
+    roots = mergeSectionEntries(expandBandRoots(roots, 0));
 
     var signatureCounts = {};
     roots.forEach(function (entry) {
@@ -2506,60 +3000,137 @@
       signatureCounts[sig] = (signatureCounts[sig] || 0) + 1;
     });
     var group = 0;
+    var prevInfo = null;
     return roots.map(function (entry, index) {
       var root = entry.el;
       var tag = root.tagName.toLowerCase();
       var hay = ((root.getAttribute('class') || '') + ' ' +
         (root.getAttribute('id') || '')).toLowerCase();
-      var basis = [];
-      var confidence;
-      var kind;
-      if (['header', 'footer', 'section', 'article', 'nav', 'aside',
-           'main'].indexOf(tag) !== -1 || root.getAttribute('role')) {
-        kind = 'semantic';
-        confidence = 0.95;
-        basis.push('semantic <' + tag + '> root' +
+      var rect = entryUnionRect(entry);
+      var bg = effectiveBackground(root);
+      var headingEl = root.querySelector
+        ? root.querySelector('h1,h2') : null;
+      var headingText = headingEl
+        ? (headingEl.textContent || '').trim() : '';
+      /* PF7-016 section confidence scoring (external evaluation
+       * P0): evidence weights, hierarchical Level 1 vs Level 2.
+       * Card/carousel/accordion/grid groups are Level 2 content
+       * groups and never become Level 1 sections on their own
+       * evidence alone. */
+      var weights = [];
+      function addWeight(signal, weight, detail) {
+        weights.push({ signal: signal, weight: weight,
+          detail: detail });
+      }
+      var semantic = ['header', 'footer', 'section', 'article',
+        'nav', 'aside', 'main'].indexOf(tag) !== -1 ||
+        !!root.getAttribute('role');
+      if (semantic) {
+        addWeight('semantic-boundary', 0.34,
+          'semantic <' + tag + '> root' +
           (root.getAttribute('role')
             ? ' with role ' + root.getAttribute('role') : ''));
-      } else if (/header|masthead|footer|hero|banner/.test(hay)) {
-        kind = 'keyword';
-        confidence = 0.8;
-        basis.push('class/id keyword suggests a section boundary');
-      } else if (hasHeadingDescendant(root)) {
-        kind = 'heading-led';
-        confidence = 0.7;
-        basis.push('generic container led by a heading');
-      } else if (signatureCounts[rootSignature(root)] >= 3) {
-        kind = 'repeated-block';
-        confidence = 0.65;
-        basis.push('one of ' + signatureCounts[rootSignature(root)] +
-          ' repeated top-level blocks with the same signature');
-      } else if (entry.splitBasis) {
-        kind = 'band';
-        confidence = 0.65;
-        basis.push('full-width band split from its wrapper');
-      } else {
-        kind = 'generic';
-        confidence = 0.4;
-        basis.push('generic container with no landmark, keyword or heading');
       }
-      if (entry.splitBasis) basis.push(entry.splitBasis);
-      if (hasHeadingDescendant(root) || kind === 'semantic') group++;
+      var bgTransition = !!(prevInfo && bg && prevInfo.bg &&
+        bg !== prevInfo.bg);
+      if (bgTransition) {
+        addWeight('background-transition', 0.26,
+          'full-width background changes from the section above');
+      }
+      var viewportW = (window.innerWidth || 0);
+      var distinctBlock = rect.height >= 40 &&
+        (entry.splitBasis || !viewportW ||
+          rect.width >= viewportW * 0.85);
+      if (distinctBlock) {
+        addWeight('distinct-visual-block', 0.2,
+          'distinct full-width visual block' +
+          (entry.splitBasis ? ' (' + entry.splitBasis + ')' : ''));
+      }
+      var gapAbove = prevInfo
+        ? rect.top - (prevInfo.rect.top + prevInfo.rect.height)
+        : null;
+      if (!prevInfo || (gapAbove !== null && gapAbove >= 16)) {
+        addWeight('vertical-separation', 0.08,
+          prevInfo ? 'vertical separation ' +
+            Math.round(gapAbove) + 'px from the section above'
+            : 'first block on the page');
+      }
+      if (headingText && (!prevInfo ||
+          headingText !== prevInfo.headingText)) {
+        addWeight('heading-change', 0.08,
+          'led by its own heading');
+      }
+      if (/header|masthead|footer|hero|banner|section/.test(hay)) {
+        addWeight('class-id-keyword', 0.04,
+          'class/id keyword suggests a section boundary');
+      }
+      var score = weights.reduce(function (sum, w) {
+        return sum + w.weight;
+      }, 0);
+      var level2Only = !hasOwnHeading(root) &&
+        (isCardGroupOnly(root) ||
+          /carousel|slider|accordion|faq|grid/.test(hay) ||
+          !!(root.querySelector &&
+            root.querySelector('details')));
+      var strongEvidence = semantic && bgTransition;
+      if (level2Only && !strongEvidence && score > 0.45) {
+        score = 0.45;
+        weights.push({ signal: 'level-2-cap', weight: 0,
+          detail: 'card/carousel/accordion/grid group with no ' +
+            'own heading is a Level 2 content group; capped ' +
+            'below section confidence without strong evidence' });
+      }
+      score = Math.round(Math.min(0.97, score) * 100) / 100;
+      var candidate = score < 0.6;
+      var basis = weights.map(function (w) {
+        return w.detail + ' (+' + w.weight.toFixed(2) + ')';
+      });
+      var repeated = signatureCounts[rootSignature(root)] >= 3;
+      var kind = semantic ? 'semantic'
+        : /header|masthead|footer|hero|banner/.test(hay)
+          ? 'keyword'
+        : headingText ? 'heading-led'
+        : repeated ? 'repeated-block'
+        : entry.splitBasis ? 'band' : 'generic';
+      if (kind === 'repeated-block') {
+        basis.unshift('one of ' +
+          signatureCounts[rootSignature(root)] +
+          ' repeated top-level blocks with the same signature');
+      }
+      (entry.merged || []).forEach(function (m) {
+        basis.push('merged band ' + m.selector_evidence + ': ' +
+          m.reason);
+      });
+      if (headingText || semantic) group++;
       var boundary = {
         kind: kind,
-        confidence: confidence,
+        confidence: score,
+        score: score,
+        candidate: candidate,
+        review_status: candidate ? 'need-review'
+          : 'high-confidence',
+        hierarchy_level: level2Only && !strongEvidence
+          ? 'level-2-content-group-candidate' : 'level-1-section',
+        evidence_weights: weights,
         confidence_level: confidenceLevel('Inferred',
-          { heuristic: confidence }),
+          { heuristic: score }),
         basis: basis,
         group: Math.max(1, group),
         evidence: 'Inferred'
       };
-      if (boundary.confidence_level === 'Low') {
+      if (candidate) {
         boundary.correction_path =
-          'Low-confidence boundary: use Capture Section (picker, ' +
-          'ArrowUp/ArrowDown to expand/shrink) to override this root.';
+          'Candidate section (score ' + score + '): verify ' +
+          'visually against the source; it may be a Level 2 ' +
+          'content group inside the neighbouring section. ' +
+          'Use Capture Section (picker, ArrowUp/ArrowDown) ' +
+          'to override this root.';
       }
-      return { el: root, index: index, boundary: boundary };
+      prevInfo = { rect: rect, bg: bg,
+        headingText: headingText };
+      return { el: root, els: entry.els || [root],
+        merged: entry.merged || [], index: index,
+        boundary: boundary };
     });
   }
 
@@ -2815,6 +3386,8 @@
     var clientHeight = typeof el.clientHeight === 'number'
       ? el.clientHeight : null;
     var textOverflow = cs.getPropertyValue('text-overflow') || '';
+    var lineClamp = cs.getPropertyValue('-webkit-line-clamp') ||
+      cs.getPropertyValue('line-clamp') || '';
     var whiteSpace = cs.getPropertyValue('white-space') || '';
     var overflowX = cs.getPropertyValue('overflow-x') || '';
     var truncated = false;
@@ -2846,6 +3419,8 @@
         detected: truncated,
         mechanism: mechanism,
         text_overflow: textOverflow,
+        line_clamp: lineClamp && lineClamp !== 'none'
+          ? lineClamp : null,
         white_space: whiteSpace,
         evidence: 'Measured'
       },
@@ -3075,7 +3650,7 @@
     var gutterRight = null;
     var headerHeight = null;
     roots.forEach(function (entry) {
-      var rect = entry.el.getBoundingClientRect();
+      var rect = entryUnionRect(entry);
       if (contentMaxWidth === null || rect.width > contentMaxWidth) {
         contentMaxWidth = round(rect.width);
       }
@@ -3459,6 +4034,13 @@
     var entries = sectionRootEntries();
     var roots = entries.map(function (entry) {
       var measure = measureElement(entry.el);
+      if (entry.els && entry.els.length > 1) {
+        var union = entryUnionRect(entry);
+        measure.width = round(union.width);
+        measure.height = round(union.height);
+        measure.x = round(union.left + (window.scrollX || 0));
+        measure.y = round(union.top + (window.scrollY || 0));
+      }
       return {
         index: entry.index,
         tag: entry.el.tagName.toLowerCase(),
@@ -3466,6 +4048,8 @@
         visibility_state: measure.visibility_state,
         hidden_by: measure.hidden_by,
         anchor: anchorOfElement(entry.el),
+        merged_selector_evidence: (entry.merged || []).map(
+          function (m) { return m.selector_evidence; }),
         measure: measure,
         children_positions: childrenPositionsOf(entry.el)
       };
@@ -3575,7 +4159,7 @@
       docEl.scrollHeight || 0,
       (document.body && document.body.scrollHeight) || 0);
     var rootBoxes = sectionRootEntries().map(function (entry) {
-      var rect = entry.el.getBoundingClientRect();
+      var rect = entryUnionRect(entry);
       return [entry.index, round(rect.left), round(rect.top),
         round(rect.width), round(rect.height)].join(':');
     });
@@ -4062,6 +4646,13 @@
         geometry.horizontal_overflow.offender_count +
         ' offending components listed in page_geometry.horizontal_overflow.');
     }
+    (context.excludedOverlays || []).forEach(function (overlay) {
+      limitations.push(
+        'Excluded overlay: ' + overlay.selector_evidence +
+        ' was not counted as a section (' + overlay.reason +
+        '). It is inventoried as an overlay, not rebuilt as ' +
+        'page content.');
+    });
     limitations.push(
       'Section and component types are Inferred by rule-based ' +
       'classification over ' + context.componentCount + ' components; ' +
@@ -5246,7 +5837,14 @@
     'border-top-left-radius', 'border-top-right-radius',
     'border-bottom-right-radius', 'border-bottom-left-radius',
     'transform', 'opacity', 'z-index', 'overflow', 'clip-path',
-    'mask-image', 'pointer-events'
+    'mask-image', 'pointer-events', 'animation-name',
+    'animation-duration', 'animation-timing-function',
+    'animation-delay', 'animation-iteration-count',
+    'background-blend-mode', 'box-shadow', 'text-shadow',
+    'filter', 'backdrop-filter', 'mix-blend-mode',
+    'outline-width', 'outline-style', 'outline-color',
+    'margin-top', 'margin-right', 'margin-bottom', 'margin-left',
+    'vertical-align'
   ];
 
   /* Full pseudo-element capture (K1/K3/K4). A pseudo-element exists
@@ -5958,6 +6556,21 @@
           classification: entry.classification,
           background_color: entry.background_color,
           background_image: entry.background_image,
+          background_size: entry.styles['background-size'] ||
+            null,
+          background_position:
+            entry.styles['background-position'] || null,
+          background_repeat:
+            entry.styles['background-repeat'] || null,
+          animation_name: entry.styles['animation-name'] &&
+            entry.styles['animation-name'] !== 'none'
+            ? entry.styles['animation-name'] : null,
+          animation_duration:
+            entry.styles['animation-duration'] || null,
+          animation_timing_function:
+            entry.styles['animation-timing-function'] || null,
+          animation_iteration_count:
+            entry.styles['animation-iteration-count'] || null,
           position: entry.styles.position || null,
           asset_refs: entry.asset_refs.slice(),
           evidence: 'Measured'
@@ -6056,7 +6669,24 @@
     }
 
     var border = borderRecordOf(root);
+    /* PF7-013: background animation evidence. A gradient
+     * with no measured animation is STATIC; movement is
+     * never invented. Owner correction 2026-12-12. */
+    var rootAnim = animationOf(root);
+    var backgroundAnimation = rootAnim ? {
+      name: rootAnim.name,
+      duration: rootAnim.duration,
+      timing_function: rootAnim.timing_function,
+      delay: rootAnim.delay,
+      iteration_count: rootAnim.iteration_count,
+      keyframes: (root.animation && root.animation.keyframes) ||
+        keyframesFor(String(rootAnim.name).split(',')[0].trim()),
+      evidence: 'Measured'
+    } : null;
     return {
+      animation: backgroundAnimation,
+      animation_status: backgroundAnimation
+        ? 'measured' : 'none-detected-static',
       type: type,
       color: color,
       layers: layers,
@@ -7541,6 +8171,151 @@
     });
     return libraries;
   }
+
+  /* Carousel behaviour (owner order 2026-12-12): everything
+   * visible on the page, behaviour included, must be captured.
+   * Read from DOM/computed styles only; nothing is clicked,
+   * dragged or advanced. Unknown fields stay null and the
+   * prompt states Not Detected, never a guess. */
+  function carouselBehaviour(comp, slides) {
+    var nodes = [];
+    walkComps(comp, function (c) { nodes.push(c); });
+    function styleOf(c, prop) {
+      return (c.styles || {})[prop] || null;
+    }
+    var scrollNode = null;
+    var snapType = null;
+    var transformTrack = null;
+    nodes.forEach(function (c) {
+      var ox = styleOf(c, 'overflow-x');
+      if (!scrollNode && (ox === 'auto' || ox === 'scroll')) {
+        scrollNode = c;
+      }
+      var snap = styleOf(c, 'scroll-snap-type');
+      if (!snapType && snap && snap !== 'none') snapType = snap;
+      var tr = styleOf(c, 'transform');
+      if (!transformTrack && tr && tr !== 'none' &&
+          /track|wrapper|inner/.test(compHay(c))) {
+        transformTrack = c;
+      }
+    });
+    var snapAlign = null;
+    slides.forEach(function (slide) {
+      var a = styleOf(slide, 'scroll-snap-align');
+      if (!snapAlign && a && a !== 'none') snapAlign = a;
+    });
+    var arrows = [];
+    var dots = [];
+    var autoplay = null;
+    var dragHints = [];
+    var loopHint = null;
+    nodes.forEach(function (c) {
+      var hay = compHay(c);
+      var label = (deepText(c, 40) || c.accessible_name || '');
+      if ((c.tag === 'button' || compAttr(c, 'role') === 'button') &&
+          /prev|next|arrow|chevron|previous/.test(
+            (hay + ' ' + label).toLowerCase())) {
+        arrows.push({ component_id: c.id, label: label,
+          direction: /prev|previous/.test(
+            (hay + ' ' + label).toLowerCase())
+            ? 'previous' : 'next' });
+      }
+      if (/(^|[-_\s])(dot|bullet|pagination-item|indicator)([-_\s]|$)/
+          .test(hay)) {
+        dots.push({ component_id: c.id,
+          active: /(^|[-_\s])(active|current)([-_\s]|$)/.test(hay) ||
+            !!compAttr(c, 'aria-current') });
+      }
+      ['data-autoplay', 'autoplay', 'data-interval',
+       'data-autoplay-delay', 'data-autoplay-timeout']
+        .forEach(function (attr) {
+          var v = compAttr(c, attr);
+          if (!autoplay && v !== null && v !== 'false') {
+            autoplay = { hint: attr + '=' + v,
+              evidence: 'Source' };
+          }
+        });
+      if (!autoplay && /(^|[-_\s])autoplay([-_\s]|$)/.test(hay)) {
+        autoplay = { hint: 'autoplay class present',
+          evidence: 'Inferred' };
+      }
+      var touch = styleOf(c, 'touch-action');
+      if (touch && /pan-x/.test(touch) &&
+          dragHints.indexOf('touch-action: ' + touch) === -1) {
+        dragHints.push('touch-action: ' + touch);
+      }
+      if (styleOf(c, 'cursor') === 'grab' &&
+          dragHints.indexOf('cursor: grab') === -1) {
+        dragHints.push('cursor: grab');
+      }
+      if (compAttr(c, 'data-draggable') !== null &&
+          dragHints.indexOf('data-draggable attribute') === -1) {
+        dragHints.push('data-draggable attribute');
+      }
+      if (/(^|[-_\s])(clone|cloned|duplicate)([-_\s]|$)/
+          .test(hay) && !loopHint) {
+        loopHint = 'cloned slides present in the DOM';
+      }
+      var loopAttr = compAttr(c, 'data-loop');
+      if (!loopHint && loopAttr !== null && loopAttr !== 'false') {
+        loopHint = 'data-loop=' + loopAttr;
+      }
+    });
+    var sorted = slides.slice().sort(function (a, b) {
+      return (a.bbox.x || 0) - (b.bbox.x || 0);
+    });
+    var gap = null;
+    if (sorted.length > 1) {
+      var g = sorted[1].bbox.x -
+        (sorted[0].bbox.x + sorted[0].bbox.width);
+      if (isFinite(g) && g >= 0 && g < 200) gap = round(g);
+    }
+    var viewLeft = comp.bbox.x || 0;
+    var viewRight = viewLeft + (comp.bbox.width || 0);
+    var fullyVisible = 0;
+    var peek = 0;
+    sorted.forEach(function (slide) {
+      var left = slide.bbox.x || 0;
+      var right = left + (slide.bbox.width || 0);
+      if (left >= viewLeft - 2 && right <= viewRight + 2) {
+        fullyVisible++;
+      } else if (right > viewLeft && left < viewRight) {
+        peek = Math.max(peek,
+          Math.min(right, viewRight) - Math.max(left, viewLeft));
+      }
+    });
+    return {
+      mechanism: scrollNode
+        ? (snapType ? 'horizontal scroll with scroll-snap'
+          : 'horizontal scroll')
+        : transformTrack ? 'transform track'
+        : 'Not Detected',
+      horizontal_scroll: !!scrollNode,
+      overflow_x: scrollNode
+        ? styleOf(scrollNode, 'overflow-x') : null,
+      scroll_snap_type: snapType,
+      scroll_snap_align: snapAlign,
+      scroll_behavior: scrollNode
+        ? styleOf(scrollNode, 'scroll-behavior') : null,
+      arrows: arrows,
+      arrow_count: arrows.length,
+      dots: dots,
+      dot_count: dots.length,
+      active_dot_index: dots.findIndex(function (d) {
+        return d.active;
+      }),
+      autoplay: autoplay,
+      drag_swipe_hints: dragHints,
+      drag_swipe: dragHints.length > 0 || !!scrollNode,
+      cards_visible_fully: fullyVisible || null,
+      peek_px: peek > 0 ? round(peek) : null,
+      gap_px: gap,
+      loop: loopHint,
+      evidence: 'Measured',
+      hints_evidence: 'Inferred'
+    };
+  }
+
   function interactionsOf(allSections, hiddenInventory, pageGeometry,
       overlays) {
     var items = [];
@@ -7587,6 +8362,7 @@
       return item;
     }
     var compById = {};
+    var carouselRoots = [];
     allSections.forEach(function (section) {
       walkComps(section.root, function (comp) { compById[comp.id] = comp; });
     });
@@ -7658,14 +8434,82 @@
             selected_tab_component_id: selected
           });
         }
-        /* Carousels. */
-        if (/carousel|slideshow/.test(hay) ||
-            compAttr(comp, 'aria-roledescription') === 'carousel') {
+        /* Carousels, including card carousels identified only by
+         * a horizontal scroll container with repeated cards. */
+        var compOverflowX = (comp.styles || {})['overflow-x'];
+        var wideKids = (comp.children || []).filter(
+          function (c) {
+            return c.bbox && c.bbox.width >= 120 &&
+              c.bbox.height >= 60;
+          });
+        var scrollCardRow = (compOverflowX === 'auto' ||
+          compOverflowX === 'scroll') &&
+          wideKids.length >= 3 &&
+          !/carousel|slideshow/.test(
+            parent ? compHay(parent) : '');
+        /* PF7-021: transform tracks and overflow-hidden
+         * viewports with repeated slides + arrows/dots. */
+        var repeatedWide = {};
+        wideKids.forEach(function (c) {
+          var k = Math.round(c.bbox.width) + 'x' +
+            Math.round(c.bbox.height);
+          repeatedWide[k] = (repeatedWide[k] || 0) + 1;
+        });
+        var maxRepeatWide = Math.max.apply(null,
+          Object.keys(repeatedWide).map(function (k) {
+            return repeatedWide[k];
+          }).concat([0]));
+        var trackWide = false;
+        var controlCount = 0;
+        walkComps(comp, function (c) {
+          if (c === comp) return;
+          var cst = c.styles || {};
+          var tr = cst.transform || '';
+          if (c.bbox && comp.bbox &&
+              c.bbox.width > comp.bbox.width * 1.2 &&
+              ((tr && tr !== 'none') ||
+               /track|wrapper|inner/.test(compHay(c)))) {
+            trackWide = true;
+          }
+          if (/prev|next|arrow|chevron|dot|bullet|pagination/.test(
+              compHay(c) + ' ' +
+              (c.accessible_name || '').toLowerCase())) {
+            controlCount++;
+          }
+        });
+        var transformCarousel = maxRepeatWide >= 3 &&
+          (trackWide || controlCount >= 2);
+        if ((/carousel|slideshow/.test(hay) ||
+            compAttr(comp, 'aria-roledescription') === 'carousel' ||
+            scrollCardRow || transformCarousel) &&
+            !carouselRoots.some(function (r) {
+              var inside = false;
+              walkComps(r, function (n) {
+                if (n === comp) inside = true;
+              });
+              return inside;
+            })) {
+          carouselRoots.push(comp);
           var slides = [];
           walkComps(comp, function (c) {
             if (c !== comp && /(^|[-_\s])(slide|carousel-item)([-_\s]|$)/
                 .test((c.class_names || []).join(' '))) slides.push(c);
           });
+          if (!slides.length) {
+            var cardKids = [];
+            walkComps(comp, function (c) {
+              if (c !== comp &&
+                  /(^|[-_\s])(card|review-card|testimonial)([-_\s]|$)/
+                    .test((c.class_names || []).join(' '))) {
+                cardKids.push(c);
+              }
+            });
+            slides = cardKids.length >= 2 ? cardKids
+              : (comp.children || []).filter(function (c) {
+                  return c.bbox && c.bbox.width >= 120 &&
+                    c.bbox.height >= 60;
+                });
+          }
           var activeIndex = -1;
           slides.forEach(function (slide, i) {
             if (/(^|[-_\s])(active|current|is-active)([-_\s]|$)/
@@ -7690,10 +8534,21 @@
             current_state: activeIndex >= 0
               ? 'active-slide-' + (activeIndex + 1) : 'unknown',
             slide_count: slides.length,
+            unique_slide_count: (function () {
+              var sigs = {};
+              slides.forEach(function (slide) {
+                var sig = Math.round(slide.bbox.width) +
+                  'x' + Math.round(slide.bbox.height) +
+                  '|' + deepText(slide, 120);
+                sigs[sig] = true;
+              });
+              return Object.keys(sigs).length;
+            })(),
             active_slide_index: activeIndex >= 0 ? activeIndex : null,
             active_slide_component_id: activeIndex >= 0
               ? slides[activeIndex].id : null,
             controls: controls,
+            behaviour: carouselBehaviour(comp, slides),
             transition: trackTransition,
             duration: trackTransition ? trackTransition.duration : null,
             note: 'Active slide recorded at capture time; the carousel ' +
@@ -9014,6 +9869,15 @@
         unknownFonts.length, false);
     }
 
+    var excludedOverlays = excludedOverlayRoots();
+    if (excludedOverlays.length) {
+      aggregate('excluded-overlay',
+        'Overlay/toast/notification element(s) excluded from ' +
+        'sections: ' + excludedOverlays.map(function (o) {
+          return o.selector_evidence + ' (' + o.reason + ')';
+        }).join('; ') + '.',
+        excludedOverlays.length, false);
+    }
     var allSections = [];
     if (header) allSections.push(header);
     sections.forEach(function (s) { allSections.push(s); });
@@ -9145,6 +10009,7 @@
         header: header,
         footer: footer,
         componentCount: state.count,
+        excludedOverlays: excludedOverlays,
         scroll: opts.scroll || null,
         captureStatus: opts.captureStatus || 'complete',
         cancelledPhase: opts.cancelledPhase || null,
@@ -9236,11 +10101,45 @@
         if (isCancelled(opts)) throw cancelledError('walk');
         var item = roots[i];
         var before = state.flat.length;
+        var itemEls = item.els && item.els.length
+          ? item.els : [item.el];
         var root = await captureComponent(
-          item.el, null, 0, state, opts, selectorPath(item.el));
+          itemEls[0], null, 0, state, opts,
+          selectorPath(itemEls[0]));
         if (!root) continue;
+        /* PF7-009 merged bands: card-group/fragment roots merged
+         * into the section above are captured as components of
+         * this section, under its root, with a union bbox. */
+        for (var e = 1; e < itemEls.length; e++) {
+          var extra = await captureComponent(
+            itemEls[e], root.id, 1, state, opts,
+            selectorPath(itemEls[e]));
+          if (extra) {
+            extra.parent_id = root.id;
+            root.children.push(extra);
+            root.child_ids.push(extra.id);
+          }
+        }
+        if (itemEls.length > 1) {
+          var union = entryUnionRect({ els: itemEls });
+          root.bbox = {
+            x: round(union.left + (window.scrollX || 0)),
+            y: round(union.top + (window.scrollY || 0)),
+            width: round(union.width),
+            height: round(union.height)
+          };
+        }
         if (item.measure) {
           root.measure = measureElement(item.el);
+          if (itemEls.length > 1) {
+            var mUnion = entryUnionRect({ els: itemEls });
+            root.measure.width = round(mUnion.width);
+            root.measure.height = round(mUnion.height);
+            root.measure.x = round(
+              mUnion.left + (window.scrollX || 0));
+            root.measure.y = round(
+              mUnion.top + (window.scrollY || 0));
+          }
           root.evidence.measure = 'Measured';
         }
         var sectionFlat = state.flat.slice(before);
@@ -9354,7 +10253,8 @@
         detections();
         return sectionRootEntries().map(function (entry, i) {
           var item = {
-            el: entry.el, id: 'sec-' + (i + 1), rootIndex: entry.index,
+            el: entry.el, els: entry.els || [entry.el],
+            id: 'sec-' + (i + 1), rootIndex: entry.index,
             measure: true, boundary: entry.boundary
           };
           ['header', 'footer'].forEach(function (kind) {
@@ -9916,6 +10816,7 @@
   /* Capture Section: click-to-pick overlay                              */
   /* ------------------------------------------------------------------ */
   var pickerActive = false;
+  var pickerCancelFn = null;
 
   /* Click-to-pick with ancestor control (D4): hover chooses the
    * candidate, ArrowUp / '+' expands to the parent, ArrowDown / '-'
@@ -9965,8 +10866,23 @@
     }
     showCandidate();
 
+    var pickerTimer = null;
+    if (typeof chrome !== 'undefined' && chrome.runtime) {
+      pickerTimer = setTimeout(function () {
+        cancelPicker('Section picker timed out after 90 seconds. Press Scan Section to try again.');
+      }, 90000);
+    }
+    function cancelPicker(reason) {
+      cleanup();
+      sendToWorker({ type: 'PF_CAPTURE_ERROR', error: reason });
+      if (opts && typeof opts.onCancel === 'function') opts.onCancel(reason);
+      return { cancelled: true };
+    }
+    pickerCancelFn = cancelPicker;
     function cleanup() {
       pickerActive = false;
+      pickerCancelFn = null;
+      if (typeof clearTimeout !== 'undefined') clearTimeout(pickerTimer);
       document.removeEventListener('mousemove', onMove, true);
       document.removeEventListener('click', onClick, true);
       document.removeEventListener('keydown', onKey, true);
@@ -10049,6 +10965,9 @@
         : blueprint.pages[0].sections[0];
       if (!record && blueprint.capture_status === 'complete') {
         sendToWorker({ type: 'PF_CAPTURE_ERROR', error: 'The picked element could not be captured.' });
+        if (opts && typeof opts.onCancel === 'function') {
+          opts.onCancel('The picked element could not be captured.');
+        }
         return;
       }
       if (record) record.picked = true;
@@ -10056,6 +10975,14 @@
       sendToWorker({ type: 'PF_CAPTURE_RESULT', blueprint: blueprint });
     }
     function onClick(ev) {
+      /* PF7-036: never swallow clicks on PixelForge's own bar
+       * (Cancel / other scan modes must always work). */
+      var path = ev.composedPath ? ev.composedPath() : [ev.target];
+      for (var i = 0; i < path.length; i++) {
+        if (path[i] && path[i].getAttribute &&
+            path[i].getAttribute('data-pixelforge-ui') !== null) return;
+      }
+      if (isPixelForgeUI(ev.target)) return;
       ev.preventDefault();
       ev.stopPropagation();
       if (!candidate && ev.target && !isPixelForgeUI(ev.target)) {
@@ -10065,8 +10992,7 @@
     }
     function onKey(ev) {
       if (ev.key === 'Escape') {
-        cleanup();
-        sendToWorker({ type: 'PF_CAPTURE_ERROR', error: 'Section capture cancelled.' });
+        cancelPicker('Section capture cancelled.');
       } else if ((ev.key === 'ArrowUp' || ev.key === '+') && candidate) {
         ev.preventDefault();
         var parent = expandCandidate(candidate);
@@ -11001,7 +11927,8 @@
         throw new Error('Unknown PixelForge capture mode: ' + mode);
       },
       armPicker: armPicker,
-      cancel: cancelActiveCapture
+      cancel: cancelActiveCapture,
+      cancelPicker: function () { return pickerCancelFn ? pickerCancelFn('Section capture cancelled.') : { cancelled: false }; }
     };
   }
 
@@ -11090,7 +12017,11 @@
             tag: entry.el.tagName.toLowerCase(),
             index: entry.index,
             boundary: entry.boundary,
-            selector_evidence: selectorPath(entry.el)
+            selector_evidence: selectorPath(entry.el),
+            els: (entry.els || [entry.el]).map(function (el) {
+              return selectorPath(el);
+            }),
+            merged: entry.merged || []
           };
         });
       },
