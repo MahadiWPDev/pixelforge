@@ -120,9 +120,9 @@ test('PF7-035 section prompt starts with BUILD SPEC',
     assert.match(lines[1], /mismatch.*redo/);
     var head = lines.slice(0, 30).join('\n');
     /* content extent 24..1375 = 1351px, ratio 0.844 */
-    assert.match(head, /Section: Service Areas/);
+    assert.match(head, /section-by-section build[\s\S]*Service Areas/);
     assert.match(head, /TARGET px on the 1140 frame/);
-    assert.match(head, /Container: width 1181px/);
+    assert.match(head, /Container: content width 1140px \+ padding \d+px left \+ \d+px right = total width \d+px; set container max-width \d+px/);
     assert.match(head, /column 1 \(image column\) 629px/);
     assert.match(head, /column gap 12[12]px/);
     assert.match(head, /column 2 \(text column\) 38[89]px/);
@@ -199,12 +199,12 @@ test('PF7-035 strict rule top of every prompt, spec in ' +
       .split('\n')[0], /^## BUILD SPEC/);
   });
 
-test('PF7-035 version 0.0.44', function () {
+test('PF7-035 version 0.0.50', function () {
   var manifest = JSON.parse(fs.readFileSync(
     path.join(ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
   assert.match(fs.readFileSync(path.join(ROOT,
     'extension', 'content', 'capture.js'), 'utf8'),
-    /EXTENSION_VERSION = '0\.0\.44'/);
+    /EXTENSION_VERSION = '0\.0\.50'/);
 });

@@ -143,9 +143,9 @@ test('two-column line and image ready CSS use target px',
       'ready CSS max-height scaled');
   });
 
-test('version bumped to 0.0.44', function () {
+test('version bumped to 0.0.50', function () {
   var manifest = JSON.parse(fs.readFileSync(path.join(
     ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
 });

@@ -143,21 +143,21 @@ function fixture() {
     pages: [{ sections: sections }] };
 }
 
-test('auto-merge before report: 20 detected to 11', function () {
+test('auto-merge before report: 20 detected to 10', function () {
   var bp = fixture();
   var merged = sectionMap.applyAutoMerge(bp);
   assert.equal(merged.section_map.detected_count, 20);
   assert.ok(merged.section_map.deduped_count >= 3,
     'duplicate hero bands + zero-height dropped: ' +
     merged.section_map.deduped_count);
-  assert.equal(merged.pages[0].sections.length, 11,
+  assert.equal(merged.pages[0].sections.length, 10,
     merged.pages[0].sections.map(function (s) {
       return s.suggested_name;
     }).join(' | '));
   assert.equal(bp.pages[0].sections.length, 20);
   var text = report.buildReport(fixture(),
     { scope: 'full' });
-  assert.ok(/Sections: 11 after auto-merge \(20 detected/
+  assert.ok(/Sections: 10 after auto-merge \(20 detected/
     .test(text), text.slice(0, 1200));
   assert.ok(/AUTO-MERGED/.test(text));
 });
@@ -192,7 +192,7 @@ test('prompt auto-merged, badge radius, size, copy blocks',
       'prompt-generator.js'));
     var combined = promptGen.generateCombinedPrompt(
       fixture(), global.PF_PACK, {});
-    assert.ok(/11 after auto-merge/.test(combined.text),
+    assert.ok(/10 after auto-merge/.test(combined.text),
       combined.text.slice(0, 3000));
     assert.ok(/border-radius: 18px 18px 0 0/
       .test(combined.text), 'badge top corners only');
@@ -240,9 +240,9 @@ test('long homepage prompt full detail, section copy blocks', function () {
     combined.text), 'mapping table full detail');
 });
 
-test('version 0.0.44', function () {
+test('version 0.0.50', function () {
   var manifest = JSON.parse(fs.readFileSync(path.join(
     ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
 });

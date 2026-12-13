@@ -133,6 +133,6 @@ test('PF7-038 BUILD SPEC per-corner radius', function () {
 test('PF7-038 version superseded', function () {
   var manifest = JSON.parse(fs.readFileSync(
     path.join(ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.ok(manifest.version >= '0.0.44');
+  assert.ok(manifest.version >= '0.0.50');
   assert.equal(manifest.version_name, manifest.version);
 });

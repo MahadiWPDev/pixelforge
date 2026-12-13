@@ -116,9 +116,9 @@ test('PF7-037 single column tree total 1', function () {
   assert.match(text, /Container structure \(exact tree, total 1 container\)/);
 });
 
-test('PF7-037 version 0.0.44', function () {
+test('PF7-037 version 0.0.50', function () {
   var manifest = JSON.parse(fs.readFileSync(
     path.join(ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
 });

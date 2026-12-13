@@ -100,18 +100,19 @@ test('21 fragments auto-merge to 12 by rule', function () {
   var bp = fixture21();
   var plan = sectionMap.autoMergePlan(bp);
   assert.equal(plan.detected_count, 21);
-  assert.equal(plan.auto_count, 9);
+  assert.equal(plan.auto_count, 8);
   assert.equal(plan.result_count, 12);
   assert.deepEqual(plan.merge_indexes,
-    [1, 4, 7, 8, 11, 13, 16, 19, 20]);
+    [1, 4, 7, 8, 11, 13, 16, 19]);
   assert.ok(plan.reasons[7].includes(
     'heading-content binding'));
-  assert.ok(/notification|heading-content/.test(plan.reasons[20]));
+  assert.deepEqual(plan.excluded_indexes, [20]);
+  assert.ok(/never merged/.test(plan.excluded_reasons[20]));
   assert.ok(plan.reasons[16].length > 0);
-  var locked = sectionMap.applySectionMap(bp,
-    plan.merge_indexes, { auto_reasons: plan.reasons });
-  assert.equal(locked.pages[0].sections.length, 12);
-  assert.equal(locked.section_map.auto_merged_count, 9);
+  var locked = sectionMap.applyAutoMerge(bp);
+  assert.equal(locked.pages[0].sections.length, 12,
+    '8 merged + notifications overlay excluded');
+  assert.equal(locked.section_map.auto_merged_count, 8);
   assert.ok(locked.section_map.merges.every(
     function (m) { return m.auto && m.reason; }));
   assert.equal(bp.pages[0].sections.length, 21,
@@ -165,7 +166,7 @@ test('report states auto-merged count and reasons',
     var locked = sectionMap.applySectionMap(bp,
       plan.merge_indexes, { auto_reasons: plan.reasons });
     var text = report.buildReport(locked, {});
-    assert.ok(text.includes('9 auto-merged by rule'));
+    assert.ok(text.includes('8 auto-merged by rule'));
     assert.ok(text.includes('AUTO-MERGED:'));
     assert.ok(text.includes('heading-content binding'));
   });

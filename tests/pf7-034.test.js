@@ -216,8 +216,8 @@ test('PF7-034 wiring popup pill worker prompt report',
     var manifest = JSON.parse(fs.readFileSync(
       path.join(ROOT, 'extension', 'manifest.json'),
       'utf8'));
-    assert.equal(manifest.version, '0.0.44');
-    assert.equal(manifest.version_name, '0.0.44');
+    assert.equal(manifest.version, '0.0.50');
+    assert.equal(manifest.version_name, '0.0.50');
     function read(f) {
       return fs.readFileSync(path.join(ROOT, f),
         'utf8');
@@ -247,7 +247,7 @@ test('PF7-034 wiring popup pill worker prompt report',
     assert.match(read('extension/scan-report.js'),
       /box-model-audit/);
     assert.match(read('extension/content/capture.js'),
-      /EXTENSION_VERSION = '0\.0\.44'/);
+      /EXTENSION_VERSION = '0\.0\.50'/);
     /* Merge up stays beside the highlighted row. */
     assert.match(read('extension/popup.js'),
       /Undo merge' : 'Merge up'/);

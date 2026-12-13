@@ -134,9 +134,9 @@ test('target input in popup and pill, stored locally',
     assert.match(worker, /pf_target_brand/);
   });
 
-test('version is 0.0.44', function () {
+test('version is 0.0.50', function () {
   var manifest = JSON.parse(fs.readFileSync(path.join(
     ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
 });

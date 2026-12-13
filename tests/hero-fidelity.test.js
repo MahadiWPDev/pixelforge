@@ -227,7 +227,7 @@ test('PF7-013 static gradient hero fidelity', function () {
   /* Badge pill not flattened. */
   assert.ok(text.includes('Badge pill "TRACKING PORTAL"'),
     'badge pill block present');
-  assert.ok(text.includes('border-radius 999px'),
+  assert.ok(text.includes('border-radius 18px'),
     'pill radius stated');
   assert.ok(text.includes('icon/logo inside the pill'),
     'icon inside pill stated');

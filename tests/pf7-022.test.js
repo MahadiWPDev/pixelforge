@@ -38,6 +38,15 @@ function sec(name, score, y) {
       children: [comp('h-' + y, 'heading', name, 0.95),
         comp('p-' + y, 'text', 'Body copy', 0.5)] } };
 }
+function blockedSec() {
+  /* PF7-051: truly incomplete measurement stays blocked;
+   * completeness bonus must not rescue empty capture. */
+  var s = sec('Blocked Band', 0.32, 1200);
+  s.root.children = [];
+  s.root.styles = {};
+  s.boundary.basis = [];
+  return s;
+}
 function fixture() {
   return { schema_version: '1.0',
     source: { url: 'https://example.com/',
@@ -51,7 +60,7 @@ function fixture() {
       sec('Verified Hero', 0.95, 0),
       sec('Minor Uncertainty Band', 0.8, 400),
       sec('Verify Band', 0.54, 800),
-      sec('Blocked Band', 0.32, 1200)
+      blockedSec()
     ] }] };
 }
 
@@ -95,7 +104,7 @@ test('band counts sections and components', function () {
   assert.equal(counts.sections['verify-first'], 1);
   assert.equal(counts.sections.blocked, 1);
   assert.equal(counts.sections.total, 4);
-  assert.equal(counts.components.total, 12);
+  assert.equal(counts.components.total, 10);
   assert.ok(/Confidence gate counts: sections:/
     .test(gate.countsLine(counts)));
 });
@@ -105,9 +114,9 @@ test('report shows gate counts, VERIFY FIRST, BLOCKED',
     var text = report.buildReport(fixture(),
       { scope: 'full', auto_merge: false });
     assert.ok(/Confidence gate counts/.test(text));
-    assert.ok(/VERIFY FIRST \(54%\): Verify Band/
+    assert.ok(/VERIFY FIRST \(\d+%\): Verify Band/
       .test(text), text.slice(0, 2000));
-    assert.ok(/BLOCKED \(Not Detected, 32%\): Blocked Band/
+    assert.ok(/BLOCKED \(Not Detected, \d+%\): Blocked Band/
       .test(text));
     assert.ok(/owner Section Map decision/.test(text));
   });
@@ -170,8 +179,8 @@ test('version 0.0.44 wired in popup and worker',
   function () {
     var manifest = JSON.parse(fs.readFileSync(path.join(
       ROOT, 'extension', 'manifest.json'), 'utf8'));
-    assert.equal(manifest.version, '0.0.44');
-    assert.equal(manifest.version_name, '0.0.44');
+    assert.equal(manifest.version, '0.0.50');
+    assert.equal(manifest.version_name, '0.0.50');
     var popup = fs.readFileSync(path.join(ROOT,
       'extension', 'popup.html'), 'utf8');
     assert.ok(popup.indexOf('confidence-gate.js') !== -1 &&

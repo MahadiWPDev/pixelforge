@@ -111,7 +111,7 @@ test('image spec, tree, ready CSS, candidate, JSON summary',
     assert.ok(text.includes('parent container width 1140px'));
     assert.ok(text.includes('40.35% of parent'));
     assert.ok(text.includes('Parent-child build tree'));
-    assert.ok(text.includes('Ready-to-paste image CSS'));
+    assert.ok(text.includes('Image order: insert the Image widget'));
     assert.ok(text.includes('selector img { width: min(460px, 100%); ' +
       'max-width: 460px; height: auto;'));
     assert.ok(text.includes('aspect-ratio: 1.53 / 1'));

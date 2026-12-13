@@ -127,9 +127,9 @@ test('PF7-039 radius justify check patterns', function () {
   assert.match(text, /STEP 9, VERIFY[\s\S]*radius pattern on every element \(all four corners, two, one, or none/);
 });
 
-test('PF7-039 version 0.0.44', function () {
+test('PF7-039 version 0.0.50', function () {
   var manifest = JSON.parse(fs.readFileSync(
     path.join(ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
 });

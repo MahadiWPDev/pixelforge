@@ -59,8 +59,8 @@ test('PF7-033 detail lines cover owner order', function () {
 test('PF7-033 wiring and version', function () {
   var manifest = JSON.parse(fs.readFileSync(path.join(
     ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
   ['extension/popup.html',
    'extension/background/service-worker.js',
    'extension/prompt-generator.js',
@@ -70,5 +70,5 @@ test('PF7-033 wiring and version', function () {
   });
   assert.match(fs.readFileSync(path.join(ROOT,
     'extension/content/capture.js'), 'utf8'),
-    /EXTENSION_VERSION = '0\.0\.44'/);
+    /EXTENSION_VERSION = '0\.0\.50'/);
 });
