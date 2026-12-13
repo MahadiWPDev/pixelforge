@@ -22,7 +22,31 @@ button:disabled { opacity: .45; cursor: default; }
 #prompt-box { width: 100%; height: 260px; resize: vertical; border-radius: 10px; border: 1px solid #344054; background: #0b1220; color: #eaecf0; padding: 10px; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; }
 .row { display: flex; gap: 8px; }
 .row button { flex: 1; }
-.tabs { display: flex; gap: 6px; }
-.tabs[hidden] { display: none; }
-.tab { flex: 1; padding: 7px 10px; font-size: 13px; }
-.tab.active { background: #f79009; border-color: #f79009; color: #101828; font-weight: 700; }
+.scan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.scan-grid button { padding: 9px 10px; font-size: 13px; }
+#btn-cancel { padding: 7px 12px; font-size: 13px; align-self: flex-start; }
+.report-link { font-size: 12px; color: #98a2b3; align-self: flex-end; }
+.report-link[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+
+.section-map { border: 1px solid #344054; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.section-map[hidden] { display: none; }
+.section-map-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; }
+#section-map-count { color: #f79009; }
+.section-map-list { max-height: 220px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.section-map-row { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 5px 6px; border-radius: 6px; background: #1d2939; }
+.section-map-row.merged { opacity: .55; }
+.section-map-row { border-left: 3px solid #2f7cf6; cursor: pointer; }
+.section-map-row.fragment { border-left-color: #f79009; }
+.section-map-row:hover { background: #26344d; }
+.section-map-row .sm-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.section-map-row .sm-score { color: #98a2b3; flex: none; }
+.section-map-row .sm-candidate { color: #fdb022; flex: none; font-weight: 700; }
+.section-map-row button { padding: 3px 9px; font-size: 11px; flex: none; }
+
+#target-brand { width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 10px; border: 1px solid #344054; background: #101828; color: #fff; font: inherit; }
+
+.diff-verify { border: 1px solid #344054; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 12px; }
+.diff-verify-head { font-weight: 700; font-size: 13px; }
+.diff-verify label { display: flex; flex-direction: column; gap: 4px; color: #d0d5dd; }
+#verify-heatmap { width: 100%; height: auto; border-radius: 6px; }
+#verify-heatmap[hidden] { display: none; }

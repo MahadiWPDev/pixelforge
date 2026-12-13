@@ -97,3 +97,25 @@ with expandBandRoots:
 - Very small bands under 60px tall do not count as meaningful
   for the half-signal rule, though they still become roots when
   their parent splits.
+
+## Merge and overlay rules (PF7-009)
+
+After band expansion, a merge pass runs over the roots:
+
+- A band that is only a card-group/row of similar cards, with
+  no own h1/h2 heading and the same effective background as
+  the previous section, merges into that section as
+  components. The merged section keeps the headed band name,
+  a union bbox/measure, and boundary basis lines naming each
+  merged band and why.
+- An unnamed small fragment (no heading, height 140px or
+  less, no strong pattern, same background) merges into its
+  neighbour the same way.
+- Heading-led bands and background-change bands stay
+  sections even when they contain cards. Header, footer and
+  nav never absorb or get absorbed.
+- Overlay/toast/notification elements are never sections:
+  notification containers, fixed toast/notification
+  patterns, fixed role alert/status/log and fixed aria-live
+  regions are excluded from roots and recorded in the
+  Blueprint limitations as excluded overlays.

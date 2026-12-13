@@ -7,24 +7,49 @@
 </head>
 <body>
   <div class="bar">
-    <div class="brand"><span class="brand-mark">P</span><span class="brand-name">PixelForge</span></div>
-    <button id="btn-scan-page" type="button" class="primary">Scan This Page</button>
+    <div class="brand"><img class="brand-mark" src="icons/icon48.png" alt="PixelForge logo" width="28" height="28"><span class="brand-name">PixelForge</span></div>
+    <div class="scan-grid" role="group" aria-label="Scan options">
+      <button id="btn-scan-section" type="button">Scan Section</button>
+      <button id="btn-scan-full" type="button" class="primary">Scan Full Page</button>
+      <button id="btn-scan-header" type="button">Scan Header</button>
+      <button id="btn-scan-footer" type="button">Scan Footer</button>
+      <button id="btn-select-region" type="button">Select Region</button>
+    </div>
+    <input id="target-brand" type="text" placeholder="Target website / brand name (e.g. Global Transport)" aria-label="Target website or brand name">
     <button id="btn-cancel" type="button" disabled>Cancel</button>
     <div class="loading-row">
       <span id="spinner" class="spinner" hidden aria-hidden="true"></span>
-      <div id="status" class="status" role="status">Open a website, then Scan This Page.</div>
+      <div id="status" class="status" role="status">Choose what to scan: a section, the full page, header or footer.</div>
     </div>
     <div id="loading-bar" class="loading-bar" hidden aria-hidden="true"><span></span></div>
-    <div id="prompt-tabs" class="tabs" hidden role="tablist" aria-label="Prompt view">
-      <button id="tab-full" type="button" class="tab active" data-view="full" role="tab">Full Prompt</button>
-      <button id="tab-header" type="button" class="tab" data-view="header" role="tab">Header</button>
-      <button id="tab-footer" type="button" class="tab" data-view="footer" role="tab">Footer</button>
+    <div id="section-map" class="section-map" hidden>
+      <div class="section-map-head"><span id="section-map-title">Section Map</span><span id="section-map-count"></span></div>
+      <div id="section-map-list" class="section-map-list"></div>
+      <div class="row">
+        <button id="btn-lock-map" type="button" class="primary">Lock sections</button>
+        <button id="btn-edit-map" type="button" hidden>Edit map</button>
+      </div>
     </div>
+    <div id="section-prompts" class="section-prompts" hidden></div>
     <textarea id="prompt-box" readonly hidden placeholder="The master prompt will appear here after the scan."></textarea>
     <div class="row">
       <button id="btn-copy" type="button" class="primary" disabled>Copy Prompt</button>
+      <button id="btn-report" type="button" disabled>Report</button>
+      <button id="btn-optimize" type="button" disabled>Optimize This Prompt</button>
       <button id="btn-download-md" type="button" disabled>Download .md</button>
     </div>
+    <div id="diff-verify" class="diff-verify">
+      <div class="diff-verify-head">Diff Verify (same width, per device: desktop, tablet 1024, mobile 767)</div>
+      <label>Original screenshot <input id="verify-original" type="file" accept="image/*"></label>
+      <label>Rebuilt screenshot <input id="verify-rebuilt" type="file" accept="image/*"></label>
+      <div class="row">
+        <button id="btn-verify" type="button">Run Diff Verify</button>
+        <button id="btn-copy-delta" type="button" disabled>Copy Delta Fix Prompt</button>
+      </div>
+      <div id="verify-result" class="status" role="status"></div>
+      <canvas id="verify-heatmap" hidden></canvas>
+    </div>
+    <a id="link-download-report" href="#" class="report-link" aria-disabled="true">Download report .md</a>
   </div>
   <script src="knowledge/elementor-knowledge.js"></script>
   <script src="knowledge/pack-knowledge.js"></script>
@@ -51,7 +76,22 @@
   <script src="css-translation.js"></script>
   <script src="mapper.js"></script>
   <script src="target-ui.js"></script>
+  <script src="confidence-gate.js"></script>
+  <script src="accuracy-engine.js"></script>
+  <script src="detail-audit.js"></script>
+  <script src="box-model-audit.js"></script>
+  <script src="inspect-highlight.js"></script>
+  <script src="css-elementor-map.js"></script>
+  <script src="decision-playbook.js"></script>
+  <script src="brain-architect.js"></script>
+  <script src="design-blueprint.js"></script>
+  <script src="measurement-hardening.js"></script>
+  <script src="brain-upgrade.js"></script>
+  <script src="capability-engine.js"></script>
+  <script src="diff-verify.js"></script>
   <script src="prompt-generator.js"></script>
+  <script src="scan-report.js"></script>
+  <script src="section-map.js"></script>
   <script src="hifi.js"></script>
   <script src="capture-store.js"></script>
   <script src="screenshots.js"></script>

@@ -16,6 +16,9 @@
   .pricing{background:#eef3f9}
   .faq{background:#fff}
   .cta{background:#f59e0b}
+  .reviews-head{background:#fff}
+  .reviews-cards{background:#fff;padding:0 8% 64px}
+  .reviews-note{background:#fff;padding:0 8% 32px}
   .cards{display:flex;gap:16px}
   .card{background:#fff;padding:20px;flex:1}
 </style>
@@ -49,9 +52,18 @@
         <details><summary>How much?</summary><p>It depends.</p></details>
         <details><summary>How long?</summary><p>A few days.</p></details></div>
       <div class="band cta"><h2>Ready to move?</h2><a href="#quote">Start now</a></div>
+      <div class="band reviews-head"><h2>Verified Google Review</h2>
+        <p>What customers say.</p></div>
+      <div class="reviews-cards"><div class="cards">
+        <div class="card"><h3>Ana</h3><p>Great move.</p></div>
+        <div class="card"><h3>Ben</h3><p>Smooth move.</p></div>
+        <div class="card"><h3>Cid</h3><p>Fast move.</p></div></div></div>
+      <div class="reviews-note"><p>Reviews from verified customers.</p></div>
     </div>
     <footer class="site-footer"><p>Copyright 2026 Fixture Movers</p></footer>
   </div>
 </div>
+<div id="notifications" class="toast" role="status" aria-live="polite"
+  style="position:fixed;right:16px;bottom:16px">Saved</div>
 </body>
 </html>
