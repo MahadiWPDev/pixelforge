@@ -222,14 +222,14 @@ test('R QA refresh after responsive merge removes stale QA mirrors', async funct
 test('S1 popup flow order is capture, screenshots, responsive, hifi, prompt', function () {
   var popup = fs.readFileSync(
     path.join(ROOT, 'extension', 'popup.js'), 'utf8');
-  var onCapture = popup.slice(popup.indexOf('async function onCapture()'),
+  var onCapture = popup.slice(popup.indexOf('async function onCapture(scope)'),
     popup.indexOf('function breakpointsSource()'));
   var order = ['preCaptureViewportShot(tab)',
-    "runInPage(tab.id, 'capture')",
+    "scope === 'full' ? 'capture' : scope",
     'runScreenshotPass(tab, blueprint, preShot)',
     'runResponsiveScan(tab, blueprint)',
     'PixelForgeHiFi.capture',
-    'buildPromptBox()'];
+    'buildPromptBox(scope)'];
   var positions = order.map(function (needle) {
     var at = onCapture.indexOf(needle);
     assert.ok(at !== -1, needle + ' present in onCapture');
@@ -252,7 +252,8 @@ test('S1 popup flow order is capture, screenshots, responsive, hifi, prompt', fu
 test('S2 pill parity: same modes, pre-scroll shot request, cancel honesty', function () {
   var pill = fs.readFileSync(
     path.join(ROOT, 'extension', 'pill', 'pill.js'), 'utf8');
-  ['Scan This Page', 'Cancel', 'Copy Prompt'].forEach(function (label) {
+  ['Scan Section', 'Scan Full Page', 'Scan Header',
+   'Scan Footer', 'Cancel', 'Copy Prompt'].forEach(function (label) {
     assert.ok(pill.includes("'" + label + "'"), 'pill button ' + label);
   });
   /* Pre-scroll viewport shot requested before full/header/footer
@@ -260,7 +261,7 @@ test('S2 pill parity: same modes, pre-scroll shot request, cancel honesty', func
    * remaining difference in both UIs. */
   assert.ok(pill.includes("type: 'PF_PRE_CAPTURE_SHOT'"));
   assert.ok(pill.indexOf('await requestPreCaptureShot();') <
-    pill.indexOf("run('capture', captureOpts())"));
+    pill.indexOf("scope === 'full' ? 'capture' : scope"));
   assert.ok(pill.includes("type: 'PF_CANCEL_SCREENSHOTS'"));
   assert.ok(pill.includes("type: 'PF_CANCEL_RESPONSIVE_SCAN'"));
   assert.ok(pill.includes("type: 'PF_RUN_RESPONSIVE_SCAN'"));
@@ -402,8 +403,8 @@ test('S4 README capture documentation traces to implemented behaviour', function
 test('S5 manifest permissions and version untouched', function () {
   var manifest = JSON.parse(fs.readFileSync(
     path.join(ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.2');
-  assert.equal(manifest.version_name, '0.0.02');
+  assert.equal(manifest.version, '0.0.44');
+  assert.equal(manifest.version_name, '0.0.44');
   assert.deepEqual(manifest.permissions,
     ['activeTab', 'scripting', 'storage', 'debugger']);
   assert.deepEqual(manifest.host_permissions,

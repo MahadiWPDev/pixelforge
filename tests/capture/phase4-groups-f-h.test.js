@@ -543,5 +543,5 @@ test('F-H records validate against the Blueprint schema and ' +
   });
   var manifest = JSON.parse(fs.readFileSync(path.join(ROOT,
     'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version_name, '0.0.02');
+  assert.equal(manifest.version_name, '0.0.44');
 });

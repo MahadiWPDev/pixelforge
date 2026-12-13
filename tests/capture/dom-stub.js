@@ -49,7 +49,9 @@ var DEFAULT_STYLES = {
   'border-bottom-color': 'rgb(0, 0, 0)', 'border-left-color': 'rgb(0, 0, 0)',
   'border-radius': '0px',
   'box-shadow': 'none',
-  'object-fit': 'fill',
+  'object-fit': 'fill', 'aspect-ratio': 'auto',
+  '-webkit-line-clamp': 'none', 'line-clamp': 'none',
+  'text-overflow': 'clip',
   'object-position': '50% 50%',
   opacity: '1',
   'z-index': 'auto',
@@ -87,7 +89,18 @@ var DEFAULT_STYLES = {
   'transition-timing-function': 'ease', 'transition-delay': '0s',
   'animation-name': 'none', 'animation-duration': '0s',
   'animation-timing-function': 'ease', 'animation-delay': '0s',
-  'animation-iteration-count': '1'
+  'animation-iteration-count': '1',
+  'scroll-snap-type': 'none', 'scroll-snap-align': 'none',
+  'scroll-behavior': 'auto', 'touch-action': 'auto',
+  'overscroll-behavior-x': 'auto',
+  /* PF7-047 measurement hardening computed props. */
+  'grid-auto-columns': 'auto', 'grid-auto-rows': 'auto',
+  flex: '0 1 auto', inset: 'auto', 'transform-origin': '50% 50%',
+  'backdrop-filter': 'none', 'mix-blend-mode': 'normal',
+  'outline-width': '0px', 'outline-style': 'none',
+  'outline-color': 'rgb(0, 0, 0)', 'outline-offset': '0px',
+  'border-image-slice': '100%', 'font-feature-settings': 'normal',
+  'text-wrap': 'wrap'
 };
 
 function camel(prop) {

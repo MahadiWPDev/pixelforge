@@ -250,10 +250,13 @@ test('D1/E1 header and footer guides stand alone',
       assert.ok(/Screenshot references/.test(guide));
       assert.ok(/Target environment/.test(guide));
     });
+    /* PF7-035: BUILD SPEC first, guide title follows. */
+    assert.ok(header.indexOf('## BUILD SPEC') === 0);
+    assert.ok(footer.indexOf('## BUILD SPEC') === 0);
     assert.ok(header.indexOf('# PixelForge Header Builder ' +
-      'Guide') === 0);
+      'Guide') !== -1);
     assert.ok(footer.indexOf('# PixelForge Footer Builder ' +
-      'Guide') === 0);
+      'Guide') !== -1);
   });
 
 test('D2/E2 absent header/footer stub guides are honest',
@@ -459,15 +462,18 @@ test('J1 marker scan over every exported file', function () {
 test('K1/K2 popup and pill export wiring, labels, parity',
   function () {
     var popupHtml = read('extension/popup.html');
-    /* Owner UI order 2026-12-11: one Scan button, prompt box,
-     * Copy Prompt. The export engine still produces the full
-     * guide set; the UI surfaces it as one combined prompt. */
-    ['btn-scan-page', 'btn-cancel', 'prompt-box', 'btn-copy']
+    /* Owner UI orders 2026-12-11/12: four small scan options,
+     * prompt box, Copy Prompt. The export engine still
+     * produces the full guide set; the UI surfaces the chosen
+     * scope's prompt. */
+    ['btn-scan-section', 'btn-scan-full', 'btn-scan-header',
+     'btn-scan-footer', 'btn-cancel', 'prompt-box', 'btn-copy']
       .forEach(function (id) {
         assert.ok(popupHtml.indexOf('id="' + id + '"') !== -1,
           id + ' present');
       });
-    assert.ok(/Scan This Page/.test(popupHtml));
+    assert.ok(/Scan Full Page/.test(popupHtml));
+    assert.ok(!/Scan This Page/.test(popupHtml));
     assert.ok(/Copy Prompt/.test(popupHtml));
     ['btn-prompt', 'btn-guide-header', 'btn-guide-footer',
      'btn-export-bundle', 'btn-send', 'wp-url', 'wp-token']
@@ -479,14 +485,15 @@ test('K1/K2 popup and pill export wiring, labels, parity',
     assert.ok(/generateCombinedPrompt/.test(popupJs));
     assert.ok(/clipboard\.writeText/.test(popupJs));
     var pillJs = read('extension/pill/pill.js');
-    assert.ok(/Scan This Page/.test(pillJs));
+    assert.ok(/Scan Full Page/.test(pillJs));
+    assert.ok(!/Scan This Page/.test(pillJs));
     assert.ok(/Copy Prompt/.test(pillJs));
     assert.ok(/generateCombinedPrompt/.test(pillJs));
     assert.ok(/PF_RUN_HIFI/.test(pillJs),
       'pill high-fidelity runs automatically via the worker');
     var manifest = JSON.parse(read('extension/manifest.json'));
-    assert.equal(manifest.version, '0.0.2');
-    assert.equal(manifest.version_name, '0.0.02');
+    assert.equal(manifest.version, '0.0.44');
+    assert.equal(manifest.version_name, '0.0.44');
     assert.deepEqual(manifest.permissions.sort(),
       ['activeTab', 'debugger', 'scripting', 'storage']);
   });

@@ -1,6 +1,6 @@
 'use strict';
 /* Phase 3 Groups A-B: test foundation for knowledge work (A1-A4) and
- * Knowledge Pack identity/versioning (B1-B6). Fabricated components,
+ * Brain Core identity/versioning (B1-B6). Fabricated components,
  * fabricated target records and read-only pack files only (LV, not
  * CV). Owner decisions applied here: D1 pack identity derived from
  * baseline versions + dump date + content fingerprint. */
@@ -209,7 +209,7 @@ var EXPECTED_PARTIAL = [
   'wp-widget-forminator_widget', 'floating-bars-var-1'
 ];
 
-test('A3 Knowledge Pack integrity: counts re-read from files', function () {
+test('A3 Brain Core integrity: counts re-read from files', function () {
   var report = harness.packIntegrityReport();
   assert.deepEqual(report.errors, []);
   assert.equal(report.widget_files, 153);
@@ -286,7 +286,7 @@ test('B2 loader carries pack identity, not the extension version', function () {
     'no field presents the extension version as the pack version');
   var loaderText = fs.readFileSync(path.join(harness.KNOWLEDGE_DIR,
     'pack-knowledge.js'), 'utf8');
-  assert.ok(loaderText.indexOf('"version": "0.0.02"') === -1);
+  assert.ok(loaderText.indexOf('"version": "0.0.44"') === -1);
   var id = pack.identity;
   assert.ok(id, 'identity record present');
   assert.match(id.pack_version,
@@ -453,7 +453,7 @@ test('B5 schema rejects pack version without baseline provenance', function () {
   var extVersion = clone(baseline);
   extVersion.elementor_knowledge_version =
     mapper.knowledgeVersionRecord(pack);
-  extVersion.elementor_knowledge_version.pack_version = '0.0.02';
+  extVersion.elementor_knowledge_version.pack_version = '0.0.44';
   assert.ok(validate(schema, extVersion).length > 0,
     'extension version is not a pack version');
 });
