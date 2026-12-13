@@ -155,3 +155,75 @@ never averaged into a close-enough number.
 - Deterministic measurement: measurement is deterministic code, not AI guessing. AI only interprets and finds root cause. Not Detected never becomes a build instruction.
 - Plan phases: Phase 1 measure like the browser at real viewports; Phase 2 brain decides lightest structure and exact counts, width as intent; Phase 3 build loop with screenshot diff (pixel, structural, geometry, typography, interaction), correction by patch, parent fixed when the parent is wrong, regression across viewports, stop after five rounds or two without improvement; Phase 4 Brain Core knowledge compounds from every finished clone; Phase 5 proof is screenshot proof at three widths.
 - Owner brain thinking example, every section: third-person designer thinking, section structure counts, limitation CSS ready for Advanced > Custom CSS, minimal code, smooth animation at measured timing.
+
+## Gestalt grouping laws (PF7-051, owner UX laws list 2026-12-14)
+
+Wired as named evidence in section merge/separation reasoning
+(`extension/section-map.js` reasons and kept-separate reasons) and in
+the prompt decision playbook, not decorative:
+
+- Law of Proximity: near elements group; a far gap is a boundary.
+- Common Region: shared background/border is one group/section; a
+  background change separates.
+- Similarity: same size/style cards are one card group.
+- Uniform Connectedness: connected by line/background is a group.
+- Praegnanz: simplest structure interpretation that fits the boxes.
+- Von Restorff: visually distinct element is a CTA/badge (or overlay);
+  preserve the distinction, never flatten or merge it away.
+- Progressive Disclosure: repeated title bars with hidden panels are
+  accordion/tabs pattern recognition.
+
+All 20 owner-listed UX laws (2026-12-14 image) and where each
+applies or does not apply to PixelForge. The prompt carries only the
+laws applicable to the section being built (one BUILD SPEC line per
+section), so the prompt does not bloat:
+
+| Law | Applies to PixelForge |
+|---|---|
+| Aesthetic-Usability | Yes, prompt clarity: a clean, ordered spec is trusted and followed; measured design beauty is preserved, never flattened. |
+| Proximity | Yes, detection: near elements group, far gap is a section boundary. Wired in merge reasoning. |
+| Von Restorff | Yes, detection: distinct CTA/badge/icon/overlay stays distinct. Wired in merge reasoning and BUILD SPEC. |
+| Zeigarnik | Partly, workflow: ticked mandatory steps and unfinished-section state keep the builder on the current section; not a detection rule. |
+| Tesler's Law | Yes, architecture: complexity stays in the Brain, builder steps stay simple; complexity is conserved, not deleted. |
+| Praegnanz | Yes, detection: simplest structure interpretation that fits measured boxes. Wired. |
+| Serial Position | Yes, prompt order: BUILD SPEC first, VERIFY last; heading first in a section. Per-section line. |
+| Progressive Disclosure | Yes, detection: accordion/tabs pattern recognition. Wired. |
+| Common Region | Yes, detection: shared background/border is one group/section. Wired. |
+| Goal-Gradient | Partly, workflow: section-by-section progress with verify ticks; not a detection rule. |
+| Similarity | Yes, detection: same size/style cards are one card group. Wired. |
+| Recognition over Recall | Yes, prompt clarity: named measured values in the spec, builder never recalls defaults. |
+| Pareto | Yes, prompt focus: foreground the measured values that carry the design (BUILD SPEC), detail follows. |
+| Occam's Razor | Yes, structure: lightest container tree that fits. Per-section line. |
+| Parkinson's Law | Partly, workflow: mandatory steps with ticking bound the work per section; not a detection rule. |
+| Uniform Connectedness | Yes, detection: connected by line/background is a group. Wired in playbook. |
+| Paradox of the Active User | Yes, prompt clarity: builder will not read manuals, so the spec itself carries every value and order. |
+| Cognitive Load | Yes, prompt structure: section-by-section, one decision at a time. Per-section line. |
+| Default Effect | Yes, guardrail: Elementor defaults must never win over measured values; compensation table exists for this. |
+| Peak-End | Partly, workflow: final VERIFY step and section finish quality shape trust in the result; not a detection rule. |
+
+## PF7-052 two brains, Atomic included, visual method (0.0.47)
+
+Owner decision 2026-12-14 reverses Atomic exclusion. Two brains:
+Classic Brain (classic Elementor/Pro widgets) and Atomic Brain
+(Elementor v4 Atomic Builder, 23 atomic e- widgets from Brain
+Core, global classes, variables, components, Interactions).
+Shared capture/measurement core, separate decision/prompt layers.
+Two separate self-contained prompts, each section-wise with own
+BUILD SPEC, mandatory steps and settings-first order (native
+element, content basic, settings fully, Custom CSS only at named
+limitation). Popup and pill copy/download Classic and Atomic
+separately. HTML widget blacklisted in both.
+
+30 unique video techniques (playlist PLP7FTFIz1J9mR6HgloUO7nYnueKxajsW7
+plus owner videos, deduped) are wired per section in
+extension/atomic-mixer.js TECHNIQUES with source video IDs;
+only techniques whose signal matches the section enter its prompt.
+
+Visual working method: open reference, screenshot whole page,
+examine each section (heading size, text/image side, gap,
+colour, corner radius), measure from CSS (animation ms,
+spacing), build native settings first, Custom CSS only at
+limitation in Advanced, screenshot both sides same width,
+compare and pixel-diff, fix mismatch, repeat per section.
+Prompt detail is never shrunk; size doubling is acceptable,
+section-wise copy is the delivery answer.
