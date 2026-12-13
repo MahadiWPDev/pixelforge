@@ -202,8 +202,8 @@ test('wiring: popup, pill, prompt stack, version',
     const manifest = JSON.parse(fs.readFileSync(
       path.join(ROOT, 'extension/manifest.json'),
       'utf8'));
-    assert.equal(manifest.version, '0.0.44');
-    assert.equal(manifest.version_name, '0.0.44');
+    assert.equal(manifest.version, '0.0.50');
+    assert.equal(manifest.version_name, '0.0.50');
     assert.deepEqual(manifest.permissions,
       ['activeTab', 'scripting', 'storage', 'debugger']);
   });

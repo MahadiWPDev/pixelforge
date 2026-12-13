@@ -28,7 +28,7 @@ test('PF7-042 playbook carries YouTube craft', function () {
   assert.doesNotMatch(text, /—|–/);
 });
 
-test('PF7-042 youtube doc honest, version 0.0.44', function () {
+test('PF7-042 youtube doc honest, version 0.0.50', function () {
   var docs = fs.readFileSync(path.join(ROOT, 'docs',
     'youtube-knowledge.md'), 'utf8');
   assert.match(docs, /PLZyp9H25CboE6dhe7MnUxUdp4zU7OsNSe/);
@@ -42,6 +42,6 @@ test('PF7-042 youtube doc honest, version 0.0.44', function () {
   assert.match(docs, /No frame/);
   var manifest = JSON.parse(fs.readFileSync(path.join(
     ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
 });

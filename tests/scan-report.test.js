@@ -123,24 +123,15 @@ test('empty blueprint claims no counts', function () {
   assert.ok(text.includes('no counts are claimed'));
 });
 
-test('Report button in popup and pill, download link',
+test('PF7-054 Report button removed, engine retained',
   function () {
     var html = read('extension/popup.html');
-    assert.ok(html.includes('id="btn-report"'));
-    assert.ok(html.includes('>Report</button>'));
-    assert.ok(html.includes('id="link-download-report"'));
-    assert.ok(html.includes('Download report .md'));
-    assert.ok(html.includes('src="scan-report.js"'));
+    assert.ok(!html.includes('id="btn-report"'));
+    assert.ok(!html.includes('link-download-report'));
+    assert.ok(html.includes('id="btn-copy-atomic"'));
     var popup = read('extension/popup.js');
-    assert.ok(popup.includes('onCopyReport'));
-    assert.ok(popup.includes('onDownloadReport'));
-    assert.ok(popup.includes('PixelForgeScanReport'));
-    assert.ok(popup.includes('pixelforge-scan-report-'));
+    assert.ok(!popup.includes('onCopyReport'));
     var pill = read('extension/pill/pill.js');
-    assert.ok(pill.includes("makeButton('Report'"));
-    assert.ok(pill.includes('onCopyReport'));
-    assert.ok(pill.includes('PixelForgeScanReport'));
-    var worker = read('extension/background/service-worker.js');
-    assert.ok(worker.includes("'scan-report.js'"),
-      'pill prompt stack injects the report builder');
+    assert.ok(!pill.includes("makeButton('Report'"));
+    assert.ok(pill.includes('Copy Atomic Prompt'));
   });

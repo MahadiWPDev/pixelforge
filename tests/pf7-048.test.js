@@ -222,8 +222,11 @@ test('PF7-048 compensation table and layer map',
     var lines = bu.sectionLines(
       bp.pages[0].sections[0], bp).join('\n');
     assert.match(lines, /BRAIN UPGRADE \(PF7-048/);
-    assert.match(lines, /one total layer 1440px wide/);
-    assert.match(lines, /5200px tall/);
+    /* PF7-050: layer map demoted to one reference line. */
+    assert.match(lines,
+      /Page size reference only \(not a build instruction\): page 1440px wide, 5200px tall/);
+    assert.ok(lines.indexOf('one total layer') === -1);
+    assert.ok(lines.indexOf('- layer ') === -1);
     assert.match(lines, /Design tokens/);
     assert.match(lines, /Type scale/);
     assert.match(lines, /Layout translator/);
@@ -232,7 +235,7 @@ test('PF7-048 compensation table and layer map',
     assert.match(lines, /Custom CSS only at limitation/);
     assert.doesNotMatch(lines, /—|–/);
     var report = bu.reportLines(bp, 'full').join('\n');
-    assert.match(report, /Page layer: 1440px wide/);
+    assert.match(report, /Page size reference only \(not a build instruction\): page 1440px wide/);
     assert.match(report, /Global colours/);
   });
 
@@ -256,7 +259,7 @@ test('PF7-048 rewritten CSS sanitised, source first',
   });
 
 test('PF7-048 prompt and report carry brain upgrade, ' +
-  'wiring, version 0.0.44', function () {
+  'wiring, version 0.0.50', function () {
   var harness = require('./capture/knowledge-harness');
   var assetHarness = require('./capture/asset-harness');
   global.PixelForgeMapper = require(path.join(ROOT,
@@ -284,7 +287,8 @@ test('PF7-048 prompt and report carry brain upgrade, ' +
   var text = prompt.generateSectionPrompt(bp, pack,
     { now: '2026-12-13T22:03:00.000Z' });
   assert.match(text, /BRAIN UPGRADE \(PF7-048/);
-  assert.match(text, /one total layer 1440px/);
+  assert.match(text, /Page size reference only/);
+  assert.ok(text.indexOf('one total layer') === -1);
   assert.match(text, /Compensation table/);
   var report = require(path.join(ROOT, 'extension',
     'scan-report.js'));
@@ -305,11 +309,11 @@ test('PF7-048 prompt and report carry brain upgrade, ' +
       sw.indexOf("'prompt-generator.js'"));
   var capture = fs.readFileSync(path.join(ROOT,
     'extension', 'content', 'capture.js'), 'utf8');
-  assert.match(capture, /EXTENSION_VERSION = '0\.0\.44'/);
+  assert.match(capture, /EXTENSION_VERSION = '0\.0\.50'/);
   var manifest = JSON.parse(fs.readFileSync(path.join(
     ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
   var readme = fs.readFileSync(path.join(ROOT,
     'extension', 'README.md'), 'utf8');
   assert.match(readme, /Current release: 0\.0\.44/);

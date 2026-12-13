@@ -23,7 +23,7 @@ test('PF7-044 playbook carries LyP0 craft', function () {
   assert.doesNotMatch(text, /—|–/);
 });
 
-test('PF7-044 doc honest, Ali still pending, version 0.0.44', function () {
+test('PF7-044 doc honest, Ali still pending, version 0.0.50', function () {
   var docs = fs.readFileSync(path.join(ROOT, 'docs',
     'youtube-knowledge.md'), 'utf8');
   assert.match(docs, /LyP0hufezJ4[\s\S]{0,400}transcribed locally in full/);
@@ -32,6 +32,6 @@ test('PF7-044 doc honest, Ali still pending, version 0.0.44', function () {
   assert.match(docs, /Elementor\s+Animation/);
   var manifest = JSON.parse(fs.readFileSync(path.join(
     ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
 });

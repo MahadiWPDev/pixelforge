@@ -180,7 +180,7 @@ test('PF7-047 summary counts and Elementor widths',
   });
 
 test('PF7-047 prompt and report carry hardening, ' +
-  'capture props, wiring, version 0.0.44', function () {
+  'capture props, wiring, version 0.0.50', function () {
   var harness = require('./capture/knowledge-harness');
   var assetHarness = require('./capture/asset-harness');
   global.PixelForgeMapper = require(path.join(ROOT,
@@ -224,7 +224,7 @@ test('PF7-047 prompt and report carry hardening, ' +
       assert.ok(capture.indexOf("'" + prop + "'") !== -1,
         prop);
     });
-  assert.match(capture, /EXTENSION_VERSION = '0\.0\.44'/);
+  assert.match(capture, /EXTENSION_VERSION = '0\.0\.50'/);
   var html = fs.readFileSync(path.join(ROOT,
     'extension', 'popup.html'), 'utf8');
   assert.ok(html.indexOf('design-blueprint.js') <
@@ -238,8 +238,8 @@ test('PF7-047 prompt and report carry hardening, ' +
       sw.indexOf("'prompt-generator.js'"));
   var manifest = JSON.parse(fs.readFileSync(path.join(
     ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
   var readme = fs.readFileSync(path.join(ROOT,
     'extension', 'README.md'), 'utf8');
   assert.match(readme, /Current release: 0\.0\.44/);

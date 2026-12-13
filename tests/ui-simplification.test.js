@@ -28,10 +28,10 @@ test('popup has four small scan options, no big button', function () {
   assert.ok(!html.includes('prompt-tabs'),
     'view chips removed; scan scope selects the view');
   var buttons = html.match(/<button/g) || [];
-  assert.ok(buttons.length <= 14,
+  assert.ok(buttons.length <= 18,
     'four scan options plus Cancel/Copy/Report/Download ' +
     'plus Section Map Lock/Edit (PF7-017) plus Select Region (PF7-032) ' +
-    'plus Optimize This Prompt (PF7-045) plus Diff Verify Run/Copy Delta (PF7-049), ' +
+    'plus Optimize This Prompt (PF7-045) plus Diff Verify Run/Copy Delta (PF7-049) plus Classic/Atomic copy/download (PF7-052), ' +
     'got ' + buttons.length);
   var js = read('extension/popup.js');
   assert.ok(js.includes("onCapture('full')"));
@@ -195,14 +195,14 @@ test('full page prompt is body sections only, no header/footer', function () {
 test('scan scope selects the prompt view in popup and pill', function () {
   var js = read('extension/popup.js');
   assert.ok(js.includes('buildPromptBox(scope)'));
-  assert.ok(js.includes('copyText(selectedPromptText())'),
-    'popup Copy uses the shown scope prompt');
+  assert.ok(js.includes('lastPromptViews.classic'),
+    'popup Copy Prompt copies Classic full detail');
   assert.ok(js.includes('scanScopeOf'),
     'stored scan scope recognised on reopen');
   var pill = read('extension/pill/pill.js');
   assert.ok(pill.includes('selectPromptView(scope)'));
-  assert.ok(pill.includes('writeText(selectedPromptText())'),
-    'pill Copy uses the shown scope prompt');
+  assert.ok(pill.includes('lastPromptViews.classic'),
+    'pill Copy Prompt copies Classic full detail');
 });
 
 test('views split guides; header/footer guides carry hover detail', function () {
@@ -330,7 +330,7 @@ test('section prompt is that section only, with image box detail', function () {
   assert.ok(text.includes('peeking on the right'),
     'offset direction stated');
   assert.ok(text.includes('peeking at the bottom'));
-  assert.ok(text.includes('Place the image last'));
+  assert.ok(text.includes('Place the image first'));
   var combined = prompt.generateCombinedPrompt(
     JSON.parse(JSON.stringify(bp)), pack,
     { now: '2026-12-12T12:00:00.000Z' });

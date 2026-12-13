@@ -214,6 +214,6 @@ test('PF7-045 Full Page brain, lock UI stays, optimize',
       sw.indexOf("'prompt-generator.js'"));
     var manifest = JSON.parse(fs.readFileSync(path.join(
       ROOT, 'extension', 'manifest.json'), 'utf8'));
-    assert.equal(manifest.version, '0.0.44');
-    assert.equal(manifest.version_name, '0.0.44');
+    assert.equal(manifest.version, '0.0.50');
+    assert.equal(manifest.version_name, '0.0.50');
   });

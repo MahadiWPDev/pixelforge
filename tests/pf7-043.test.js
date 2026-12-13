@@ -25,7 +25,7 @@ test('PF7-043 playbook carries retried video craft', function () {
   assert.doesNotMatch(text, /—|–/);
 });
 
-test('PF7-043 doc honest, LyP0 later learned PF7-044, version 0.0.44', function () {
+test('PF7-043 doc honest, LyP0 later learned PF7-044, version 0.0.50', function () {
   var docs = fs.readFileSync(path.join(ROOT, 'docs',
     'youtube-knowledge.md'), 'utf8');
   assert.match(docs, /Master the Basics in Only 15/);
@@ -35,6 +35,6 @@ test('PF7-043 doc honest, LyP0 later learned PF7-044, version 0.0.44', function 
   assert.match(docs, /transcribed locally in full/);
   var manifest = JSON.parse(fs.readFileSync(path.join(
     ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
 });

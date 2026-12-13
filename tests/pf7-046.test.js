@@ -341,11 +341,11 @@ test('PF7-046 popup and pill load order, version ' +
   });
   var manifest = JSON.parse(fs.readFileSync(path.join(
     ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
   var capture = fs.readFileSync(path.join(ROOT,
     'extension', 'content', 'capture.js'), 'utf8');
-  assert.match(capture, /EXTENSION_VERSION = '0\.0\.44'/);
+  assert.match(capture, /EXTENSION_VERSION = '0\.0\.50'/);
   var readme = fs.readFileSync(path.join(ROOT,
     'extension', 'README.md'), 'utf8');
   assert.match(readme, /Current release: 0\.0\.44/);
