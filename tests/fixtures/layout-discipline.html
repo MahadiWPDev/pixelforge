@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>PixelForge fixture: layout discipline</title>
+<style>
+  body{margin:0;font-family:sans-serif}
+  section{max-width:1200px;margin:0 auto;padding:64px 40px}
+  img.wide{width:800px;height:450px;object-fit:cover;border-radius:16px}
+  .reviews{display:flex;gap:24px}
+  .review-card{width:360px;height:300px;border:1px solid #ddd;border-radius:16px;padding:24px;box-sizing:border-box}
+  .review-card p{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+</style></head>
+<body>
+<section>
+  <h2>Service areas</h2>
+  <img class="wide" src="map.jpg" alt="Service area map">
+  <p><a href="#map">Load interactive map</a></p>
+  <p>Small note under the button.</p>
+  <div class="reviews">
+    <article class="review-card"><p>Short review.</p></article>
+    <article class="review-card"><p>A much longer review that keeps going with detail about packing, timing, communication, care with furniture, and how the crew handled stairs, parking, weather, and every last box without a single scratch anywhere at all.</p></article>
+    <article class="review-card"><p>Medium review with a few sentences about the move and the team.</p></article>
+  </div>
+</section>
+</body></html>
