@@ -100,7 +100,12 @@ var DEFAULT_STYLES = {
   'outline-width': '0px', 'outline-style': 'none',
   'outline-color': 'rgb(0, 0, 0)', 'outline-offset': '0px',
   'border-image-slice': '100%', 'font-feature-settings': 'normal',
-  'text-wrap': 'wrap'
+  'text-wrap': 'wrap',
+  /* PF7-050 icon paint defaults. */
+  fill: 'rgb(0, 0, 0)', stroke: 'none',
+  'stroke-width': '1px', 'stroke-linecap': 'butt',
+  'stroke-linejoin': 'miter', 'fill-opacity': '1',
+  'stroke-opacity': '1'
 };
 
 function camel(prop) {

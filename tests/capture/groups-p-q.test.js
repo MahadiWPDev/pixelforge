@@ -844,8 +844,8 @@ test('Q5 no network call in capture paths; deferred WordPress path untouched', f
     path.join(ROOT, 'extension', 'manifest.json'), 'utf8'));
   assert.deepEqual(manifest.permissions,
     ['activeTab', 'scripting', 'storage', 'debugger']);
-  assert.equal(manifest.version_name, '0.0.44');
-  assert.equal(manifest.version, '0.0.44');
+  assert.equal(manifest.version_name, '0.0.50');
+  assert.equal(manifest.version, '0.0.50');
 });
 
 test('Q5 clear-capture deletes Blueprint, screenshots, compare marks; keeps settings', async function () {
