@@ -662,7 +662,7 @@ test('E-H core stays pure and manifest/version untouched',
       'no fetch/XHR/chrome in the pure core');
     var manifest = JSON.parse(fs.readFileSync(path.join(ROOT,
       'extension', 'manifest.json'), 'utf8'));
-    assert.equal(manifest.version_name, '0.0.44');
+    assert.equal(manifest.version_name, '0.0.50');
     assert.deepEqual(manifest.permissions.slice().sort(),
       ['activeTab', 'debugger', 'scripting', 'storage']);
   });

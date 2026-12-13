@@ -925,8 +925,8 @@ test('L3 README asset claims trace to code; manifest and ' +
     readme), 'Phase 4-era wording fixed');
   var manifest = JSON.parse(fs.readFileSync(path.join(ROOT,
     'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.44');
-  assert.equal(manifest.version_name, '0.0.44');
+  assert.equal(manifest.version, '0.0.50');
+  assert.equal(manifest.version_name, '0.0.50');
   assert.deepEqual(manifest.permissions.slice().sort(),
     ['activeTab', 'debugger', 'scripting', 'storage']);
   assert.ok(!manifest.permissions.includes('downloads'));

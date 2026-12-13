@@ -492,8 +492,8 @@ test('K1/K2 popup and pill export wiring, labels, parity',
     assert.ok(/PF_RUN_HIFI/.test(pillJs),
       'pill high-fidelity runs automatically via the worker');
     var manifest = JSON.parse(read('extension/manifest.json'));
-    assert.equal(manifest.version, '0.0.44');
-    assert.equal(manifest.version_name, '0.0.44');
+    assert.equal(manifest.version, '0.0.50');
+    assert.equal(manifest.version_name, '0.0.50');
     assert.deepEqual(manifest.permissions.sort(),
       ['activeTab', 'debugger', 'scripting', 'storage']);
   });

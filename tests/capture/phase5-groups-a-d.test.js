@@ -137,7 +137,7 @@ test('B1 pure module loads, exposes API, no fetch/DOM/chrome',
         inject.indexOf("'mapper.js'"),
       'prompt stack injects asset-library before mapper');
     var manifest = JSON.parse(read('extension/manifest.json'));
-    assert.equal(manifest.version_name, '0.0.44');
+    assert.equal(manifest.version_name, '0.0.50');
     assert.deepEqual(manifest.permissions.slice().sort(),
       ['activeTab', 'debugger', 'scripting', 'storage']);
   });
