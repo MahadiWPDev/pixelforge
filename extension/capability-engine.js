@@ -348,13 +348,57 @@
         'only at its limitation.';
       return result;
     }
-    if (/^atomic(-|$)/.test(slug) ||
-        slug.indexOf('atomic') !== -1) {
-      result.limitation = 'Atomic Builder excluded';
-      result.reason = 'Atomic widget refused by ' +
-        'owner order. Rebuild with classic Elementor ' +
-        'or Pro widgets; manual step stated, nothing ' +
-        'silently substituted.';
+    /* PF7-052: Atomic INCLUDED (owner decision
+     * 2026-12-14 reverses exclusion). Atomic e- widgets
+     * decide through the atomic style system: global
+     * classes, variables, element settings. HTML stays
+     * blacklisted above. */
+    if (/^e-/.test(slug) || /^atomic(-|$)/.test(slug)) {
+      var atomicKnown = ['e-heading','e-paragraph',
+        'e-button','e-image','e-svg','e-divider',
+        'e-youtube','e-self-hosted-video',
+        'e-google-maps','e-component','e-form-input',
+        'e-form-textarea','e-form-select',
+        'e-form-checkbox','e-form-radio-button',
+        'e-form-date-picker','e-form-time-picker',
+        'e-form-file-upload','e-form-label',
+        'e-form-hidden','e-form-honeypot',
+        'e-form-recaptcha-score',
+        'e-form-submit-button'];
+      if (atomicKnown.indexOf(slug) === -1) {
+        result.limitation = 'atomic widget not in ' +
+          'Brain Core 23 atomic widgets';
+        result.reason = 'Atomic slug "' + slug + '" ' +
+          'Not Detected in Brain Core; confirm on ' +
+          'target site, never invented.';
+        return result;
+      }
+      if (countLayers(value) > 1 &&
+          (prop === 'box-shadow' ||
+           prop === 'text-shadow' ||
+           prop === 'background-image' ||
+           prop === 'background')) {
+        result.outcome = 'customCSS';
+        result.limitation = 'multi-layer ' + prop +
+          ' exceeds single-layer atomic style control';
+        result.placement = 'global class Custom CSS ' +
+          'or element Advanced > Custom CSS, selector-' +
+          'scoped';
+        result.reason = 'Atomic element first, content ' +
+          'basic, atomic settings and global class ' +
+          'fully, Custom CSS only at this named ' +
+          'limitation.';
+        return result;
+      }
+      result.outcome = 'native';
+      result.control = 'atomic style system';
+      result.placement = 'atomic element settings / ' +
+        'global class / variable';
+      result.reason = 'Atomic route: element first, ' +
+        'content basic, settings and global class ' +
+        'fully at measured value; classic first rule ' +
+        'means Atomic is chosen where classic cannot ' +
+        'reach the design.';
       return result;
     }
 
@@ -536,7 +580,7 @@
       'customCSS means the named limitation point ' +
       'with ready selector-scoped CSS in Advanced > ' +
       'Custom CSS; notDetected means measure it, ' +
-      'never invent it. Atomic refused, HTML widget ' +
+      'never invent it. HTML widget ' +
       'blacklisted. Decisions apply per device: ' +
       'breakpoint knowledge retained in full, tablet ' +
       '1024, mobile 767, inactive defaults 880, 1200, ' +

@@ -52,17 +52,69 @@
   /* Section score: boundary evidence score wins (it is
    * the section-detection confidence), then numeric
    * confidence, then confidence level. */
+  /* PF7-051: boundary score alone left complete,
+   * buildable sections blocked at 32% and most at
+   * 54-62% VERIFY FIRST. Measurement completeness is
+   * real evidence: measured box, component tree,
+   * heading/text, styles and boundary signals each add
+   * a small bonus, capped at 0.89 so completeness alone
+   * never claims verified. Honest gate kept: a section
+   * with no measurements gets no bonus. */
+  function completenessBonus(section) {
+    if (!section || !section.root) return 0;
+    var root = section.root;
+    var bonus = 0;
+    if (root.bbox && root.bbox.width > 0 &&
+        root.bbox.height > 0) bonus += 0.05;
+    var comps = 0, hasText = false, hasHeading = false;
+    var hasMedia = false, styled = 0;
+    walk(root, function (c) {
+      comps++;
+      if (String((c && c.text) || '').trim().length >= 3) {
+        hasText = true;
+      }
+      if (/^h[1-6]$/.test((c && c.tag) || '') ||
+          (c && c.type) === 'heading') hasHeading = true;
+      if ((c && c.tag) === 'img' ||
+          (c && c.type) === 'image' ||
+          (c && c.tag) === 'form' ||
+          ((c && c.styles) || {})['background-image'] &&
+          c.styles['background-image'] !== 'none') {
+        hasMedia = true;
+      }
+      if (c && c.styles &&
+          Object.keys(c.styles).length >= 3) styled++;
+    });
+    if (comps >= 4) bonus += 0.05;
+    if (comps >= 12) bonus += 0.05;
+    if (comps >= 30) bonus += 0.05;
+    if (hasText) bonus += 0.05;
+    if (hasHeading) bonus += 0.05;
+    if (hasMedia) bonus += 0.05;
+    if (styled >= 4) bonus += 0.05;
+    if (styled >= 12) bonus += 0.05;
+    var st = root.styles || {};
+    if (Object.keys(st).length >= 3) bonus += 0.05;
+    var w = section.boundary &&
+      section.boundary.evidence_weights;
+    if (Array.isArray(w) && w.length >= 2) bonus += 0.05;
+    return bonus;
+  }
   function sectionScore(section) {
     if (!section) return null;
     var b = section.boundary || {};
+    var base = null;
     if (typeof b.score === 'number') {
-      return normalizeScore(b.score);
+      base = normalizeScore(b.score);
+    } else if (typeof section.confidence === 'number') {
+      base = normalizeScore(section.confidence);
+    } else {
+      base = normalizeScore(section.confidence_level ||
+        section.confidence);
     }
-    if (typeof section.confidence === 'number') {
-      return normalizeScore(section.confidence);
-    }
-    return normalizeScore(section.confidence_level ||
-      section.confidence);
+    if (base === null) return null;
+    if (base >= 0.9) return base;
+    return Math.min(0.89, base + completenessBonus(section));
   }
 
   function componentScore(comp) {

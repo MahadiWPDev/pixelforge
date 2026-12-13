@@ -342,9 +342,9 @@
         '; authored margin ' +
         sidesText(audit.margin_authored) + ' (Source)');
     } else {
-      parts.push('authored margin/padding Not Detected ' +
-        '(no inline or matched-rule declaration ' +
-        'captured); build from the computed values');
+      parts.push('authored declaration not captured ' +
+        '(computed values above are Measured; build ' +
+        'from the computed values)');
     }
     if (audit.content_box) {
       parts.push('content box ' +

@@ -1139,6 +1139,7 @@ chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
       'measurement-hardening.js',
       'brain-upgrade.js',
       'capability-engine.js',
+      'atomic-mixer.js',
       'diff-verify.js',
       'prompt-generator.js',
       'scan-report.js',

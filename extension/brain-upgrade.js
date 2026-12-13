@@ -2,11 +2,13 @@
  * PixelForge Brain upgrade (PF7-048, ChatGPT cloning plan
  * phase 0.0.43 plus owner layer vision, 2026-12-13).
  *
- * The page is one total layer (full width and height at
- * the capture viewport). Inside that layer every section,
- * card, button, image and text sits at an exact pixel
- * position. This module gives the Brain that layer map,
- * then the decisions a designer makes from it:
+ * PF7-050 (owner order 2026-12-14): section-by-section
+ * is the PRIMARY build structure. The 0.0.43 page-layer
+ * framing is demoted: page totals are one small
+ * reference line in the prompt, never the organising
+ * method and never a build instruction. This module
+ * gives the Brain the decisions a designer makes per
+ * section:
  *
  * 1. Token extractor: global colours by painted area,
  *    type scale, spacing scale, radius scale and shadow
@@ -24,10 +26,9 @@
  *    structural value the table states source value,
  *    Elementor value to set, and the compensation, so
  *    defaults cannot leak into the rebuild.
- * 5. Layer map: page layer size, section position in
- *    the layer, and every positioned element with x, y,
- *    width, height, right/bottom distance and percent
- *    of the layer, layer by layer in paint order.
+ * 5. Page size reference (data helpers pageLayerOf /
+ *    layerEntries retained; prompt shows one reference
+ *    line only, section position and size).
  *
  * Custom CSS rule (owner): structure first with native
  * Elementor, design copy second. Only where a widget or
@@ -684,41 +685,32 @@
     var rootBox = bboxOf(section.root) || bboxOf(section);
     var lines = [];
     lines.push('**BRAIN UPGRADE (PF7-048, tokens, ' +
-      'layout translator, widget mapper, compensation, ' +
-      'layer map):**');
-    lines.push('- Layer vision: the page is one total ' +
-      'layer ' + (a.layer.width_px === null
+      'layout translator, widget mapper, ' +
+      'compensation):**');
+    /* PF7-050 (owner order 2026-12-14): section-by-
+     * section is the PRIMARY build structure. The
+     * 0.0.43 page-layer map is removed from the prompt
+     * foreground; page totals survive as this one small
+     * reference line only, never a build instruction.
+     * pageLayerOf/layerEntries stay as data helpers. */
+    lines.push('- Page size reference only (not a ' +
+      'build instruction): page ' +
+      (a.layer.width_px === null
         ? 'Not Detected' : a.layer.width_px + 'px') +
-      ' wide and ' + (a.layer.height_px === null
+      ' wide, ' + (a.layer.height_px === null
         ? 'Not Detected' : a.layer.height_px + 'px') +
       ' tall at the capture viewport (' +
-      a.layer.evidence + '). This section sits in that ' +
-      'layer at x ' + (rootBox ? round2(rootBox.x)
-        : 'Not Detected') + 'px, y ' + (rootBox
-        ? round2(rootBox.y) : 'Not Detected') +
-      'px, size ' + (rootBox
+      a.layer.evidence + '); this section at x ' +
+      (rootBox ? round2(rootBox.x) : 'Not Detected') +
+      'px, y ' + (rootBox ? round2(rootBox.y)
+        : 'Not Detected') + 'px, size ' + (rootBox
         ? round2(rootBox.width) + 'x' +
           round2(rootBox.height) + 'px'
-        : 'Not Detected') + '. ' + a.entries.length +
-      ' positioned element(s) mapped layer by layer ' +
-      'with exact x, y, width, height, right and ' +
-      'bottom distance and percent of layer width in ' +
-      'the layer records; build the structure native ' +
-      'first so each element lands on its mapped ' +
-      'pixel, then copy the design on top.');
-    var key = a.entries.filter(function (e) {
-      return e.depth <= 2;
-    }).slice(0, 12);
-    key.forEach(function (e) {
-      lines.push('  - layer ' + e.path + ' ' + e.label +
-        ': x ' + e.x_px + 'px (' + e.x_percent +
-        '%), y ' + e.y_px + 'px, ' + e.width_px + 'x' +
-        e.height_px + 'px (' + e.width_percent +
-        '% wide), right ' + e.right_px + 'px, bottom ' +
-        e.bottom_px + 'px' + (e.z_index &&
-        e.z_index !== 'auto'
-          ? ', z-index ' + e.z_index : '') + '.');
-    });
+        : 'Not Detected') +
+      '. Build section by section from this ' +
+      'section BUILD SPEC; never build the page as ' +
+      'one layer, never flatten sections into one ' +
+      'layer.');
     lines.push('- Design tokens (set once in Site ' +
       'Settings globals, widgets inherit, no per-widget ' +
       'drift): global colours by painted area ' +
@@ -808,16 +800,15 @@
     });
     return [
       '**BRAIN UPGRADE (PF7-048, tokens, layout ' +
-      'translator, widget mapper, compensation, layer ' +
-      'map):**',
-      '- Page layer: ' + (layer.width_px === null
+      'translator, widget mapper, compensation):**',
+      '- Page size reference only (not a build ' +
+      'instruction): page ' + (layer.width_px === null
         ? 'Not Detected' : layer.width_px + 'px') +
       ' wide, ' + (layer.height_px === null
         ? 'Not Detected' : layer.height_px + 'px') +
-      ' tall (' + layer.evidence + '); ' +
-      totals.entries + ' positioned element(s) mapped ' +
-      'layer by layer across ' + sections.length +
-      ' section(s).',
+      ' tall (' + layer.evidence + ') across ' +
+      sections.length + ' section(s); build section ' +
+      'by section, never as one layer.',
       '- Global colours by painted area: ' +
       tokenText(tokens.global_colours) +
       '; spacing scale: ' +

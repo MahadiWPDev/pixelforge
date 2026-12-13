@@ -358,8 +358,9 @@
       '- Owner brain thinking example (standing pattern ' +
         'for every section): think like a third-person ' +
         'designer standing between the reference site ' +
-        'and Elementor, seeing the full design layer by ' +
-        'layer; state the section structure and exact ' +
+        'and Elementor, seeing the design section by ' +
+        'section (never as one page layer); state the ' +
+        'section structure and exact ' +
         'counts (containers, headings, paragraphs as ' +
         'text editors, buttons, cards, image widgets); ' +
         'where native Elementor stops, name the ' +
@@ -403,7 +404,8 @@
       'decision): baseline Elementor 4.4.3 and Pro ' +
       '4.4.2, 153 widgets recorded (69 free, 84 Pro), ' +
       '130 classic whitelisted widgets the brain may ' +
-      'choose, 23 atomic widgets excluded, HTML ' +
+      'choose, 23 v4 widgets recorded for their ' +
+      'own prompt, HTML ' +
       'widget blacklisted and never used, 10,664 ' +
       'widget controls, 454 container controls, 295 ' +
       'shared Advanced controls, 2,286 group-control ' +
@@ -452,7 +454,12 @@
       lines.push('- Limitation analysis: native ' +
         'Elementor settings cover this section except ' +
         limits.length + ' measured gap(s) below. For ' +
-        'each gap, native stops where stated; paste ' +
+        'each gap, first insert the native widget with ' +
+        'content basic and set every setting that reaches ' +
+        'the design (size, margin, padding, gap, ' +
+        'alignment, typography, background, per-corner ' +
+        'radius, responsive per device); native stops ' +
+        'where stated, only then paste ' +
         'the ready CSS exactly into that element ' +
         'Advanced > Custom CSS (selector keyword, ' +
         'never a source selector, never the HTML ' +
@@ -532,8 +539,12 @@
     lines.push('  2. Place ' + counts.headings +
       ' heading widget(s), ' + counts.text_editors +
       ' text editor widget(s) and ' + counts.buttons +
-      ' button widget(s) in the measured order at ' +
-      'the BUILD SPEC values; exactly one H1 on the ' +
+      ' button widget(s) in the measured order: insert ' +
+      'each native widget first with content basic, then ' +
+      'settings fully at the BUILD SPEC values (size, ' +
+      'margin, padding, gap, alignment, typography, ' +
+      'background, per-corner radius, responsive per ' +
+      'device); exactly one H1 on the ' +
       'page, two-line or two-colour heading as one ' +
       'widget with a span.');
     lines.push('  3. Build ' + counts.cards +
@@ -542,11 +553,16 @@
       'displayed size, aspect and object-fit locked ' +
       'inside the measured box px only however large ' +
       'the full resolution is, ' +
-      'by the BUILD SPEC ready CSS; long card text ' +
+      'by the Image settings first (place the image, ' +
+      'then measured box via settings), ready CSS only ' +
+      'for the remaining named limitation (aspect lock); ' +
+      'long card text ' +
       'ellipsis with bold plain-text See More / ' +
       'Read More at the corner, click expands that ' +
       'card taller.');
-    lines.push('  4. Apply the limitation analysis: ' +
+    lines.push('  4. Only after every widget above is ' +
+      'placed and its settings fully set, apply the ' +
+      'limitation analysis: ' +
       (limits.length
         ? limits.length + ' ready CSS block(s) into ' +
           'the named element Advanced > Custom CSS, ' +

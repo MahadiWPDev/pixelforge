@@ -378,6 +378,25 @@
         return;
       }
       var value = a !== undefined ? a : String(c);
+      /* PF7-051: authored inherit/initial/unset/
+       * currentColor is not a setting a builder can
+       * enter; when computed carries the concrete
+       * measured value, that px/colour is the value
+       * to set. */
+      var authoredKeyword = null;
+      if (a !== undefined &&
+          /^(inherit|initial|unset|revert|currentcolor)$/i
+            .test(String(a).trim()) &&
+          c !== undefined && c !== null &&
+          String(c).trim() !== '' &&
+          !/^(inherit|initial|unset|revert|currentcolor)$/i
+            .test(String(c).trim())) {
+        authoredKeyword = String(a).trim();
+        value = String(c);
+      }
+      /* Cap pill radius scientific notation. */
+      value = String(value).replace(
+        /-?[\d.]+(?:e\+?\d+)px/gi, '999px');
       var target = settingFor(prop, comp, widgetKey,
         String(value).trim());
       var route, setting;
@@ -408,7 +427,11 @@
         widget: widgetKey || 'container',
         property: prop,
         source_css: prop + ': ' + value +
-          (a !== undefined ? ' (Source authored)' : '') +
+          (authoredKeyword
+            ? ' (authored ' + authoredKeyword +
+              ', computed ' + value + ' Measured, set ' +
+              'the computed value)'
+            : a !== undefined ? ' (Source authored)' : '') +
           (c !== undefined && c !== null &&
             String(c) !== String(value)
             ? '; computed ' + c + ' (Measured)' : ''),

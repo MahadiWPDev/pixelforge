@@ -46,7 +46,7 @@
   /* Keep in sync with manifest.json version_name; read from the manifest
    * at capture time when chrome.runtime is available (see
    * captureEnvironment). Version bumps every update (owner order 2026-12-12). */
-  var EXTENSION_VERSION = '0.0.44';
+  var EXTENSION_VERSION = '0.0.50';
   var EVIDENCE_LABELS = ['Source', 'Measured', 'Inferred', 'Not Detected'];
   var CONFIDENCE_LEVELS = ['High', 'Medium', 'Low', 'Not Detected'];
   /* Full reason lives once in the aggregate authored-css Not Detected
@@ -123,6 +123,12 @@
     'outline-color', 'outline-offset', 'border-image-source',
     'border-image-slice', 'font-feature-settings', 'text-wrap',
     'cursor',
+    /* PF7-050: icon paint. Without fill/stroke the prompt
+     * could state icon size but not its colour treatment,
+     * so rebuilt icons lost fill/stroke/shape. Background
+     * and per-corner radius were already captured above. */
+    'fill', 'stroke', 'stroke-width', 'stroke-linecap',
+    'stroke-linejoin', 'fill-opacity', 'stroke-opacity',
     'transition-property', 'transition-duration',
     'transition-timing-function', 'transition-delay',
     'animation-name', 'animation-duration', 'animation-timing-function',
@@ -1583,6 +1589,36 @@
     }
     var submitText = '';
     var submitBtn = formEl.querySelector('button[type="submit"], button:not([type]), input[type="submit"]');
+    /* PF7-055: submit may be type=button or sit just
+     * outside the form element; associate nearest. */
+    if (!submitBtn) {
+      submitBtn = formEl.querySelector('button, input[type="button"]');
+    }
+    if (!submitBtn && formEl.id) {
+      try {
+        submitBtn = document.querySelector(
+          '[form="' + formEl.id + '"]');
+      } catch (e) { submitBtn = null; }
+    }
+    if (!submitBtn) {
+      var host = formEl.parentElement;
+      for (var up = 0; host && up < 3 && !submitBtn; up++) {
+        var cand = host.querySelectorAll('button');
+        var fRect2 = formEl.getBoundingClientRect();
+        var best = null, bestDist = 1e9;
+        for (var bi = 0; bi < cand.length; bi++) {
+          var br = cand[bi].getBoundingClientRect();
+          var dist = Math.abs(br.top - fRect2.bottom) +
+            Math.abs(br.left - fRect2.left);
+          if (br.top >= fRect2.top - 8 && dist < bestDist &&
+              cleanText(cand[bi].textContent || '')) {
+            best = cand[bi]; bestDist = dist;
+          }
+        }
+        if (best && bestDist < 600) submitBtn = best;
+        host = host.parentElement;
+      }
+    }
     if (submitBtn) {
       if (submitBtn.tagName === 'INPUT') {
         // The value ATTRIBUTE of a submit input is its caption, set by the
@@ -2687,6 +2723,10 @@
   }
 
   function bandSignal(kid, parentBg, repeatedSig) {
+    if (typeof isElementorTopLevel === 'function' &&
+        isElementorTopLevel(kid)) {
+      return 'Elementor top-level container/section boundary';
+    }
     if (['SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'NAV', 'ASIDE']
         .indexOf(kid.tagName) !== -1) return 'semantic band element';
     var bg = bandBackground(kid);
@@ -2698,6 +2738,38 @@
     return null;
   }
 
+  /* PF7-053 Elementor-built pages: top-level Elementor
+   * containers/sections are section boundaries by
+   * construction. Their signatures repeat (every e-con
+   * looks alike), which suppressed heading signals and
+   * left one giant section on globaltransport.info. */
+  function classTokens(el) {
+    return String((el && el.getAttribute &&
+      el.getAttribute('class')) || '').toLowerCase()
+      .split(/\s+/).filter(Boolean);
+  }
+  function isElementorWrapper(el) {
+    var t = classTokens(el);
+    return t.indexOf('elementor') !== -1 ||
+      t.indexOf('elementor-inner') !== -1 ||
+      (el.getAttribute &&
+        el.getAttribute('data-elementor-type') ===
+          'wp-page');
+  }
+  function isElementorTopLevel(el) {
+    var t = classTokens(el);
+    var top = t.indexOf('elementor-top-section') !== -1 ||
+      t.indexOf('elementor-section') !== -1 ||
+      (t.indexOf('e-con') !== -1 &&
+        t.indexOf('e-parent') !== -1) ||
+      t.indexOf('e-con-full') !== -1;
+    if (!top) return false;
+    var parent = el.parentNode;
+    return !parent || isElementorWrapper(parent) ||
+      ['MAIN', 'BODY', 'ARTICLE'].indexOf(
+        parent.tagName) !== -1 ||
+      classTokens(parent).indexOf('elementor') !== -1;
+  }
   function splitDecision(el, kids) {
     if (['HEADER', 'FOOTER', 'NAV', 'ASIDE'].indexOf(el.tagName) !== -1) {
       return null;
@@ -2730,6 +2802,20 @@
       return null;
     }
     if (kids.length < 2) return null;
+    /* Elementor page wrapper: descend and split at
+     * top-level Elementor containers/sections. */
+    var elKids = kids.filter(isElementorTopLevel);
+    if ((isElementorWrapper(el) || elKids.length >= 2) &&
+        elKids.length >= 2 &&
+        elKids.length >= Math.ceil(kids.length / 2)) {
+      return kids.map(function (kid) {
+        return { el: kid, signal:
+          isElementorTopLevel(kid)
+            ? 'Elementor top-level container/section ' +
+              'boundary'
+            : 'page wrapper child band' };
+      });
+    }
     var signatures = {};
     kids.forEach(function (kid) {
       var sig = rootSignature(kid);
@@ -2804,6 +2890,16 @@
         .indexOf(role) !== -1) return null;
     var hay = ((el.getAttribute('class') || '') + ' ' +
       (el.getAttribute('id') || '')).toLowerCase();
+    /* PF7-053: WordPress admin bar, Angie AI panel and
+     * Elementor editor chrome are overlays on a logged-in
+     * page, never page sections (GT scan made 'Angie'
+     * Section 1 and merged the homepage into it). */
+    if (/(^|[\s_-])(wpadminbar|wp-toolbar|admin-bar|angie|elementor-editor|elementor-panel|elementor-navigator|elementor-mode-switcher)([\s_-]|$)/.test(hay) ||
+        /angie-(ai|panel|chat|widget|launcher)/.test(hay)) {
+      return 'admin/AI editor overlay (WordPress admin ' +
+        'bar, Angie or Elementor editor chrome), not ' +
+        'page content';
+    }
     var pattern = /notification|toast|snackbar|notify/.test(hay);
     var exactContainer =
       /(^|[-_\s])notifications?($|[-_\s])/.test(hay);
@@ -6427,8 +6523,16 @@
       comp.children.forEach(walk);
     })(root);
     if (heading) {
+      /* PF7-055 full heading: join descendant span
+       * text so the name is never truncated mid-phrase. */
+      var nameParts = [];
+      (function collectText(comp) {
+        if (comp.text) nameParts.push(comp.text);
+        (comp.children || []).forEach(collectText);
+      })(heading);
       return {
-        name: heading.text.slice(0, 80),
+        name: nameParts.join(' ').replace(/\s+/g, ' ')
+          .trim().slice(0, 200),
         basis: {
           kind: 'first-heading',
           component_id: heading.id,
@@ -7143,12 +7247,31 @@
           });
           tokenHit(famBucket, comp, sectionIdOf);
         }
-        tokenHit(tokenBucket(iconSizes,
+        var iconCorners = cornerRadiusOf(s);
+        var iconType = comp.tag === 'svg' ? 'svg'
+          : (comp.tag === 'img' || comp.type === 'image')
+            ? 'image' : 'icon-font';
+        var iconBg = s['background-color'] &&
+          !isTransparentColor(s['background-color'])
+          ? s['background-color'] : null;
+        var iconKey = [
           (comp.bbox ? comp.bbox.width : 0) + 'x' +
-            (comp.bbox ? comp.bbox.height : 0), {
-            width: comp.bbox ? comp.bbox.width : null,
-            height: comp.bbox ? comp.bbox.height : null
-          }), comp, sectionIdOf);
+            (comp.bbox ? comp.bbox.height : 0),
+          iconType, iconBg || '', iconCorners.join(' '),
+          s.fill || '', s.stroke || '',
+          s['stroke-width'] || '', s.color || ''
+        ].join('|');
+        tokenHit(tokenBucket(iconSizes, iconKey, {
+          width: comp.bbox ? comp.bbox.width : null,
+          height: comp.bbox ? comp.bbox.height : null,
+          type: iconType,
+          background_color: iconBg,
+          radius: iconCorners,
+          fill: s.fill || null,
+          stroke: s.stroke || null,
+          stroke_width: s['stroke-width'] || null,
+          color: s.color || null
+        }), comp, sectionIdOf);
       }
     });
 
