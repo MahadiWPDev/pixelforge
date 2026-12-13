@@ -31,7 +31,8 @@
  *
  * Coverage policy (G3): targets are section roots (depth 0) plus key
  * types (heading, button, link, image, form, video) and form fields,
- * at depth at most 5, capped at 120 nodes, 12 rules per node and 24
+ * at depth at most 5, per-section budget 40 nodes (PF7-017,
+global ceiling scales to 600), 12 rules per node and 24
  * design declarations per rule. Every cap that truncates is flagged
  * per component (component.hifi.coverage) and counted in
  * blueprint.hifi_capture.coverage. Declarations are filtered to
@@ -53,6 +54,16 @@
   'use strict';
 
   var MAX_NODES = 120;
+  /* PF7-017 per-section budget: a global 120 cap starved
+   * later sections on long pages (deep card icons, badges
+   * and background layers dropped). Each section (header
+   * and footer count as sections) gets its own budget of
+   * 40 targeted nodes, round-robin so every section is
+   * served before any section takes extra; the global
+   * ceiling scales with section count, capped at 600,
+   * and every truncation stays recorded. */
+  var MAX_NODES_PER_SECTION = 40;
+  var MAX_NODES_GLOBAL_CEILING = 600;
   var MAX_DEPTH = 5;
   var MAX_RULES_PER_NODE = 12;
   var MAX_DECLS_PER_RULE = 24;
@@ -83,6 +94,13 @@
       'select, textarea), in capture order.',
     max_depth: MAX_DEPTH,
     max_nodes: MAX_NODES,
+    max_nodes_per_section: MAX_NODES_PER_SECTION,
+    max_nodes_global_ceiling: MAX_NODES_GLOBAL_CEILING,
+    node_budget_rule: 'Per-section budget of ' +
+      MAX_NODES_PER_SECTION + ' targeted nodes, round-' +
+      'robin across sections; global ceiling scales with ' +
+      'section count up to ' + MAX_NODES_GLOBAL_CEILING +
+      '; truncations flagged per component.',
     max_rules_per_node: MAX_RULES_PER_NODE,
     max_declarations_per_rule: MAX_DECLS_PER_RULE,
     declaration_filter: 'Design properties only; disabled, implicit ' +
@@ -151,20 +169,25 @@
 
   function componentIndex(blueprint) {
     var index = {};
-    function add(record, zone) {
+    function add(record, zone, sectionKey) {
       if (record && record.root) {
         walkComp(record.root, function (c) {
           index[c.id] = c;
           if (zone) zoneOf[c.id] = zone;
+          sectionOf[c.id] = sectionKey;
         });
       }
     }
     var zoneOf = {};
-    add(blueprint.header, 'header');
+    var sectionOf = {};
+    add(blueprint.header, 'header', 'header');
     var sections = (blueprint.pages && blueprint.pages[0] && blueprint.pages[0].sections) || [];
-    sections.forEach(function (s) { add(s, null); });
-    add(blueprint.footer, 'footer');
+    sections.forEach(function (s, i) {
+      add(s, null, s.id || ('section-' + (i + 1)));
+    });
+    add(blueprint.footer, 'footer', 'footer');
     index.__zoneOf = zoneOf;
+    index.__sectionOf = sectionOf;
     return index;
   }
 
@@ -638,8 +661,61 @@
     }).sort(function (a, b) {
       return a.rank - b.rank || a.i - b.i;
     }).map(function (x) { return x.t; });
-    var targets = eligible.slice(0, MAX_NODES);
-    var truncatedTargets = eligible.slice(MAX_NODES);
+    var sectionOf = index.__sectionOf || {};
+    var sectionKeys = [];
+    eligible.forEach(function (t) {
+      var key = sectionOf[t.comp.id] || 'unknown';
+      if (sectionKeys.indexOf(key) === -1) {
+        sectionKeys.push(key);
+      }
+    });
+    var globalCap = Math.min(MAX_NODES_GLOBAL_CEILING,
+      Math.max(MAX_NODES,
+        sectionKeys.length * MAX_NODES_PER_SECTION));
+    coverageInfo.per_section_budget = MAX_NODES_PER_SECTION;
+    coverageInfo.global_node_cap = globalCap;
+    coverageInfo.sections_with_eligible_nodes =
+      sectionKeys.length;
+    /* Round-robin across sections: each section spends its
+     * own budget before any section takes nodes beyond it,
+     * so a long page cannot starve its last sections. */
+    var buckets = {};
+    sectionKeys.forEach(function (key) { buckets[key] = []; });
+    eligible.forEach(function (t) {
+      buckets[sectionOf[t.comp.id] || 'unknown'].push(t);
+    });
+    var targets = [];
+    var targetedBySection = {};
+    var round = 0;
+    while (targets.length < globalCap) {
+      var took = false;
+      for (var bi = 0; bi < sectionKeys.length &&
+          targets.length < globalCap; bi++) {
+        var key2 = sectionKeys[bi];
+        var bucket = buckets[key2];
+        var taken = targetedBySection[key2] || 0;
+        if (round < MAX_NODES_PER_SECTION &&
+            taken < bucket.length) {
+          targets.push(bucket[taken]);
+          targetedBySection[key2] = taken + 1;
+          took = true;
+        }
+      }
+      round++;
+      if (round >= MAX_NODES_PER_SECTION || !took) break;
+    }
+    /* Any remaining global room goes to leftover eligible
+     * nodes in ranked order. */
+    if (targets.length < globalCap) {
+      eligible.forEach(function (t) {
+        if (targets.length >= globalCap) return;
+        if (targets.indexOf(t) === -1) targets.push(t);
+      });
+    }
+    coverageInfo.targeted_by_section = targetedBySection;
+    var truncatedTargets = eligible.filter(function (t) {
+      return targets.indexOf(t) === -1;
+    });
     coverageInfo.targeted_nodes = targets.length;
     coverageInfo.truncated_by_node_cap = truncatedTargets.length;
     /* Per-component truncation flag where the node cap cut an
@@ -651,7 +727,10 @@
         truncated: true,
         reason: 'node-cap',
         note: 'Eligible for authored capture but cut by the ' +
-          MAX_NODES + '-node cap; matched rules remain Not Detected.'
+          'per-section node budget (' +
+          MAX_NODES_PER_SECTION + ' per section, global ' +
+          'ceiling ' + globalCap +
+          '); matched rules remain Not Detected.'
       };
     });
 
@@ -1141,8 +1220,10 @@
     if (coverageInfo.truncated_by_node_cap) {
       blueprint.limitations.push('High-fidelity capture: ' +
         coverageInfo.truncated_by_node_cap +
-        ' eligible elements were cut by the ' + MAX_NODES +
-        '-node cap and keep computed styles plus inline style only; ' +
+        ' eligible elements were cut by the per-section ' +
+        'node budget (' + MAX_NODES_PER_SECTION +
+        ' per section) and keep computed styles plus ' +
+        'inline style only; ' +
         'each is flagged in component.hifi.coverage.');
     }
     if (stats.failures) {
@@ -1168,6 +1249,8 @@
   var PixelForgeHiFi = {
     capture: capture,
     MAX_NODES: MAX_NODES,
+    MAX_NODES_PER_SECTION: MAX_NODES_PER_SECTION,
+    MAX_NODES_GLOBAL_CEILING: MAX_NODES_GLOBAL_CEILING,
     MAX_DEPTH: MAX_DEPTH,
     MAX_RULES_PER_NODE: MAX_RULES_PER_NODE,
     MAX_DECLS_PER_RULE: MAX_DECLS_PER_RULE,

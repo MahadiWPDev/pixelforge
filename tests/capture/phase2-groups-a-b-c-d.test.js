@@ -59,7 +59,7 @@ function stubBlueprint(baseWidth) {
       viewport: { width: baseWidth || 1280, height: 800 },
       device_pixel_ratio: 1, high_fidelity: 'not-run',
       responsive_pass: 'not-run', screenshots_pass: 'not-run',
-      extension_version: '0.0.02',
+      extension_version: '0.0.44',
       browser: { name: 'unknown', major_version: null }
     },
     viewports: [{ name: 'desktop', width: baseWidth || 1280,
@@ -503,12 +503,12 @@ test('B4 later failure preserves earlier measured data', async function () {
 
 test('C1 presets, custom widths and test-width naming', function () {
   assert.deepEqual(responsive.validateLadder(null).widths,
-    [1440, 1366, 1200, 1024, 880, 768, 600, 480, 375, 360]);
+    [1440, 1366, 1200, 1024, 880, 768, 600, 480, 390, 375, 360]);
   assert.deepEqual(responsive.validateLadder('wide').widths,
     [1920, 1600, 1440, 1366, 1280, 1200, 1024, 880, 768, 600, 480,
-      375, 360]);
+      390, 375, 360]);
   assert.deepEqual(responsive.validateLadder('compact').widths,
-    [1440, 1024, 768, 480, 375]);
+    [1440, 1024, 768, 480, 390]);
   var custom = responsive.validateLadder([2400, 430, 390, 320]);
   assert.deepEqual(custom.widths, [2400, 430, 390, 320]);
   assert.equal(custom.width_kind, 'test-widths');
@@ -917,8 +917,8 @@ test('popup/pill/service-worker ladder integration is wired', function () {
     'worker validates responsive pass state on store');
   var manifest = JSON.parse(fs.readFileSync(
     path.join(ROOT, 'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.2');
-  assert.equal(manifest.version_name, '0.0.02');
+  assert.equal(manifest.version, '0.0.44');
+  assert.equal(manifest.version_name, '0.0.44');
   assert.deepEqual(manifest.permissions,
     ['activeTab', 'scripting', 'storage', 'debugger']);
   assert.deepEqual(manifest.host_permissions,

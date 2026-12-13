@@ -117,13 +117,17 @@ test('D1 controls summary carries url/title/mode/viewport/hifi/target/categories
   });
   /* UI wiring present in code paths (rendering is Group T, LV). */
   var popupHtml = fs.readFileSync(path.join(ROOT, 'extension/popup.html'), 'utf8');
-  ['id="btn-scan-page"', 'Scan This Page', 'id="btn-cancel"',
+  ['id="btn-scan-section"', 'Scan Section',
+   'id="btn-scan-full"', 'Scan Full Page',
+   'id="btn-scan-header"', 'Scan Header',
+   'id="btn-scan-footer"', 'Scan Footer', 'id="btn-cancel"',
    'id="prompt-box"', 'id="btn-copy"', 'Copy Prompt']
     .forEach(function (needle) {
       assert.ok(popupHtml.includes(needle), needle);
     });
   var pillCode = fs.readFileSync(path.join(ROOT, 'extension/pill/pill.js'), 'utf8');
-  ['Scan This Page', 'Copy Prompt', 'Cancel',
+  ['Scan Section', 'Scan Full Page', 'Scan Header',
+   'Scan Footer', 'Copy Prompt', 'Cancel',
    'pf-prompt', 'data-pixelforge-ui'].forEach(function (needle) {
     assert.ok(pillCode.includes(needle), needle);
   });
@@ -1091,9 +1095,16 @@ test('F1 Blueprint size on the fabricated page measured and bounded', async func
    * records, not per-component). Phase 4 Group J adds the css
    * QA counts field and note wording to capture_qa (measured
    * 235,018 bytes), so the bound moves deliberately to 240,000.
+   * PF7-009 adds five carousel-behaviour computed props
+   * (scroll-snap-type/align, scroll-behavior, touch-action,
+   * overscroll-behavior-x) per component, measured 244,603
+   * bytes, so the bound moves deliberately to 250,000.
+   * PF7-047 adds measurement-hardening computed props
+   * per component, measured 263,181 bytes, bound moves
+   * deliberately to 275,000.
    * The bound catches silent bloat regressions, not exact
    * bytes. */
   assert.ok(bytes > 50000, 'size sanity: ' + bytes);
-  assert.ok(bytes < 240000, 'no silent bloat: ' + bytes + ' bytes');
+  assert.ok(bytes < 275000, 'no silent bloat: ' + bytes + ' bytes');
   assert.deepEqual(validate(schema, bp), []);
 });

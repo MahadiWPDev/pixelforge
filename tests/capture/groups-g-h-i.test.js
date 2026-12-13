@@ -353,7 +353,7 @@ test('G3 coverage caps truncate with per-component flags and aggregate counts', 
   assert.equal(first.hifi.coverage.rules_truncated, true);
   assert.equal(first.hifi.coverage.declarations_truncated, true);
   assert.ok(bp.limitations.some(function (l) {
-    return l.includes('cut by the 120-node cap');
+    return l.includes('cut by the per-section node budget');
   }));
   assert.deepEqual(validate(schema, bp), []);
 });

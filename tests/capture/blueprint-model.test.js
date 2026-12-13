@@ -145,7 +145,7 @@ test('B2 capture_environment populated, minimal browser ID, no personal data', a
   assert.equal(env.high_fidelity, 'not-run');
   assert.equal(env.responsive_pass, 'not-run');
   assert.equal(env.screenshots_pass, 'not-run');
-  assert.equal(env.extension_version, '0.0.02');
+  assert.equal(env.extension_version, '0.0.44');
   /* Stub has no navigator: honest unknown, not an invented browser. */
   assert.deepEqual(env.browser, { name: 'unknown', major_version: null });
   assert.deepEqual(sortedKeys(env), [

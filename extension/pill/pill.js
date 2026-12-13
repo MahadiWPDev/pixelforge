@@ -1,10 +1,11 @@
 /*
- * PixelForge in-page pill bar: one button, everything automatic
- * (owner UI order 2026-12-11). Scan This Page captures the page;
- * the service worker runs screenshots, Responsive Scan with
- * auto-menu and the high-fidelity pass; the combined master
- * prompt (Main Page + Header Guide + Footer Guide) appears in a
- * box with Copy Prompt. Shadow root, draggable, close button.
+ * PixelForge in-page pill bar: four small scan options,
+ * everything automatic (owner UI orders 2026-12-11 and
+ * 2026-12-12). Scan Section (click-to-pick), Scan Full Page,
+ * Scan Header, Scan Footer. The service worker runs
+ * screenshots, Responsive Scan with auto-menu and the
+ * high-fidelity pass; that scope's prompt appears in a box
+ * with Copy Prompt. Shadow root, draggable, close button.
  * Form values, passwords, cookies and tokens are never read.
  */
 (function () {
@@ -333,13 +334,30 @@
   var spinnerEl = null;
   var loadingBarEl = null;
   var promptEl = null;
-  var tabsEl = null;
   var lastPromptText = '';
   var lastPromptViews = null;
+  var lastSectionPrompts = [];
+  var sectionPromptsEl = null;
+  var pendingRegionRect = null;
   var selectedPromptView = 'full';
+  var fullPromptReady = false;
   var buttons = {};
   var busy = false;
   var lastBlueprint = null;
+  var mapEl = null;
+  var verifyEl = null;
+  var verifyOriginalEl = null;
+  var verifyRebuiltEl = null;
+  var verifyResultEl = null;
+  var verifyHeatmapEl = null;
+  var lastDeltaPrompt = '';
+  var mapOriginalBlueprint = null;
+  var mapMergeSelection = {};
+  var mapLocked = false;
+  var mapAutoPlan = null;
+  var mapUserEdited = false;
+  var targetBrandEl = null;
+  var targetBrandValue = '';
 
   function setStatus(text, kind) {
     if (!statusEl) return;
@@ -347,16 +365,21 @@
     statusEl.className = 'pf-status' + (text ? ' pf-show' : '') + (kind ? ' pf-' + kind : '');
   }
 
+  var pickerMode = false;
+  function exitPicker() {
+    if (!pickerMode) return;
+    pickerMode = false;
+    try { if (window.__pixelForgeCapture && window.__pixelForgeCapture.cancelPicker) window.__pixelForgeCapture.cancelPicker(); } catch (e) {}
+  }
   function setBusy(value) {
     busy = value;
     Object.keys(buttons).forEach(function (k) {
       if (k === 'cancel') buttons[k].disabled = !value;
-      else if (k === 'copy') buttons[k].disabled = value || !lastPromptText;
-      else buttons[k].disabled = value;
+      else if (k === 'copy' || k === 'report') buttons[k].disabled = value || !lastPromptText;
+      else if (k === 'optimize') buttons[k].disabled = value || !fullPromptReady;
+      else buttons[k].disabled = pickerMode ? false : value;
     });
-    if (buttons.scan) {
-      buttons.scan.textContent = value ? 'Scanning...' : 'Scan This Page';
-    }
+
     /* Loading screen (owner order 2026-12-11): spinner and bar
      * stay visible for the whole scan, status line names the
      * stage, the old prompt dims until the new one is ready. */
@@ -454,21 +477,154 @@
   }
 
   /* ---------------------------------------------------------------- */
-  /* Actions: one button, everything automatic (owner order          */
-  /* 2026-12-11). Scan This Page captures the page, then the         */
-  /* service worker runs screenshots, Responsive Scan with auto-menu  */
-  /* and the high-fidelity pass; the combined master prompt lands in  */
-  /* the box below with Copy Prompt.                                  */
+  /* Actions: four small scan options, everything automatic          */
+  /* (owner orders 2026-12-11/12). The service worker runs            */
+  /* screenshots, Responsive Scan with auto-menu and the              */
+  /* high-fidelity pass; that scope's prompt lands in the box         */
+  /* below with Copy Prompt.                                          */
   /* ---------------------------------------------------------------- */
-  async function onScanThisPage() {
-    if (busy) return;
+  function scopeLabel(scope) {
+    return { section: 'section', full: 'full page',
+      header: 'header', footer: 'footer' }[scope] || scope;
+  }
+
+  /* Scan Section: arm the click-to-pick overlay in the page.
+   * The picker captures exactly the clicked section and hands
+   * the Blueprint back through onResult (same page context);
+   * then the automatic passes run and the section prompt
+   * lands in the box. Esc cancels in the picker. */
+  async function onScanSection() {
+    if (busy && !pickerMode) return;
+    exitPicker();
+    pickerMode = true;
     setBusy(true);
-    setStatus('Scanning this page...');
+    setStatus('Click the section on the page to scan only ' +
+      'that section. ArrowUp expands to the parent band, ' +
+      'ArrowDown shrinks, Esc cancels.');
+    try {
+      if (!await ensureCapture()) throw new Error('The capture engine could not be loaded on this page.');
+      var picked = new Promise(function (resolve, reject) {
+        window.__pixelForgeCapture.run('pick', {
+          target: 'section',
+          onResult: resolve,
+          onCancel: function (reason) {
+            reject(new Error(reason || 'Section capture cancelled.'));
+          }
+        });
+      });
+      var blueprint = await picked;
+      if (!blueprint ||
+          !acceptsSchemaVersion(blueprint.schema_version)) {
+        throw new Error('The picked section returned an invalid Blueprint.');
+      }
+      await finishScan(blueprint, 'section');
+    } catch (err) {
+      setStatus('Scan Section: ' + err.message, 'error');
+    } finally {
+      pickerMode = false;
+      setBusy(false);
+    }
+  }
+
+
+  /* Drag-select region (PF7-032): drag a box on the
+   * page like a screenshot tool; scan then keeps only
+   * elements intersecting the box. Esc cancels. */
+  function onSelectRegion() {
+    if (busy && !pickerMode) return;
+    exitPicker(); setBusy(false);
+    setStatus('Drag a box over the part of the page ' +
+      'to capture. Esc cancels.');
+    var overlay = document.createElement('div');
+    overlay.setAttribute('data-pixelforge-ui', 'region');
+    overlay.style.cssText = 'position:fixed;inset:0;' +
+      'z-index:2147483646;cursor:crosshair;' +
+      'background:rgba(20,30,60,0.08);';
+    var box = document.createElement('div');
+    box.style.cssText = 'position:fixed;display:none;' +
+      'border:2px solid #f59e0b;' +
+      'background:rgba(245,158,11,0.12);' +
+      'pointer-events:none;';
+    overlay.appendChild(box);
+    document.documentElement.appendChild(overlay);
+    var startX = 0, startY = 0, dragging = false;
+    function cleanup() {
+      overlay.remove();
+      document.removeEventListener('keydown', onKey, true);
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') {
+        cleanup();
+        setStatus('Region select cancelled.');
+      }
+    }
+    document.addEventListener('keydown', onKey, true);
+    overlay.addEventListener('mousedown', function (e) {
+      dragging = true;
+      startX = e.clientX; startY = e.clientY;
+      box.style.display = 'block';
+    });
+    overlay.addEventListener('mousemove', function (e) {
+      if (!dragging) return;
+      var x = Math.min(startX, e.clientX);
+      var y = Math.min(startY, e.clientY);
+      box.style.left = x + 'px';
+      box.style.top = y + 'px';
+      box.style.width = Math.abs(e.clientX - startX) + 'px';
+      box.style.height = Math.abs(e.clientY - startY) + 'px';
+    });
+    overlay.addEventListener('mouseup', function (e) {
+      if (!dragging) return;
+      dragging = false;
+      var rect = {
+        x: Math.round(Math.min(startX, e.clientX) +
+          window.scrollX),
+        y: Math.round(Math.min(startY, e.clientY) +
+          window.scrollY),
+        width: Math.round(Math.abs(e.clientX - startX)),
+        height: Math.round(Math.abs(e.clientY - startY))
+      };
+      cleanup();
+      if (rect.width < 8 || rect.height < 8) {
+        setStatus('Region too small. Drag a bigger box.',
+          'error');
+        return;
+      }
+      pendingRegionRect = rect;
+      setStatus('Region ' + rect.width + 'x' + rect.height +
+        ' selected. Scanning that region only...');
+      onScan('full');
+    });
+  }
+
+  async function onScan(scope) {
+    if (busy && !pickerMode) return;
+    exitPicker();
+    setBusy(true);
+    setStatus('Scanning ' + scopeLabel(scope) + '...');
     try {
       if (!await ensureCapture()) throw new Error('The capture engine could not be loaded on this page.');
       await requestPreCaptureShot();
-      var blueprint = await window.__pixelForgeCapture.run('capture', captureOpts());
+      var blueprint = await window.__pixelForgeCapture.run(
+        scope === 'full' ? 'capture' : scope, captureOpts());
+      await finishScan(blueprint, scope);
+    } catch (err) {
+      setStatus('Scan failed: ' + err.message, 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /* Shared automatic finish for every scope: store (worker
+   * screenshot pass), Responsive Scan, high-fidelity pass,
+   * then that scope's prompt in the box. */
+  async function finishScan(blueprint, scope) {
+    try {
       if (!blueprint || !acceptsSchemaVersion(blueprint.schema_version)) {
+        throw new Error('The page returned an invalid Blueprint.');
+      }
+      if (!blueprint ||
+          !acceptsSchemaVersion(blueprint.schema_version)) {
         throw new Error('The page returned an invalid Blueprint.');
       }
       await storeBlueprint(blueprint);
@@ -477,7 +633,7 @@
           blueprint.capture_status + ', not complete.', 'error');
         return;
       }
-      setStatus('Page captured. Measuring desktop, tablet and mobile widths...');
+      setStatus(scopeLabel(scope) + ' captured. Measuring desktop, tablet and mobile widths...');
       var resp = await sendMessage({ type: 'PF_RUN_RESPONSIVE_SCAN' });
       if (!resp.ok) {
         setStatus('Responsive measuring did not finish (' +
@@ -487,25 +643,103 @@
       var hifi = await sendMessage({ type: 'PF_RUN_HIFI' });
       lastBlueprint = null;
       blueprint = await getStoredBlueprint() || blueprint;
+      lastBlueprint = blueprint;
+      if (pendingRegionRect && window.PixelForgeAccuracy) {
+        var filtered = window.PixelForgeAccuracy
+          .regionFilter(blueprint, pendingRegionRect);
+        pendingRegionRect = null;
+        if (filtered.status === 'measured') {
+          blueprint = filtered.blueprint;
+          lastBlueprint = blueprint;
+        }
+      }
       if (!await ensurePromptStack()) throw new Error('The prompt generator could not be loaded on this page.');
-      setStatus('Building your master prompt...');
+      setStatus('Building your ' + scopeLabel(scope) + ' prompt...');
+      await new Promise(function (r) { setTimeout(r, 30); });
       var combined = window.PixelForgeMasterPrompt
         .generateCombinedPrompt(blueprint, window.PF_PACK,
           await targetExportOptions());
       lastPromptText = combined.text;
       lastPromptViews = combined.views || { full: combined.text };
-      selectPromptView(selectedPromptView);
+      lastSectionPrompts = combined.section_prompts || [];
+      renderSectionPrompts();
+      selectPromptView(scope);
+      if (scope === 'full') fullPromptReady = true;
+      if (buttons.optimize) {
+        buttons.optimize.disabled = !fullPromptReady;
+    buttons.verify = makeButton('Diff Verify',
+      onToggleVerify, false);
+      }
+      if (scope === 'full') {
+        mapOriginalBlueprint = blueprint;
+        mapLocked = false;
+        mapUserEdited = false;
+        mapAutoPlan = window.PixelForgeSectionMap
+          .autoMergePlan(blueprint);
+        mapMergeSelection = {};
+        mapAutoPlan.merge_indexes.forEach(function (i) {
+          mapMergeSelection[i] = true;
+        });
+        renderSectionMap();
+        loadStoredMapPattern(blueprint);
+      } else if (mapEl) {
+        mapEl.style.display = 'none';
+      }
       setStatus(hifi.ok
-        ? 'Done. Copy the prompt and paste it to your AI.'
+        ? 'Done. Copy the ' + scopeLabel(scope) +
+          ' prompt and paste it to your AI.'
         : 'Done, with a limit: exact CSS reading failed (' +
           (hifi.error || 'unknown') + '); the prompt says so. ' +
-          'Copy the prompt and paste it to your AI.',
+          'Copy the ' + scopeLabel(scope) +
+          ' prompt and paste it to your AI.',
         hifi.ok ? 'ok' : 'error');
     } catch (err) {
       setStatus('Scan failed: ' + err.message, 'error');
-    } finally {
-      setBusy(false);
     }
+  }
+
+
+  /* Per-section prompts (PF7-031), pill parity. */
+  function renderSectionPrompts() {
+    if (!sectionPromptsEl) return;
+    sectionPromptsEl.textContent = '';
+    if (!lastSectionPrompts.length) {
+      sectionPromptsEl.style.display = 'none';
+      return;
+    }
+    sectionPromptsEl.style.display = 'block';
+    var head = document.createElement('div');
+    head.textContent = 'Copy one section at a time (' +
+      lastSectionPrompts.length + ' sections)';
+    sectionPromptsEl.appendChild(head);
+    lastSectionPrompts.forEach(function (sp) {
+      var row = document.createElement('div');
+      var label = document.createElement('span');
+      label.textContent = sp.index + '. ' + sp.name + ' ';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = 'Copy';
+      btn.setAttribute('aria-label',
+        'Copy section ' + sp.index + ' prompt');
+      btn.addEventListener('click', async function () {
+        try {
+          await navigator.clipboard.writeText(sp.text);
+          btn.textContent = 'Copied';
+        } catch (e) {
+          if (promptEl) {
+            promptEl.value = sp.text;
+            promptEl.style.display = 'block';
+            promptEl.select();
+          }
+          btn.textContent = 'Select + Ctrl+C';
+        }
+        setTimeout(function () { btn.textContent = 'Copy'; },
+          1500);
+      });
+      row.appendChild(label);
+      row.appendChild(btn);
+      sectionPromptsEl.appendChild(row);
+    });
   }
 
   function selectedPromptText() {
@@ -518,17 +752,195 @@
   function selectPromptView(view) {
     if (!lastPromptViews || !lastPromptViews[view]) view = 'full';
     selectedPromptView = view;
-    if (tabsEl) {
-      tabsEl.style.display = lastPromptText ? 'flex' : 'none';
-      Array.prototype.forEach.call(tabsEl.children, function (tab) {
-        tab.className = 'pf-btn pf-tab' +
-          (tab.getAttribute('data-view') === view ? ' pf-tab-active' : '');
-      });
-    }
     if (promptEl) {
       promptEl.value = selectedPromptText();
       promptEl.style.display = selectedPromptText() ? 'block' : 'none';
       promptEl.scrollTop = 0;
+    }
+  }
+
+  async function loadStoredMapPattern(blueprint) {
+    try {
+      var origin = window.PixelForgeSectionMap
+        .originOf(blueprint);
+      if (!origin) return;
+      var resp = await sendMessage({
+        type: 'PF_GET_SECTION_MAP_PATTERN',
+        origin: origin });
+      if (!resp || !resp.ok || !resp.pattern ||
+          mapUserEdited || mapLocked ||
+          mapOriginalBlueprint !== blueprint) return;
+      mapAutoPlan = window.PixelForgeSectionMap
+        .autoMergePlan(blueprint, resp.pattern);
+      mapMergeSelection = {};
+      mapAutoPlan.merge_indexes.forEach(function (i) {
+        mapMergeSelection[i] = true;
+      });
+      renderSectionMap();
+    } catch (e) { /* auto rules already applied */ }
+  }
+  /* Section Map auto-merge (PF7-019), pill parity. */
+  function renderSectionMap() {
+    if (!mapEl || !window.PixelForgeSectionMap ||
+        !mapOriginalBlueprint) return;
+    var map = window.PixelForgeSectionMap.buildSectionMap(
+      mapOriginalBlueprint);
+    if (map.detected_count < 2) {
+      mapEl.style.display = 'none';
+      return;
+    }
+    mapEl.style.display = 'block';
+    mapEl.textContent = '';
+    var merges = Object.keys(mapMergeSelection)
+      .filter(function (k) { return mapMergeSelection[k]; })
+      .map(Number);
+    var locked = window.PixelForgeSectionMap.lockedCount(
+      map, merges);
+    var head = document.createElement('div');
+    head.className = 'pf-map-head';
+    head.textContent = (mapLocked
+      ? 'Section Map (locked): '
+      : 'Section Map: auto-merged, undo exceptions, ' +
+        'then lock. ') +
+      map.detected_count + ' detected, ' +
+      (mapAutoPlan ? mapAutoPlan.auto_count +
+        ' auto-merged, ' : '') +
+      locked + ' after merge';
+    mapEl.appendChild(head);
+    var list = document.createElement('div');
+    list.className = 'pf-map-list';
+    map.entries.forEach(function (entry) {
+      var row = document.createElement('div');
+      row.className = 'pf-map-row' +
+        (mapMergeSelection[entry.index] ? ' pf-merged' : '') +
+        (entry.fragment ? ' pf-fragment' : '');
+      /* Inspect highlight (PF7-034): hover shows the
+       * exact region on the page, blue section, orange
+       * fragment, label with name/type/confidence/size;
+       * leave clears. Merge up sits beside the row. */
+      row.title = 'Hover to highlight this ' +
+        (entry.fragment ? 'fragment' : 'section') +
+        ' on the page';
+      row.addEventListener('mouseenter', function () {
+        if (!window.PixelForgeInspect) return;
+        var spec = window.PixelForgeInspect
+          .highlightSpec(entry);
+        if (spec) {
+          window.PixelForgeInspect.showHighlight(spec);
+        }
+      });
+      row.addEventListener('mouseleave', function () {
+        if (window.PixelForgeInspect) {
+          window.PixelForgeInspect.clearHighlight();
+        }
+      });
+      var label = document.createElement('span');
+      label.className = 'pf-map-name';
+      label.textContent = (entry.index + 1) + '. ' +
+        entry.name +
+        (mapAutoPlan && mapAutoPlan.reasons[entry.index] &&
+          mapMergeSelection[entry.index]
+          ? ' (auto)' : entry.candidate
+            ? ' (candidate)' : '') + ' ' +
+        (entry.score !== null
+          ? Math.round(entry.score * 100) + '%' : '');
+      row.appendChild(label);
+      if (entry.can_merge && !mapLocked) {
+        var btn = makeButton(
+          mapMergeSelection[entry.index]
+            ? 'Undo merge' : 'Merge up',
+          function () {
+            mapUserEdited = true;
+            mapMergeSelection[entry.index] =
+              !mapMergeSelection[entry.index];
+            renderSectionMap();
+          }, false);
+        row.appendChild(btn);
+      }
+      list.appendChild(row);
+    });
+    mapEl.appendChild(list);
+    var lockBtn = makeButton(mapLocked
+      ? 'Edit map'
+      : 'Lock ' + locked + ' sections',
+      mapLocked ? onEditMap : onLockMap, true);
+    mapEl.appendChild(lockBtn);
+  }
+
+  async function onLockMap() {
+    if (!mapOriginalBlueprint ||
+        !window.PixelForgeSectionMap) return;
+    var merges = Object.keys(mapMergeSelection)
+      .filter(function (k) { return mapMergeSelection[k]; })
+      .map(Number);
+    lastBlueprint = window.PixelForgeSectionMap
+      .applySectionMap(mapOriginalBlueprint, merges,
+        { auto_reasons: mapAutoPlan
+            ? mapAutoPlan.reasons : {} });
+    mapLocked = true;
+    try {
+      var origin = window.PixelForgeSectionMap
+        .originOf(mapOriginalBlueprint);
+      if (origin) {
+        await sendMessage({
+          type: 'PF_SAVE_SECTION_MAP_PATTERN',
+          origin: origin,
+          pattern: window.PixelForgeSectionMap
+            .patternFromSelection(mapOriginalBlueprint,
+              merges, mapAutoPlan
+                ? mapAutoPlan.merge_indexes : []) });
+      }
+    } catch (e) { /* lock applies this session */ }
+    var combined = window.PixelForgeMasterPrompt
+      .generateCombinedPrompt(lastBlueprint, window.PF_PACK,
+        await targetExportOptions());
+    lastPromptText = combined.text;
+    lastPromptViews = combined.views ||
+      { full: combined.text };
+    selectPromptView('full');
+    renderSectionMap();
+    setStatus('Section Map locked: ' +
+      lastBlueprint.section_map.locked_count +
+      ' sections. Copy the prompt.', 'ok');
+  }
+
+  function onEditMap() {
+    mapLocked = false;
+    renderSectionMap();
+    setStatus('Section Map unlocked. Merge or undo, ' +
+      'then lock again.');
+  }
+
+  /* Optimize This Prompt (PF7-045): enabled only
+   * after the Full Page prompt exists; regenerates
+   * it optimized, brain in control. */
+  async function onOptimizePrompt() {
+    if (!fullPromptReady || busy) return;
+    var blueprint = lastBlueprint ||
+      await getStoredBlueprint();
+    if (!blueprint) return;
+    if (!window.PixelForgeMasterPrompt &&
+        !await ensurePromptStack()) return;
+    setBusy(true);
+    try {
+      var opts = await targetExportOptions();
+      opts.optimized = true;
+      var combined = window.PixelForgeMasterPrompt
+        .generateCombinedPrompt(blueprint,
+          window.PF_PACK, opts);
+      lastPromptText = combined.text;
+      lastPromptViews = combined.views ||
+        { full: combined.text };
+      lastSectionPrompts = combined.section_prompts || [];
+      renderSectionPrompts();
+      selectPromptView('full');
+      setStatus('Optimized prompt ready: lightning ' +
+        'fast, pro smooth motion, brain timing. ' +
+        'Copy it.', 'ok');
+    } catch (e) {
+      setStatus('Optimize failed: ' + e.message, 'error');
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -558,8 +970,60 @@
     }
   }
 
+  /* Scan report (owner order 2026-12-12, PF7-015): built
+   * from the stored Blueprint only, no new capture. The
+   * Report button copies the report text. */
+  async function onCopyReport() {
+    var blueprint = await getStoredBlueprint();
+    if (!blueprint) {
+      setStatus('No scan yet. Scan first, then copy the ' +
+        'report.', 'error');
+      return;
+    }
+    if (!window.PixelForgeScanReport &&
+        !await ensurePromptStack()) {
+      setStatus('The report builder could not be loaded ' +
+        'on this page.', 'error');
+      return;
+    }
+    var text = window.PixelForgeScanReport.buildReport(
+      blueprint, { scope: selectedPromptView });
+    var ok = false;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      } catch (e) { /* fall through to the textarea path */ }
+    }
+    if (!ok) {
+      var tmp = document.createElement('textarea');
+      tmp.value = text;
+      tmp.style.position = 'fixed';
+      tmp.style.opacity = '0';
+      document.body.appendChild(tmp);
+      tmp.focus();
+      tmp.select();
+      try { ok = document.execCommand('copy'); }
+      catch (e) { ok = false; }
+      tmp.remove();
+    }
+    if (ok) {
+      if (buttons.report) buttons.report.textContent = 'Copied';
+      setStatus('Scan report copied. Compare it against ' +
+        'the real page to find detection gaps.', 'ok');
+      setTimeout(function () {
+        if (buttons.report) buttons.report.textContent = 'Report';
+      }, 2000);
+    } else {
+      setStatus('Report copy was blocked on this page. ' +
+        'Use the popup Report download instead.', 'error');
+    }
+  }
+
   async function onCancel() {
-    if (!busy) return;
+    exitPicker();
+    if (!busy) { setBusy(false); return; }
+    setBusy(false);
     setStatus('Cancelling scan...');
     try {
       if (window.__pixelForgeCapture && window.__pixelForgeCapture.cancel) {
@@ -572,14 +1036,124 @@
   }
 
   async function targetExportOptions() {
-    var res = await sendMessage({ type: 'PF_GET_TARGET_PROFILE' });
-    if (!res.ok || !window.PixelForgeTargetUi) return {};
-    return window.PixelForgeTargetUi.exportOptions(res.envelope);
+    var options = {};
+    var res = await sendMessage(
+      { type: 'PF_GET_TARGET_PROFILE' });
+    if (res.ok && window.PixelForgeTargetUi) {
+      options = window.PixelForgeTargetUi
+        .exportOptions(res.envelope);
+    }
+    if (targetBrandEl) {
+      targetBrandValue = targetBrandEl.value.trim();
+    }
+    if (!targetBrandValue) {
+      try {
+        var saved = await sendMessage(
+          { type: 'PF_GET_TARGET_BRAND' });
+        if (saved.ok && saved.target_brand) {
+          targetBrandValue = saved.target_brand;
+          if (targetBrandEl) {
+            targetBrandEl.value = targetBrandValue;
+          }
+        }
+      } catch (e) { /* empty: builder uses own site */ }
+    }
+    options.target_brand_name = targetBrandValue;
+    return options;
   }
 
   /* ---------------------------------------------------------------- */
   /* Bar construction and dragging                                     */
   /* ---------------------------------------------------------------- */
+
+  /* Diff Verify handlers (PF7-049). */
+  function onToggleVerify() {
+    if (!verifyEl) return;
+    verifyEl.style.display =
+      verifyEl.style.display === 'none' ? 'block' : 'none';
+  }
+  async function onDiffVerify() {
+    var original = verifyOriginalEl &&
+      verifyOriginalEl.files[0];
+    var rebuilt = verifyRebuiltEl &&
+      verifyRebuiltEl.files[0];
+    if (!original || !rebuilt) {
+      if (verifyResultEl) {
+        verifyResultEl.textContent = 'Choose the ' +
+          'original and rebuilt screenshots first, ' +
+          'same width (desktop, tablet 1024, or ' +
+          'mobile 767).';
+      }
+      return;
+    }
+    if (!window.PixelForgeDiffVerify) {
+      if (verifyResultEl) {
+        verifyResultEl.textContent = 'Diff Verify ' +
+          'module not loaded; reopen the pill.';
+      }
+      return;
+    }
+    if (verifyResultEl) {
+      verifyResultEl.textContent = 'Running diff...';
+    }
+    try {
+      var result = await window.PixelForgeDiffVerify
+        .compareFiles(original, rebuilt, {});
+      if (!result.ok) {
+        if (verifyResultEl) {
+          verifyResultEl.textContent = result.error;
+        }
+        return;
+      }
+      lastDeltaPrompt = result.deltaPrompt || '';
+      if (buttons.copyDelta) {
+        buttons.copyDelta.disabled = !lastDeltaPrompt;
+      }
+      if (verifyResultEl) {
+        verifyResultEl.textContent = result.verdict +
+          ': pixel diff ' + result.pixelDiffPercent +
+          '%, SSIM ' + result.ssim + ', max shift ' +
+          result.maxShiftPx + 'px, worst region ' +
+          (result.worstRegions[0]
+            ? result.worstRegions[0].pixelDiffPercent
+            : 0) + '%. ' + result.heightNote + '.';
+      }
+      if (verifyHeatmapEl && result.heatmap) {
+        verifyHeatmapEl.width = result.width;
+        verifyHeatmapEl.height = result.height;
+        verifyHeatmapEl.style.display = 'block';
+        verifyHeatmapEl.getContext('2d').putImageData(
+          new ImageData(result.heatmap, result.width,
+            result.height), 0, 0);
+      }
+    } catch (e) {
+      if (verifyResultEl) {
+        verifyResultEl.textContent =
+          'Diff Verify failed: ' + e.message;
+      }
+    }
+  }
+  async function onCopyDeltaPrompt() {
+    if (!lastDeltaPrompt) return;
+    try {
+      await navigator.clipboard.writeText(lastDeltaPrompt);
+      if (buttons.copyDelta) {
+        buttons.copyDelta.textContent = 'Copied';
+        setTimeout(function () {
+          if (buttons.copyDelta) {
+            buttons.copyDelta.textContent =
+              'Copy Delta Fix Prompt';
+          }
+        }, 1600);
+      }
+    } catch (e) {
+      if (verifyResultEl) {
+        verifyResultEl.textContent = 'Clipboard ' +
+          'blocked; delta prompt: ' + lastDeltaPrompt;
+      }
+    }
+  }
+
   function makeButton(label, action, primary) {
     var b = document.createElement('button');
     b.type = 'button';
@@ -653,14 +1227,35 @@
 
     var btns = document.createElement('div');
     btns.className = 'pf-buttons';
-    buttons.scan = makeButton('Scan This Page', onScanThisPage, true);
+    buttons.scanSection = makeButton('Scan Section',
+      onScanSection, false);
+    buttons.scanFull = makeButton('Scan Full Page',
+      function () { onScan('full'); }, true);
+    buttons.scanHeader = makeButton('Scan Header',
+      function () { onScan('header'); }, false);
+    buttons.scanFooter = makeButton('Scan Footer',
+      function () { onScan('footer'); }, false);
+    buttons.selectRegion = makeButton('Select Region',
+      onSelectRegion, false);
     buttons.cancel = makeButton('Cancel', onCancel, false);
     buttons.cancel.disabled = true;
     buttons.copy = makeButton('Copy Prompt', onCopyPrompt, false);
     buttons.copy.disabled = !lastPromptText;
-    btns.appendChild(buttons.scan);
+    buttons.report = makeButton('Report', onCopyReport, false);
+    buttons.report.disabled = !lastPromptText;
+    buttons.optimize = makeButton('Optimize This Prompt',
+      onOptimizePrompt, false);
+    buttons.optimize.disabled = !fullPromptReady;
+    btns.appendChild(buttons.scanSection);
+    btns.appendChild(buttons.scanFull);
+    btns.appendChild(buttons.scanHeader);
+    btns.appendChild(buttons.scanFooter);
+    btns.appendChild(buttons.selectRegion);
     btns.appendChild(buttons.cancel);
     btns.appendChild(buttons.copy);
+    btns.appendChild(buttons.report);
+    btns.appendChild(buttons.optimize);
+    btns.appendChild(buttons.verify);
     var close = document.createElement('button');
     close.type = 'button';
     close.className = 'pf-close';
@@ -672,6 +1267,48 @@
     row.appendChild(btns);
     row.appendChild(close);
     bar.appendChild(row);
+
+    targetBrandEl = document.createElement('input');
+    targetBrandEl.type = 'text';
+    targetBrandEl.className = 'pf-target-brand';
+    targetBrandEl.placeholder =
+      'Target website / brand name (e.g. Global Transport)';
+    targetBrandEl.setAttribute('aria-label',
+      'Target website or brand name');
+    targetBrandEl.value = targetBrandValue;
+    targetBrandEl.addEventListener('change',
+      async function () {
+        targetBrandValue = targetBrandEl.value.trim();
+        try {
+          await sendMessage({
+            type: 'PF_SAVE_TARGET_BRAND',
+            target_brand: targetBrandValue });
+        } catch (e) { /* session only */ }
+        if (lastBlueprint &&
+            window.PixelForgeMasterPrompt) {
+          var combined = window.PixelForgeMasterPrompt
+            .generateCombinedPrompt(lastBlueprint,
+              window.PF_PACK,
+              await targetExportOptions());
+          lastPromptText = combined.text;
+          lastPromptViews = combined.views ||
+            { full: combined.text };
+          lastSectionPrompts = combined.section_prompts || [];
+          renderSectionPrompts();
+          selectPromptView(selectedPromptView);
+          setStatus('Target brand saved. Prompt updated ' +
+            'with the Content Rewrite form.', 'ok');
+        }
+      });
+    bar.appendChild(targetBrandEl);
+    sendMessage({ type: 'PF_GET_TARGET_BRAND' })
+      .then(function (saved) {
+        if (saved && saved.ok && saved.target_brand &&
+            targetBrandEl && !targetBrandEl.value) {
+          targetBrandValue = saved.target_brand;
+          targetBrandEl.value = targetBrandValue;
+        }
+      }).catch(function () {});
 
     var loadingRow = document.createElement('div');
     loadingRow.className = 'pf-loading-row';
@@ -690,21 +1327,14 @@
     loadingBarEl.appendChild(document.createElement('span'));
     bar.appendChild(loadingBarEl);
 
-    tabsEl = document.createElement('div');
-    tabsEl.className = 'pf-tabs';
-    [['full', 'Full Prompt'], ['header', 'Header'],
-     ['footer', 'Footer']].forEach(function (pair) {
-      var tab = makeButton(pair[1], function () {
-        selectPromptView(pair[0]);
-      }, false);
-      tab.setAttribute('data-view', pair[0]);
-      tab.className = 'pf-btn pf-tab' +
-        (pair[0] === selectedPromptView ? ' pf-tab-active' : '');
-      tabsEl.appendChild(tab);
-    });
-    tabsEl.style.display = lastPromptText ? 'flex' : 'none';
-    bar.appendChild(tabsEl);
-
+    mapEl = document.createElement('div');
+    mapEl.className = 'pf-map';
+    mapEl.style.display = 'none';
+    bar.appendChild(mapEl);
+    sectionPromptsEl = document.createElement('div');
+    sectionPromptsEl.className = 'pf-section-prompts';
+    sectionPromptsEl.style.display = 'none';
+    bar.appendChild(sectionPromptsEl);
     promptEl = document.createElement('textarea');
     promptEl.className = 'pf-prompt';
     promptEl.readOnly = true;
@@ -713,6 +1343,47 @@
     if (lastPromptText) promptEl.value = lastPromptText;
     bar.appendChild(promptEl);
 
+
+    /* Diff Verify panel (PF7-049): local files only,
+     * same width per device, heatmap and delta prompt. */
+    verifyEl = document.createElement('div');
+    verifyEl.className = 'pf-verify';
+    verifyEl.style.display = 'none';
+    var verifyHead = document.createElement('div');
+    verifyHead.textContent = 'Diff Verify: original ' +
+      'and rebuilt screenshots, same width per ' +
+      'device (desktop, tablet 1024, mobile 767).';
+    verifyEl.appendChild(verifyHead);
+    verifyOriginalEl = document.createElement('input');
+    verifyOriginalEl.type = 'file';
+    verifyOriginalEl.accept = 'image/*';
+    verifyOriginalEl.setAttribute('aria-label',
+      'Original screenshot');
+    verifyEl.appendChild(verifyOriginalEl);
+    verifyRebuiltEl = document.createElement('input');
+    verifyRebuiltEl.type = 'file';
+    verifyRebuiltEl.accept = 'image/*';
+    verifyRebuiltEl.setAttribute('aria-label',
+      'Rebuilt screenshot');
+    verifyEl.appendChild(verifyRebuiltEl);
+    var verifyRow = document.createElement('div');
+    verifyRow.className = 'pf-buttons';
+    verifyRow.appendChild(makeButton('Run Diff Verify',
+      onDiffVerify, true));
+    buttons.copyDelta = makeButton(
+      'Copy Delta Fix Prompt', onCopyDeltaPrompt, false);
+    buttons.copyDelta.disabled = true;
+    verifyRow.appendChild(buttons.copyDelta);
+    verifyEl.appendChild(verifyRow);
+    verifyResultEl = document.createElement('div');
+    verifyResultEl.className = 'pf-status';
+    verifyResultEl.setAttribute('role', 'status');
+    verifyEl.appendChild(verifyResultEl);
+    verifyHeatmapEl = document.createElement('canvas');
+    verifyHeatmapEl.className = 'pf-verify-heatmap';
+    verifyHeatmapEl.style.display = 'none';
+    verifyEl.appendChild(verifyHeatmapEl);
+    bar.appendChild(verifyEl);
     shadow.appendChild(bar);
     document.documentElement.appendChild(host);
     enableDrag(brand, host);
@@ -726,11 +1397,14 @@
         });
       }
     } catch (e) { /* progress is best effort */ }
-    setStatus(lastPromptText ? 'Prompt ready. Copy it, or scan again.' : 'Open a website, then Scan This Page.');
+    setStatus(lastPromptText ? 'Prompt ready. Copy it, or scan again.' : 'Choose what to scan: a section, the full page, header or footer.');
     return { shown: true };
   }
 
   function hide() {
+    if (window.PixelForgeInspect) {
+      window.PixelForgeInspect.clearHighlight();
+    }
     var existing = document.getElementById(HOST_ID);
     if (existing) existing.remove();
     host = null;
@@ -739,11 +1413,18 @@
     spinnerEl = null;
     loadingBarEl = null;
     promptEl = null;
-    tabsEl = null;
+    mapEl = null;
+    targetBrandEl = null;
+    verifyEl = null;
+    verifyOriginalEl = null;
+    verifyRebuiltEl = null;
+    verifyResultEl = null;
+    verifyHeatmapEl = null;
     buttons = {};
   }
 
-  window.__pixelForgePill = { show: show, hide: hide };
+  window.__pixelForgePill = { show: show, hide: hide,
+    selectRegion: onSelectRegion };
 
   /* Node test export (Phase 1 B3/B5): inert in page context, which
    * has no Node process or CommonJS module. */

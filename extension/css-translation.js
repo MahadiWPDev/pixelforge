@@ -1280,7 +1280,7 @@
       evidence: 'Inferred',
       label: 'baseline ' + mode + ' device media query ' +
         baseline.value + 'px, unverified for the target ' +
-        '(Knowledge Pack baseline value, not a target setting)'
+        '(Brain Core baseline value, not a target setting)'
     };
   }
 

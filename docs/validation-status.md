@@ -292,6 +292,7 @@ Phase 5 is CV until that session is run with dated evidence.
 | `docs/phase-6-closeout.md` | L1 validation counts, L4 per-criterion verdicts vs v4 section 36 (met on local evidence, Chrome confirmation pending-owner), gap statuses G1/G2/G4/G11/G15/G16/G18, Phase 7 handoff contract | none | LV only |
 
 | Minimal UI, automatic pipeline (owner order 2026-12-11, PF7-002) | Popup and pill reduced to Scan This Page, status, Cancel, prompt box, Copy Prompt (popup also Download .md); high-fidelity always on, Responsive Scan with auto-menu, header/footer, assets, mapping and gap CSS automatic; combined copy text = Main Page guide + Header guide + Footer guide verbatim from generateExports; WordPress/target/asset/compare UI removed, engines kept; asserted in tests/ui-simplification.test.js plus updated UI assertions across phase test files | owner loaded 0.0.02 in Chrome 2026-12-11 (load only); new UI and scan not yet Chrome-verified | LV only |
+| Scan scopes + Image box (owner order 2026-12-12, PF7-004) | Popup and pill: four small options Scan Section (click-to-pick, section-only prompt), Scan Full Page, Scan Header, Scan Footer; view chips removed, scope selects shown prompt, Copy copies shown text; loading spinner/stage/bar and Cancel kept; automatic hifi/responsive/mapping per scope; per-image Image box spec (size, aspect ratio, object-fit, radius, container offset, decorative pseudo/offset-shape layers, Not Detected where uncaptured); standalone Section Build Prompt | not yet checked by owner in Chrome | LV only |
 
 ## Update rules
 

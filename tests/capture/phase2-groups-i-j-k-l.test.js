@@ -524,13 +524,13 @@ test('K5 mapper names only pack-verified controls, gaps for rest', function () {
 
 test('L1 plan is exactly D4 key widths intersected with tested', function () {
   var plan = responsive.planWidthScreenshots(
-    [1440, 1366, 1024, 880, 768, 375, 360],
+    [1440, 1366, 1024, 880, 768, 390, 375, 360],
     { headerPresent: true });
   assert.deepEqual(plan.shots.map(function (s) { return s.id; }), [
     'shot-w1440-viewport', 'shot-w1440-header',
     'shot-w1024-viewport', 'shot-w1024-header',
     'shot-w768-viewport', 'shot-w768-header',
-    'shot-w375-viewport', 'shot-w375-header'
+    'shot-w390-viewport', 'shot-w390-header'
   ]);
   var none = responsive.planWidthScreenshots([1366, 880], {});
   assert.equal(none.shots.length, 0);
@@ -878,7 +878,7 @@ test('full I-L pass: mappings, plan, refs, schema-valid, manifest unchanged', as
   var bp = await loadCapture(
     require('./fabricated-page').buildFabricatedPage())
     .capture.run('capture');
-  var widths = [1440, 1024, 768, 375];
+  var widths = [1440, 1024, 768, 390];
   var rootSelectors = [bp.header].concat(
     bp.pages[0].sections, [bp.footer]).map(function (record) {
       return record.dom_root.selector_evidence;
@@ -948,8 +948,8 @@ test('full I-L pass: mappings, plan, refs, schema-valid, manifest unchanged', as
     'full I-L Blueprint is schema-valid');
   var manifest = JSON.parse(fs.readFileSync(path.join(ROOT,
     'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.2');
-  assert.equal(manifest.version_name, '0.0.02');
+  assert.equal(manifest.version, '0.0.44');
+  assert.equal(manifest.version_name, '0.0.44');
   assert.deepEqual(manifest.permissions.slice().sort(),
     ['activeTab', 'debugger', 'scripting', 'storage']);
 });

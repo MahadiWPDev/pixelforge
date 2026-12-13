@@ -282,7 +282,10 @@ test('J4 generic wrapper unwraps to heading-led blocks; semantic page unchanged'
     return s.root_index;
   }), [1, 2, 3]);
   assert.equal(fab.header.boundary.kind, 'semantic');
-  assert.equal(fab.header.boundary.confidence, 0.95);
+  assert.ok(fab.header.boundary.score >= 0.6,
+    'semantic header high-confidence under PF7-016 scoring, got ' +
+    fab.header.boundary.score);
+  assert.equal(fab.header.boundary.candidate, false);
 });
 
 test('J4 generic root without heading is Low confidence with picker path; repeated blocks annotated', async function () {
