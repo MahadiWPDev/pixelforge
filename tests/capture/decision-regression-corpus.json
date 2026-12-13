@@ -936,7 +936,7 @@
             "@media (max-width: 767px) {"
           ],
           "sanitization_drops": 0,
-          "responsive_behaviour": "media-scoped: applies only inside @media (max-width: 767px) (baseline mobile device media query 767px, unverified for the target (Knowledge Pack baseline value, not a target setting))"
+          "responsive_behaviour": "media-scoped: applies only inside @media (max-width: 767px) (baseline mobile device media query 767px, unverified for the target (Brain Core baseline value, not a target setting))"
         }
       ]
     },

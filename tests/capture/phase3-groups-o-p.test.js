@@ -655,7 +655,7 @@ test('P5 gap statuses and Phase 4 handoff trace to items', function () {
       'audit cross-reference target ' + gap + ' exists');
   });
   var manifest = JSON.parse(read('extension/manifest.json'));
-  assert.equal(manifest.version_name, '0.0.02');
+  assert.equal(manifest.version_name, '0.0.44');
   assert.deepEqual(manifest.permissions,
     ['activeTab', 'scripting', 'storage', 'debugger']);
 });

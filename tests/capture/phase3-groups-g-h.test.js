@@ -602,7 +602,7 @@ test('H5 older, newer and no-Pro targets produce drift records', function () {
       /older/.test(r.detail);
   }));
   assert.ok(older.warnings.some(function (w) {
-    return /older than the Knowledge Pack baseline/.test(w);
+    return /older than the Brain Core baseline/.test(w);
   }));
   var newer = recordFor({ elementor_version: '4.9.0',
     elementor_pro: 'present', elementor_pro_version: '4.9.0' });

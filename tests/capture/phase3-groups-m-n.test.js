@@ -75,21 +75,21 @@ test('M1 widget block states capability/limit source, pack version, coverage', f
   var md = prompt.generate(
     blueprintWithChildren([formComp(), headingComp()]), pack);
   assert.ok(md.includes('- Knowledge source: pack record ' +
-    '"form" in Knowledge Pack ' + PACK_VERSION +
+    '"form" in Brain Core ' + PACK_VERSION +
     '; behaviour coverage full'), 'form source line');
   assert.ok(md.includes('evidence source: baseline-dump'),
     'evidence sources named');
   assert.ok(md.includes('last validation 2026-12-10'),
     'validation date named');
   assert.ok(md.includes('[capability source: pack record ' +
-    '"form" profile, Knowledge Pack ' + PACK_VERSION + ']'),
+    '"form" profile, Brain Core ' + PACK_VERSION + ']'),
     'capability traced to profile');
   assert.ok(/- Known limits \(from the profile record named above; baseline facts, unverified for the target\):/.test(md),
     'limits header carries honesty label');
   assert.ok(/\(source: [^)]+, pack record "form"\)/.test(md),
     'each limitation carries its source');
   assert.ok(md.includes('- Knowledge source: container ' +
-    'profile in Knowledge Pack ' + PACK_VERSION),
+    'profile in Brain Core ' + PACK_VERSION),
     'container block traced too');
   assert.ok(md.includes('Decision confidence:'),
     'decision confidence in block');
@@ -113,7 +113,7 @@ test('M1 partial-coverage and absence blocks say so', function () {
   var mdAbsence = prompt.generate(
     blueprintWithChildren([crumbs]), pack);
   assert.ok(mdAbsence.includes('known-absence record ' +
-    '"breadcrumbs" in Knowledge Pack ' + PACK_VERSION),
+    '"breadcrumbs" in Brain Core ' + PACK_VERSION),
     'absence record named in block');
   assert.ok(mdAbsence.includes('its capability is Not ' +
     'Detected and no profile, controls or limitations are ' +
@@ -220,7 +220,7 @@ test('M3 setup states pack identity, provenance, ask-to-confirm', function () {
   var md = prompt.generate(
     blueprintWithChildren([headingComp()]), pack);
   var part1 = md.split('## Part 2')[0];
-  assert.ok(part1.includes('Knowledge Pack version: ' +
+  assert.ok(part1.includes('Brain Core version: ' +
     PACK_VERSION), 'pack version in setup');
   assert.ok(part1.includes('separate from the PixelForge ' +
     'extension version'), 'identity not conflated');
@@ -246,7 +246,7 @@ test('M3 setup states pack identity, provenance, ask-to-confirm', function () {
         elementor_pro_version: '4.4.2' }, now: NOW });
   assert.ok(!declared.includes('Please confirm the target ' +
     'versions'), 'no ask once versions declared');
-  assert.ok(declared.includes('Knowledge Pack version: ' +
+  assert.ok(declared.includes('Brain Core version: ' +
     PACK_VERSION), 'identity still stated');
   assertNoDashes(md, 'M3 prompt');
 });
@@ -818,8 +818,8 @@ test('N4 README traces to built behaviour, LV honest', function () {
 test('N5 manifest permissions and version untouched', function () {
   var manifest = JSON.parse(fs.readFileSync(path.join(ROOT,
     'extension', 'manifest.json'), 'utf8'));
-  assert.equal(manifest.version, '0.0.2');
-  assert.equal(manifest.version_name, '0.0.02');
+  assert.equal(manifest.version, '0.0.44');
+  assert.equal(manifest.version_name, '0.0.44');
   assert.deepEqual(manifest.permissions.slice().sort(),
     ['activeTab', 'debugger', 'scripting', 'storage'],
     'no permission added; storage already granted covers ' +
