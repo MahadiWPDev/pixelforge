@@ -247,8 +247,8 @@ document.addEventListener('DOMContentLoaded', init);
 
 function init() {
   ['btn-scan-section', 'btn-scan-full', 'btn-scan-header',
-   'btn-scan-footer', 'btn-select-region', 'btn-cancel', 'btn-copy', 'btn-report', 'btn-optimize',
-   'btn-download-md', 'link-download-report', 'status',
+   'btn-scan-footer', 'btn-select-region', 'btn-cancel', 'btn-copy', 'btn-copy-atomic',
+   'btn-optimize', 'btn-download-md', 'status',
    'prompt-box', 'spinner', 'section-map',
    'section-map-title', 'section-map-count',
    'section-map-list', 'btn-lock-map', 'btn-edit-map',
@@ -271,12 +271,15 @@ function init() {
       onSelectRegion);
   }
   els['btn-copy'].addEventListener('click', onCopyPrompt);
-  els['btn-report'].addEventListener('click', onCopyReport);
   if (els['btn-optimize']) {
     els['btn-optimize'].addEventListener('click',
       onOptimizePrompt);
   }
   els['btn-download-md'].addEventListener('click', onDownloadMd);
+  if (els['btn-copy-atomic']) {
+    els['btn-copy-atomic'].addEventListener('click',
+      onCopyAtomicPrompt);
+  }
   if (els['btn-verify']) {
     els['btn-verify'].addEventListener('click', onDiffVerify);
   }
@@ -284,8 +287,6 @@ function init() {
     els['btn-copy-delta'].addEventListener('click',
       onCopyDeltaPrompt);
   }
-  els['link-download-report'].addEventListener('click',
-    onDownloadReport);
   if (els['btn-lock-map']) {
     els['btn-lock-map'].addEventListener('click', onLockMap);
   }
@@ -683,17 +684,13 @@ async function runResponsiveScan(tab, blueprint) {
 function updateActionButtons() {
   var ready = !busy && (!!lastPromptText || !!lastBlueprint);
   if (els['btn-copy']) els['btn-copy'].disabled = !ready;
-  if (els['btn-report']) {
-    els['btn-report'].disabled = !(ready && lastBlueprint);
-  }
   if (els['btn-download-md']) els['btn-download-md'].disabled = !ready;
+  if (els['btn-copy-atomic']) {
+    els['btn-copy-atomic'].disabled = !ready;
+  }
   if (els['btn-optimize']) {
     els['btn-optimize'].disabled =
       busy || !fullPromptReady || !lastBlueprint;
-  }
-  if (els['link-download-report']) {
-    els['link-download-report'].setAttribute('aria-disabled',
-      ready && lastBlueprint ? 'false' : 'true');
   }
 }
 
@@ -1568,15 +1565,22 @@ async function onOptimizePrompt() {
 }
 
 async function onCopyPrompt() {
-  if (!selectedPromptText() && lastBlueprint) {
-    try { await buildPromptBox(selectedPromptView); }
+  /* PF7-054: Copy Prompt is the Classic prompt, full
+   * detail, Classic Brain primary. */
+  if (!(lastPromptViews && lastPromptViews.classic) &&
+      lastBlueprint) {
+    try { await buildPromptBox('full'); }
     catch (e) { setStatus('Prompt build failed: ' + e.message, 'error'); return; }
   }
-  if (!selectedPromptText()) return;
-  var ok = await copyText(selectedPromptText());
+  var text = (lastPromptViews && lastPromptViews.classic) ||
+    selectedPromptText();
+  if (!text) return;
+  selectPromptView('classic');
+  var ok = await copyText(text);
   if (ok) {
     els['btn-copy'].textContent = 'Copied';
-    setStatus('Copied. Paste it to your AI and build step by step.', 'ok');
+    setStatus('Classic prompt copied, full detail. Paste ' +
+      'it to your AI and build step by step.', 'ok');
     setTimeout(function () {
       els['btn-copy'].textContent = 'Copy Prompt';
     }, 2000);
@@ -1585,6 +1589,50 @@ async function onCopyPrompt() {
   }
 }
 
+/* PF7-054: Copy Atomic Prompt optimizes on demand:
+ * loading state, Atomic prompt generated optimized for
+ * Atomic Builder with all Atomic widget settings, then
+ * copied. Two brains stay, Classic primary. */
+async function onCopyAtomicPrompt() {
+  if (!lastBlueprint) {
+    setStatus('Scan first, then copy the Atomic prompt.',
+      'error');
+    return;
+  }
+  var btn = els['btn-copy-atomic'];
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Optimizing Atomic...';
+  }
+  setStatus('Optimizing Atomic prompt for Atomic Builder...');
+  try {
+    await new Promise(function (r) { setTimeout(r, 30); });
+    var options = Object.assign({},
+      await targetExportOptions(), { optimized: true });
+    var combined = PixelForgeMasterPrompt
+      .generateCombinedPrompt(lastBlueprint, PF_PACK,
+        options);
+    var text = combined.views && combined.views.atomic;
+    if (!text) throw new Error('Atomic prompt empty');
+    if (!lastPromptViews) lastPromptViews = {};
+    lastPromptViews.atomic = text;
+    selectPromptView('atomic');
+    var ok = await copyText(text);
+    setStatus(ok ? 'Optimized Atomic prompt copied. ' +
+      'Paste it to your AI and build step by step.'
+      : 'Copy blocked; Atomic prompt shown in box, ' +
+        'press Ctrl+C.', ok ? 'ok' : 'error');
+  } catch (e) {
+    setStatus('Atomic prompt failed: ' + e.message,
+      'error');
+  } finally {
+    if (btn) {
+      btn.textContent = 'Copy Atomic Prompt';
+      btn.disabled = false;
+    }
+    updateActionButtons();
+  }
+}
 function onDownloadMd() {
   if (!selectedPromptText()) return;
   var host = 'page';
@@ -1599,75 +1647,6 @@ function onDownloadMd() {
         ? 'section-prompt' : selectedPromptView + '-guide') +
       '-' + host + '.md');
   setStatus('Master prompt downloaded as .md.', 'ok');
-}
-
-/* Scan report (owner order 2026-12-12, PF7-015): built from
- * the stored Blueprint only, no new capture. Report copies
- * the report text; the small link downloads it as .md. */
-function scanReportText() {
-  if (!lastBlueprint ||
-      typeof PixelForgeScanReport === 'undefined') return '';
-  var version = '';
-  try {
-    version = chrome.runtime.getManifest().version_name || '';
-  } catch (e) { /* report falls back to capture version */ }
-  return PixelForgeScanReport.buildReport(lastBlueprint, {
-    scope: selectedPromptView,
-    extension_version: version || undefined
-  });
-}
-
-async function copyReportText(text) {
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    try {
-      await navigator.clipboard.writeText(text);
-      return true;
-    } catch (e) { /* fall through to the textarea path */ }
-  }
-  var tmp = document.createElement('textarea');
-  tmp.value = text;
-  tmp.style.position = 'fixed';
-  tmp.style.opacity = '0';
-  document.body.appendChild(tmp);
-  tmp.focus();
-  tmp.select();
-  try {
-    return document.execCommand('copy');
-  } catch (e) {
-    return false;
-  } finally {
-    tmp.remove();
-  }
-}
-
-async function onCopyReport() {
-  var text = scanReportText();
-  if (!text) return;
-  var ok = await copyReportText(text);
-  if (ok) {
-    els['btn-report'].textContent = 'Copied';
-    setStatus('Scan report copied. Compare it against the ' +
-      'real page to find detection gaps.', 'ok');
-    setTimeout(function () {
-      els['btn-report'].textContent = 'Report';
-    }, 2000);
-  } else {
-    setStatus('Report copy was blocked. Use Download ' +
-      'report .md instead.', 'error');
-  }
-}
-
-function onDownloadReport(event) {
-  if (event) event.preventDefault();
-  var text = scanReportText();
-  if (!text) return;
-  var host = 'page';
-  try {
-    host = new URL(lastBlueprint.source.url).hostname || host;
-  } catch (e) { /* keep generic name */ }
-  downloadBlob(new Blob([text], { type: 'text/markdown' }),
-    'pixelforge-scan-report-' + host + '.md');
-  setStatus('Scan report downloaded as .md.', 'ok');
 }
 
 /* Node test export (Phase 1 B3/B5): inert in the popup, which has no

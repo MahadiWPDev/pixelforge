@@ -667,8 +667,6 @@
       if (scope === 'full') fullPromptReady = true;
       if (buttons.optimize) {
         buttons.optimize.disabled = !fullPromptReady;
-    buttons.verify = makeButton('Diff Verify',
-      onToggleVerify, false);
       }
       if (scope === 'full') {
         mapOriginalBlueprint = blueprint;
@@ -944,79 +942,93 @@
     }
   }
 
-  async function onCopyPrompt() {
-    if (!selectedPromptText()) return;
+  /* PF7-054: Copy Prompt is the Classic prompt, full
+   * detail. Copy Atomic Prompt optimizes on demand with
+   * a loading state, Atomic widget settings included,
+   * then copies. Two brains stay, Classic primary. */
+  async function copyPromptText(text) {
     var ok = false;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
+    if (navigator.clipboard &&
+        navigator.clipboard.writeText) {
       try {
-        await navigator.clipboard.writeText(selectedPromptText());
+        await navigator.clipboard.writeText(text);
         ok = true;
-      } catch (e) { /* fall through to selecting the box */ }
+      } catch (e) { /* select box fallback */ }
     }
     if (!ok && promptEl) {
       promptEl.style.display = 'block';
       promptEl.focus();
       promptEl.select();
-      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      try { ok = document.execCommand('copy'); }
+      catch (e) { ok = false; }
     }
+    return ok;
+  }
+
+  async function onCopyAtomicPrompt() {
+    var blueprint = lastBlueprint ||
+      await getStoredBlueprint();
+    if (!blueprint) {
+      setStatus('Scan first, then copy the Atomic ' +
+        'prompt.', 'error');
+      return;
+    }
+    if (!window.PixelForgeMasterPrompt &&
+        !await ensurePromptStack()) return;
+    var btn = buttons.copyAtomic;
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Optimizing Atomic...';
+    }
+    setStatus('Optimizing Atomic prompt for Atomic ' +
+      'Builder...');
+    try {
+      await new Promise(function (r) {
+        setTimeout(r, 30);
+      });
+      var opts = await targetExportOptions();
+      opts.optimized = true;
+      var combined = window.PixelForgeMasterPrompt
+        .generateCombinedPrompt(blueprint,
+          window.PF_PACK, opts);
+      var text = combined.views &&
+        combined.views.atomic;
+      if (!text) throw new Error('Atomic prompt empty');
+      lastBlueprint = blueprint;
+      if (!lastPromptViews) lastPromptViews = {};
+      lastPromptViews.atomic = text;
+      selectPromptView('atomic');
+      var ok = await copyPromptText(text);
+      setStatus(ok ? 'Optimized Atomic prompt copied.'
+        : 'Copy blocked; Atomic prompt selected in ' +
+          'box, press Ctrl+C.', ok ? 'ok' : 'error');
+    } catch (e) {
+      setStatus('Atomic prompt failed: ' + e.message,
+        'error');
+    } finally {
+      if (btn) {
+        btn.textContent = 'Copy Atomic Prompt';
+        btn.disabled = false;
+      }
+    }
+  }
+
+  async function onCopyPrompt() {
+    var text = (lastPromptViews &&
+      lastPromptViews.classic) || selectedPromptText();
+    if (!text) return;
+    selectPromptView('classic');
+    var ok = await copyPromptText(text);
     if (ok) {
       buttons.copy.textContent = 'Copied';
-      setStatus('Copied. Paste it to your AI and build step by step.', 'ok');
+      setStatus('Classic prompt copied, full detail. ' +
+        'Paste it to your AI and build step by step.',
+        'ok');
       setTimeout(function () {
         if (buttons.copy) buttons.copy.textContent = 'Copy Prompt';
       }, 2000);
     } else {
       setStatus('Copy was blocked on this page. The prompt is selected in the box; press Ctrl+C.', 'error');
-    }
-  }
-
-  /* Scan report (owner order 2026-12-12, PF7-015): built
-   * from the stored Blueprint only, no new capture. The
-   * Report button copies the report text. */
-  async function onCopyReport() {
-    var blueprint = await getStoredBlueprint();
-    if (!blueprint) {
-      setStatus('No scan yet. Scan first, then copy the ' +
-        'report.', 'error');
-      return;
-    }
-    if (!window.PixelForgeScanReport &&
-        !await ensurePromptStack()) {
-      setStatus('The report builder could not be loaded ' +
-        'on this page.', 'error');
-      return;
-    }
-    var text = window.PixelForgeScanReport.buildReport(
-      blueprint, { scope: selectedPromptView });
-    var ok = false;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      try {
-        await navigator.clipboard.writeText(text);
-        ok = true;
-      } catch (e) { /* fall through to the textarea path */ }
-    }
-    if (!ok) {
-      var tmp = document.createElement('textarea');
-      tmp.value = text;
-      tmp.style.position = 'fixed';
-      tmp.style.opacity = '0';
-      document.body.appendChild(tmp);
-      tmp.focus();
-      tmp.select();
-      try { ok = document.execCommand('copy'); }
-      catch (e) { ok = false; }
-      tmp.remove();
-    }
-    if (ok) {
-      if (buttons.report) buttons.report.textContent = 'Copied';
-      setStatus('Scan report copied. Compare it against ' +
-        'the real page to find detection gaps.', 'ok');
-      setTimeout(function () {
-        if (buttons.report) buttons.report.textContent = 'Report';
-      }, 2000);
-    } else {
-      setStatus('Report copy was blocked on this page. ' +
-        'Use the popup Report download instead.', 'error');
     }
   }
 
@@ -1241,11 +1253,14 @@
     buttons.cancel.disabled = true;
     buttons.copy = makeButton('Copy Prompt', onCopyPrompt, false);
     buttons.copy.disabled = !lastPromptText;
-    buttons.report = makeButton('Report', onCopyReport, false);
-    buttons.report.disabled = !lastPromptText;
+    buttons.copyAtomic = makeButton(
+      'Copy Atomic Prompt', onCopyAtomicPrompt, false);
+    buttons.copyAtomic.disabled = !lastPromptText;
     buttons.optimize = makeButton('Optimize This Prompt',
       onOptimizePrompt, false);
     buttons.optimize.disabled = !fullPromptReady;
+    buttons.verify = makeButton('Diff Verify',
+      onToggleVerify, false);
     btns.appendChild(buttons.scanSection);
     btns.appendChild(buttons.scanFull);
     btns.appendChild(buttons.scanHeader);
@@ -1253,7 +1268,7 @@
     btns.appendChild(buttons.selectRegion);
     btns.appendChild(buttons.cancel);
     btns.appendChild(buttons.copy);
-    btns.appendChild(buttons.report);
+    btns.appendChild(buttons.copyAtomic);
     btns.appendChild(buttons.optimize);
     btns.appendChild(buttons.verify);
     var close = document.createElement('button');
