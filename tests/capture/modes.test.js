@@ -52,9 +52,11 @@ test('measure mode returns one entry per section root, in root order', async fun
   assert.equal(measured.length, 5);
   measured.forEach(function (entry, i) {
     /* Phase 2 E/F deliberately added identity/visibility fields. */
+    /* PF7-009 deliberately added merged_selector_evidence. */
     assert.deepEqual(sortedKeys(entry), ['anchor',
       'children_positions', 'hidden_by', 'index', 'measure',
-      'selector_evidence', 'tag', 'visibility_state']);
+      'merged_selector_evidence', 'selector_evidence', 'tag',
+      'visibility_state']);
     assert.ok(entry.selector_evidence.startsWith('body > '), entry.selector_evidence);
     assert.equal(entry.index, i);
     assert.equal(typeof entry.measure.width, 'number');
