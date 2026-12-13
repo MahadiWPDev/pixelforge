@@ -20,6 +20,12 @@
 
 **Current release: 0.0.44**
 
+> **Icons note:** the icon PNGs in `extension/icons/` are included in the
+> release zip. In the GitHub repo they are stored as base64 text under
+> `.github/icons/`; restore them after cloning or downloading the repo
+> (see the root README) before loading the extension unpacked, otherwise
+> Chrome shows no PixelForge icon or logo.
+
 PixelForge captures the visual design of any website in the browser and turns it into a **Master Build Prompt**: a structured, section by section Markdown document that a human or an AI follows inside Elementor to rebuild the page with native Flexbox containers, native widgets and scoped Custom CSS. The extension and its prompt are the whole product now. The WordPress companion plugin is **frozen at 0.0.02** and no longer developed; the Send to WordPress button still targets that frozen plugin for anyone who has it installed.
 
 **Master rule:** for every element, PixelForge first tries Elementor and Elementor Pro native widget settings. Only where native settings cannot reach the source design does it fall back to a Custom CSS block for Advanced > Custom CSS. The Elementor HTML widget is never used and never recommended, because its content can only be edited by editing code. All content (text, images, links, placeholders) always lives in native editable fields; Custom CSS carries appearance only.

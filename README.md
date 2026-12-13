@@ -2,6 +2,18 @@
 
 **Any Website to Native Elementor Converter**
 
+> **Icons note:** the extension icon PNGs (`extension/icons/icon16.png`,
+> `icon32.png`, `icon48.png`, `icon128.png`) are included in the release
+> zip. In this GitHub repo they are stored as base64 text under
+> `.github/icons/` because the repo update tooling can only push UTF-8
+> text. After cloning or downloading this repo, restore them before
+> loading the extension unpacked:
+>
+> ```bash
+> mkdir -p extension/icons
+> for s in 16 32 48 128; do base64 -d ".github/icons/icon${s}.png.b64" > "extension/icons/icon${s}.png"; done
+> ```
+
 Capture any website visually in your browser and rebuild it in Elementor with native containers, native widgets and scoped Custom CSS. No HTML widget, ever, so every heading, paragraph, image, button, card and form stays fully editable in the Elementor editor.
 
 PixelForge is a Visual Reverse Engineering and Native Elementor Reconstruction Engine:
